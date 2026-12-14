@@ -24,6 +24,40 @@ function readRequestBody(req) {
   });
 }
 
+function resolveApiTarget(relPath, query) {
+  const staticMap = {
+    'ai-bg': { file: './api/ai/[action].js', action: 'bg' },
+    'ai-search': { file: './api/ai/[action].js', action: 'search' },
+    gemini: { file: './api/ai/[action].js', action: 'gemini' },
+    templates: { file: './api/template/[action].js', action: 'list' },
+  };
+  if (staticMap[relPath]) {
+    query.action = staticMap[relPath].action;
+    return path.resolve(staticMap[relPath].file);
+  }
+
+  let targetFile = path.resolve(`./api/${relPath}.js`);
+  if (fs.existsSync(targetFile)) return targetFile;
+
+  targetFile = path.resolve(`./api/${relPath}/index.js`);
+  if (fs.existsSync(targetFile)) return targetFile;
+
+  const parts = relPath.split('/').filter(Boolean);
+  if (parts.length >= 2) {
+    const actionFile = path.resolve(`./api/${parts[0]}/[action].js`);
+    if (fs.existsSync(actionFile) && parts.length === 2) {
+      query.action = parts[1];
+      return actionFile;
+    }
+    const catchAllFile = path.resolve(`./api/${parts[0]}/[...slug].js`);
+    if (fs.existsSync(catchAllFile)) {
+      query.slug = parts.slice(1);
+      return catchAllFile;
+    }
+  }
+  return null;
+}
+
 function createApiMiddleware() {
   return async (req, res, next) => {
     if (!req.url || !req.url.startsWith('/api')) return next();
@@ -33,11 +67,8 @@ function createApiMiddleware() {
     let relPath = pathname.replace(/^\/api\/?/, '');
     if (!relPath) relPath = 'index';
 
-    let targetFile = path.resolve(`./api/${relPath}.js`);
-    if (!fs.existsSync(targetFile)) {
-      targetFile = path.resolve(`./api/${relPath}/index.js`);
-    }
-    if (!fs.existsSync(targetFile)) {
+    const targetFile = resolveApiTarget(relPath, query);
+    if (!targetFile || !fs.existsSync(targetFile)) {
       return next();
     }
 

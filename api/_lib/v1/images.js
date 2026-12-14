@@ -1,9 +1,7 @@
-// api/v1/images.js — GET /api/v1/images?id=... (or /api/v1/images/:id)
-// Retrieves metadata, direct URLs, and legal attribution for a specific image asset.
-
-import { guardMethod, applyCors, json } from '../_lib/http.js';
-import { rateLimit, clientIp } from '../_lib/ratelimit.js';
-import { normalizeWikimedia } from '../_lib/normalize.js';
+// api/_lib/v1/images.js — GET /api/v1/images?id=... (or /api/v1/images/:id)
+import { guardMethod, applyCors, json } from '../http.js';
+import { rateLimit, clientIp } from '../ratelimit.js';
+import { normalizeWikimedia } from '../normalize.js';
 
 export default async function handler(req, res) {
   applyCors(req, res, { anyOrigin: true });
@@ -15,7 +13,6 @@ export default async function handler(req, res) {
     return json(res, 429, { ok: false, error: 'rate_limited', retryAfterSeconds: Math.ceil(rl.resetMs / 1000) });
   }
 
-  // Extract ID from query (?id=...) or path params
   const rawId = req.query.id || (req.url.split('?')[0].split('/images/')[1]) || '';
   const id = decodeURIComponent(rawId).trim();
 
@@ -30,7 +27,6 @@ export default async function handler(req, res) {
   const [provider, internalId] = id.includes(':') ? id.split(':') : ['unknown', id];
 
   try {
-    // If it's a Wikimedia Commons asset
     if (provider.toLowerCase() === 'wikimedia') {
       const pageId = internalId;
       const url = `https://commons.wikimedia.org/w/api.php?action=query&pageids=${encodeURIComponent(pageId)}&prop=imageinfo&iiprop=url|extmetadata|dimensions|mime&format=json&origin=*`;
@@ -70,7 +66,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // Generic metadata fallback for other providers
     return json(res, 200, {
       ok: true,
       id,

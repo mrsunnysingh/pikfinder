@@ -1,7 +1,5 @@
-// api/v1/sources.js — GET /api/v1/sources
-// Returns supported image and video provider details.
-
-import { guardMethod, applyCors, json } from '../_lib/http.js';
+// api/_lib/v1/sources.js — GET /api/v1/sources
+import { guardMethod, applyCors, json } from '../http.js';
 
 export default function handler(req, res) {
   applyCors(req, res, { anyOrigin: true });

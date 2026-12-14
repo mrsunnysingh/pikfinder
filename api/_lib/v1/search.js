@@ -1,15 +1,12 @@
-// api/v1/search.js — GET /api/v1/search
-// Public REST API endpoint for searching multi-provider royalty-free media.
-
-import { guardMethod, applyCors, json, validateQuery, clampInt } from '../_lib/http.js';
-import { rateLimit, clientIp } from '../_lib/ratelimit.js';
-import { searchProviders, activeProviders } from '../_lib/providers.js';
+// api/_lib/v1/search.js — GET /api/v1/search
+import { guardMethod, applyCors, json, validateQuery, clampInt } from '../http.js';
+import { rateLimit, clientIp } from '../ratelimit.js';
+import { searchProviders, activeProviders } from '../providers.js';
 
 export default async function handler(req, res) {
   applyCors(req, res, { anyOrigin: true });
   if (guardMethod(req, res, ['GET'])) return;
 
-  // Check for optional API Key for higher limits
   const authHeader = req.headers.authorization || req.headers['x-api-key'] || '';
   const hasKey = authHeader.includes('pk_live_') || authHeader.startsWith('Bearer ');
   const limit = hasKey ? 120 : 30;

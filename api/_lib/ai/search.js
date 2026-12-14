@@ -1,14 +1,6 @@
-// api/ai-search.js  — POST /api/ai-search  { "prompt": "warm ivory paper texture ..." }
-// Server-side AI query optimizer. The Gemini key stays in server env (GEMINI_API_KEY)
-// and is NEVER shipped to the browser. If the key is missing or the call fails, we
-// fall back to a deterministic local optimizer so AI search always returns useful
-// keywords. The response `_source` field is "ai" or "local".
-//
-// It ONLY improves search queries — it never generates images and never touches
-// license metadata.
-
-import { guardMethod, applyCors, json, validateQuery } from './_lib/http.js';
-import { rateLimit, clientIp } from './_lib/ratelimit.js';
+// api/_lib/ai/search.js — POST /api/ai-search
+import { guardMethod, applyCors, json, validateQuery } from '../http.js';
+import { rateLimit, clientIp } from '../ratelimit.js';
 
 const SYSTEM_PROMPT = `You are the query optimizer for PikFinder, a search engine over free stock
 photos, videos and vectors. Turn a natural-language request into the SINGLE most precise

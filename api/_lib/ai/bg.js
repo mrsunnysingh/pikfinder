@@ -1,10 +1,6 @@
-// api/ai-bg.js — POST /api/ai-bg  { prompt, size }
-// AI background / scene generator. Gated behind a provider key so it never ships a
-// broken or surprise-cost path: if OPENAI_API_KEY is set, generates a PNG from the
-// prompt; otherwise returns 501 with setup guidance. Returns raw PNG bytes on success.
-
-import { applyCors, json, guardMethod } from './_lib/http.js';
-import { rateLimit, clientIp } from './_lib/ratelimit.js';
+// api/_lib/ai/bg.js — POST /api/ai-bg
+import { applyCors, json, guardMethod } from '../http.js';
+import { rateLimit, clientIp } from '../ratelimit.js';
 
 const ALLOWED_SIZES = { '1024x1024': 1, '1536x1024': 1, '1024x1536': 1 };
 
@@ -12,7 +8,6 @@ export default async function handler(req, res) {
   applyCors(req, res, { anyOrigin: true });
   if (guardMethod(req, res, ['POST'])) return;
 
-  // Image generation is the most expensive call — throttle tightly per IP.
   const rl = rateLimit(clientIp(req), { limit: 8, windowMs: 60_000 });
   if (!rl.allowed) return json(res, 429, { ok: false, error: 'rate_limited', retryAfterMs: rl.resetMs });
 

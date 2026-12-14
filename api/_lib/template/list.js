@@ -1,10 +1,6 @@
-// api/templates.js — GET /api/templates
-// Lightweight template catalogue for external surfaces (e.g. the Zoho widget).
-// Returns metadata only (id, name, category, dims, fields) — never the layer JSON,
-// which stays server-side and is resolved by /api/template/generate?templateId=…
-
-import { applyCors, json, guardMethod } from './_lib/http.js';
-import { BUSINESS_TEMPLATES } from '../src/business/templates.js';
+// api/_lib/template/list.js — GET /api/templates
+import { applyCors, json, guardMethod } from '../http.js';
+import { BUSINESS_TEMPLATES } from '../../../src/business/templates.js';
 
 export default async function handler(req, res) {
   applyCors(req, res, { anyOrigin: true });

@@ -3,11 +3,11 @@
  */
 
 import mcpHandler from '../api/mcp.js';
-import healthHandler from '../api/v1/health.js';
-import searchHandler from '../api/v1/search.js';
-import imagesHandler from '../api/v1/images.js';
-import sourcesHandler from '../api/v1/sources.js';
-import keysHandler from '../api/v1/keys.js';
+import healthHandler from '../api/_lib/v1/health.js';
+import searchHandler from '../api/_lib/v1/search.js';
+import imagesHandler from '../api/_lib/v1/images.js';
+import sourcesHandler from '../api/_lib/v1/sources.js';
+import keysHandler from '../api/_lib/v1/keys.js';
 import { handleToolCall } from '../scripts/mcp-server.mjs';
 
 function mockReqRes(method, { url = '/', query = {}, body = null, headers = {} } = {}) {

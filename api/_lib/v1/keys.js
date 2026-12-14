@@ -1,9 +1,7 @@
-// api/v1/keys.js — POST /api/v1/keys & GET /api/v1/keys
-// Server-side API key generation and verification.
-
+// api/_lib/v1/keys.js — POST /api/v1/keys & GET /api/v1/keys
 import crypto from 'node:crypto';
-import { guardMethod, applyCors, json } from '../_lib/http.js';
-import { rateLimit, clientIp } from '../_lib/ratelimit.js';
+import { applyCors, json } from '../http.js';
+import { rateLimit, clientIp } from '../ratelimit.js';
 
 const KEY_SECRET = process.env.API_KEY_SECRET || process.env.ZOHO_TOKEN_KEY || 'pikfinder-developer-api-salt-v1';
 
@@ -17,6 +15,7 @@ function signKey(token, scope, createdAt) {
 
 export default async function handler(req, res) {
   applyCors(req, res, { anyOrigin: true });
+  if (req.method === 'OPTIONS') return res.status(204).end();
 
   const ip = clientIp(req);
   const rl = rateLimit(ip, { limit: 20, windowMs: 60_000 });
@@ -24,14 +23,11 @@ export default async function handler(req, res) {
     return json(res, 429, { ok: false, error: 'rate_limited' });
   }
 
-  // Generate a key
   if (req.method === 'POST') {
     const rawRandom = crypto.randomBytes(16).toString('hex');
     const createdAt = Date.now();
     const scope = 'read:media';
     const sig = signKey(rawRandom, scope, createdAt);
-
-    // Format: pk_live_<random>_<createdAtHex>_<signature>
     const apiKey = `pk_live_${rawRandom}_${createdAt.toString(16)}_${sig}`;
 
     return json(res, 201, {
@@ -45,7 +41,6 @@ export default async function handler(req, res) {
     });
   }
 
-  // Verify a key
   if (req.method === 'GET') {
     const key = (req.query.key || req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
     if (!key) {

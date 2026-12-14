@@ -1,8 +1,6 @@
-// api/v1/health.js — GET /api/v1/health
-// Public API v1 health and configuration probe.
-
-import { guardMethod, applyCors, json } from '../_lib/http.js';
-import { activeProviders } from '../_lib/providers.js';
+// api/_lib/v1/health.js — GET /api/v1/health
+import { guardMethod, applyCors, json } from '../http.js';
+import { activeProviders } from '../providers.js';
 
 export default function handler(req, res) {
   applyCors(req, res, { anyOrigin: true });

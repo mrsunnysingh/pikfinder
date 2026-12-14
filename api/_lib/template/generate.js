@@ -1,17 +1,8 @@
-// api/template/generate.js — POST /api/template/generate
-// Headless render core (Business Hub phase 1). Substitutes a data record into
-// template layer JSON and renders it. SVG works with zero extra deps; PNG/JPG/
-// PDF require @resvg/resvg-js (+ pdf-lib, already present) — added to
-// package.json, so they light up after `npm install`.
-//
-// MVP scope: renders INLINE layers/dims/bg from the request body (no template
-// store, no auth, no storage yet — those are later slices). Returns the file
-// bytes directly. Safe/isolated: touches nothing existing.
-
-import { applyCors, json, guardMethod } from '../_lib/http.js';
-import { renderTemplate } from '../../src/lib/render/renderTemplate.js';
-import { sceneToSvg } from '../../src/lib/render/sceneToSvg.node.js';
-import { BUSINESS_TEMPLATES } from '../../src/business/templates.js';
+// api/_lib/template/generate.js — POST /api/template/generate
+import { applyCors, json, guardMethod } from '../http.js';
+import { renderTemplate } from '../../../src/lib/render/renderTemplate.js';
+import { sceneToSvg } from '../../../src/lib/render/sceneToSvg.node.js';
+import { BUSINESS_TEMPLATES } from '../../../src/business/templates.js';
 
 export default async function handler(req, res) {
   applyCors(req, res, { anyOrigin: true });
@@ -20,7 +11,6 @@ export default async function handler(req, res) {
   const body = req.body || {};
   let { layers, dims, bg, data = {}, format = 'svg', scale = 1, templateId } = body;
 
-  // Resolve a stored template by id (the client never has to ship layer JSON).
   if (templateId) {
     const t = BUSINESS_TEMPLATES.find((x) => x.id === templateId);
     if (!t) return json(res, 404, { ok: false, error: 'unknown_template', detail: `No template "${templateId}".` });
@@ -44,7 +34,6 @@ export default async function handler(req, res) {
     return res.status(200).send(svg);
   }
 
-  // Raster / PDF path (optional dependency).
   try {
     const { Resvg } = await import('@resvg/resvg-js');
     const s = Math.min(4, Math.max(1, Number(scale) || 1));

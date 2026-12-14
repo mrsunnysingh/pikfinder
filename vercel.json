@@ -2,6 +2,10 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/api/ai-bg", "destination": "/api/ai/bg" },
+    { "source": "/api/ai-search", "destination": "/api/ai/search" },
+    { "source": "/api/gemini", "destination": "/api/ai/gemini" },
+    { "source": "/api/templates", "destination": "/api/template/list" },
     { "source": "/((?!api/|crm-widget/|ads\\.txt|robots\\.txt|sitemap\\.xml).*)", "destination": "/index.html" }
   ],
   "functions": {

@@ -1,27 +1,19 @@
-// api/gemini.js
-// One serverless function that powers all of PikFinder's Gemini AI features,
-// routed by a `task` field so we stay well under the Vercel function limit.
-// The API key stays server-side only. Tasks: doc-text, suggest, design-tip, caption.
-
-import { applyCors, json, guardMethod } from './_lib/http.js';
-import { rateLimit, clientIp } from './_lib/ratelimit.js';
+// api/_lib/ai/gemini.js — POST /api/gemini
+import { applyCors, json, guardMethod } from '../http.js';
+import { rateLimit, clientIp } from '../ratelimit.js';
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
 
 const PROMPTS = {
-  // Fill a business-document field with concise professional text.
   'doc-text': (i) =>
     `You are filling a business document field. Write a concise, professional value for the field "${i.field || 'text'}"` +
     `${i.context ? ` on a "${i.context}" document` : ''}.` +
     `${i.hint ? ` Context/details: ${i.hint}.` : ''}` +
     ` Return ONLY the field value — no label, no quotes, no explanation. Keep it under 40 words.`,
-  // Related search phrases from what the user typed (behaviour-aware suggestions).
   'suggest': (i) =>
     `A user searched "${i.query || ''}" for stock photos/media. Suggest 6 short, distinct related search phrases (2-3 words each) they'd likely want next. Return ONLY a comma-separated list.`,
-  // One concrete design improvement tip.
   'design-tip': (i) =>
     `Give ONE short, specific, practical design-improvement tip (max 25 words) for a "${i.context || 'social media'}" design. No preamble.`,
-  // Marketing captions/headlines for a design.
   'caption': (i) =>
     `Write 3 punchy marketing captions (max 12 words each) for a design titled "${i.title || ''}"${i.context ? ` (${i.context})` : ''}. Return each on its own line, no numbering, no quotes.`,
 };
@@ -31,7 +23,6 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (guardMethod(req, res, ['POST'])) return;
 
-  // AI calls cost money/quota — throttle per IP.
   const rl = rateLimit(clientIp(req), { limit: 20, windowMs: 60_000 });
   if (!rl.allowed) return json(res, 429, { ok: false, error: 'rate_limited', retryAfterMs: rl.resetMs });
 

@@ -767,33 +767,41 @@ for (const post of blogPosts) {
           <a href="${t.href}" class="tool-spotlight-card">
             <h3>${esc(t.name)}</h3>
             <p>${esc(t.desc)}</p>
-            <span>Launch tool →</span>
+            <span class="tool-spotlight-action">Launch tool →</span>
           </a>`).join('')}
       </div>
     </section>
 
     <section class="home-onboarding-steps" aria-label="How PikFinder Works">
-      <h2>Built for the speed of modern creative work</h2>
-      <p>Everything you need from initial inspiration to finished client delivery, unified in one free platform.</p>
+      <div class="section-header" style="text-align:center;max-width:700px;margin:0 auto">
+        <span class="section-eyebrow">Creative Workflow</span>
+        <h2>Built for the speed of modern creative work</h2>
+        <p>Everything you need from initial inspiration to finished client delivery, unified in one free platform.</p>
+      </div>
       <div class="onboarding-steps-grid">
         <div class="onboarding-step-card">
-          <h3>01 · Discover Inspiration</h3>
+          <span class="step-num">01</span>
+          <h3>Discover Inspiration</h3>
           <p>Search copyright-safe images, videos, and vector icons across trusted providers with clear commercial licenses and instant attribution links.</p>
         </div>
         <div class="onboarding-step-card">
-          <h3>02 · Process &amp; Refine</h3>
+          <span class="step-num">02</span>
+          <h3>Process &amp; Refine</h3>
           <p>Remove backgrounds with local AI, compress photos to exact KB limits, convert HEIC/AVIF/WebP/PNG/JPG, strip EXIF GPS data, or design in Creator Studio.</p>
         </div>
         <div class="onboarding-step-card">
-          <h3>03 · Generate Documents &amp; Share</h3>
+          <span class="step-num">03</span>
+          <h3>Generate Documents &amp; Share</h3>
           <p>Customize print-ready certificates, invoices, resumes, flyers, and business cards—or bulk-generate personalized PDFs from spreadsheets and Zoho CRM.</p>
         </div>
       </div>
     </section>
 
     <section class="home-generators" aria-label="Free generators and makers">
-      <h2>Free Generators &amp; Makers</h2>
-      <p>Create certificates, invoices, flyers, resumes, and ID cards in minutes—100% free with no signup needed.</p>
+      <div class="section-header">
+        <h2>Free Generators &amp; Makers</h2>
+        <p>Create certificates, invoices, flyers, resumes, and ID cards in minutes—100% free with no signup needed.</p>
+      </div>
       <div class="home-gen-grid">
         ${GENERATORS.map((g) => `<a href="/${g.slug}" class="home-gen-chip">${esc(g.name)}</a>`).join('')}
         <a href="/templates" class="home-gen-chip home-gen-all">Browse all templates →</a>
@@ -801,8 +809,10 @@ for (const post of blogPosts) {
     </section>
 
     <section class="home-features-section" aria-label="Creator Guides & Licensing Resources">
-      <h2>Creator Guides, Licensing &amp; Design Tutorials</h2>
-      <p>Learn how to use free stock photos commercially, choose accessible color palettes, optimize Core Web Vitals images, and prepare print-ready PDFs.</p>
+      <div class="section-header">
+        <h2>Creator Guides, Licensing &amp; Design Tutorials</h2>
+        <p>Learn how to use free stock photos commercially, choose accessible color palettes, optimize Core Web Vitals images, and prepare print-ready PDFs.</p>
+      </div>
       <div class="home-gen-grid">
         ${recentPosts.map((p) => `<a href="/blog/${p.slug}" class="home-gen-chip">${esc(p.title)}</a>`).join('')}
         <a href="/blog" class="home-gen-chip home-gen-all">Read all ${blogPosts.length} articles →</a>

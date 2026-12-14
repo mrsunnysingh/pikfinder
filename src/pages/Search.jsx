@@ -72,7 +72,7 @@ export default function Search() {
         <SearchFilters filters={filters} setFilters={setFilters} type={type} setType={setType} />
 
         {q ? (
-          <Gallery initialQuery={q} type={type} filters={filters} />
+          <Gallery initialQuery={q} type={type} filters={filters} showHeader={false} />
         ) : (
           <div className="studio-empty" style={{ maxWidth: 460, margin: '40px auto' }}>
             <MagnifyingGlass size={28} />

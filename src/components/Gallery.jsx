@@ -33,7 +33,7 @@ function toLegacy(item) {
   };
 }
 
-export default function Gallery({ initialQuery = 'mountains', type: propType, filters = {} }) {
+export default function Gallery({ initialQuery = 'mountains', type: propType, filters = {}, showHeader = true }) {
   const { toggleFavorite, isFavorite, logDownload } = useContext(AppContext);
   const toast = useToast();
 
@@ -158,9 +158,11 @@ export default function Gallery({ initialQuery = 'mountains', type: propType, fi
 
   return (
     <main className="gallery-container">
-      <div className="gallery-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', paddingBottom: '16px', borderBottom: '1px solid var(--border)' }}>
-        <h2 id="galleryTitle" style={{ fontSize: '1.5rem', fontWeight: '700' }}>{initialQuery ? `Results for “${initialQuery}”` : 'Discover'}</h2>
-      </div>
+      {showHeader && (
+        <div className="gallery-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', paddingBottom: '16px', borderBottom: '1px solid var(--border)' }}>
+          <h2 id="galleryTitle" style={{ fontSize: '1.5rem', fontWeight: '700' }}>{initialQuery ? `Results for “${initialQuery}”` : 'Discover'}</h2>
+        </div>
+      )}
 
       {/* Source filters */}
       {sourcesPresent.length > 1 && (

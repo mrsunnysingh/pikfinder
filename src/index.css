@@ -679,8 +679,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     color: var(--primary);
 }
 
-/* Progressive spacing reduction on medium screens (1024px to 1240px) */
-@media (min-width: 1024px) and (max-width: 1240px) {
+/* Progressive spacing reduction on medium screens (1024px to 1320px) */
+@media (min-width: 1024px) and (max-width: 1320px) {
     .navbar-inner {
         padding: 0 18px;
         gap: 10px;
@@ -689,8 +689,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
         gap: 2px;
     }
     .nav-link-item, .nav-links > a {
-        padding: 6px 10px;
-        font-size: 0.84rem;
+        padding: 6px 9px;
+        font-size: 0.83rem;
         gap: 4px;
     }
     .navbar-actions {
@@ -698,12 +698,17 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     }
     .navbar-btn-login {
         padding: 6px 10px;
-        font-size: 0.84rem;
+        font-size: 0.83rem;
     }
     .navbar-btn-signup {
         height: 36px;
         padding: 0 14px;
-        font-size: 0.84rem;
+        font-size: 0.83rem;
+    }
+}
+@media (min-width: 1024px) and (max-width: 1240px) {
+    .nav-badge {
+        display: none;
     }
 }
 
@@ -3066,11 +3071,24 @@ html { scroll-behavior: smooth; }
 .tpl-seo-card-foot, .tpl-seo-cat-body { display: flex; flex-direction: column; gap: 4px; padding: 2px 4px 6px; }
 .tpl-seo-card-foot strong, .tpl-seo-cat-body strong { font-size: 0.95rem; font-weight: 700; color: var(--text-color); }
 .tpl-seo-card-foot em, .tpl-seo-cat-body em { font-style: normal; font-size: var(--fs-xs); font-weight: 600; color: var(--primary); }
-.tpl-seo-how, .tpl-seo-faq, .tpl-seo-more, .tpl-seo-guide { max-width: 760px; margin: 0 auto 40px; }
-.tpl-seo-how h2, .tpl-seo-faq h2, .tpl-seo-more h2, .tpl-seo-guide h2 { font-family: var(--font-heading); font-size: var(--fs-h3); letter-spacing: -0.02em; margin-bottom: 16px; }
-.tpl-seo-guide h3, .tool-guide-copy h3 { font-family: var(--font-heading); font-size: var(--fs-h4); margin: 20px 0 10px; color: var(--text); }
+.tpl-seo-how, .tpl-seo-faq, .tpl-seo-more { max-width: 760px; margin: 0 auto 40px; }
+.tpl-seo-how h2, .tpl-seo-faq h2, .tpl-seo-more h2 { font-family: var(--font-heading); font-size: var(--fs-h3); letter-spacing: -0.02em; margin-bottom: 16px; }
+.tpl-seo-guide, .tool-guide-copy {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px 32px;
+    box-shadow: var(--shadow-xs);
+}
+.tpl-seo-guide { max-width: 760px; margin: 0 auto 40px; }
+.tpl-seo-guide h2, .tool-guide-copy h2 { font-family: var(--font-heading); font-size: var(--fs-h3); letter-spacing: -0.02em; margin-bottom: 14px; color: var(--text); }
+.tpl-seo-guide h3, .tool-guide-copy h3 { font-family: var(--font-heading); font-size: var(--fs-h4); margin: 22px 0 10px; color: var(--text); }
 .tpl-seo-guide p, .tool-guide-copy p { color: var(--text-muted); line-height: 1.72; margin-bottom: 14px; font-size: 0.98rem; }
-.tpl-seo-guide ul, .tool-guide-tips { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; color: var(--text-muted); line-height: 1.65; }
+.tpl-seo-guide p:last-of-type, .tool-guide-copy p:last-of-type { margin-bottom: 0; }
+.tpl-seo-guide ul, .tool-guide-tips { padding-left: 22px; margin-top: 8px; display: flex; flex-direction: column; gap: 8px; color: var(--text-muted); line-height: 1.65; list-style: disc; }
+@media (max-width: 640px) {
+    .tpl-seo-guide, .tool-guide-copy { padding: 20px; }
+}
 .tpl-seo-how ol { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; color: var(--text-muted); line-height: 1.6; }
 .tpl-seo-how strong { color: var(--text); }
 .tpl-seo-bulk { margin-top: 16px; color: var(--text-muted); }
@@ -7818,6 +7836,16 @@ html { scroll-behavior: smooth; }
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+.hero-cta-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.tool-spotlight-card h3,
 .tool-spotlight-card h4 {
   font-size: 1.1rem;
   font-weight: 700;
@@ -8011,6 +8039,7 @@ html { scroll-behavior: smooth; }
   margin-bottom: 16px;
   opacity: 0.85;
 }
+.onboarding-step-card h3,
 .onboarding-step-card h4 {
   font-size: 1.25rem;
   font-weight: 700;

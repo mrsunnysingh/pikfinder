@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
-import { Heart, DownloadSimple, ArrowSquareOut, X, Palette } from '@phosphor-icons/react';
+import { Heart, DownloadSimple, ArrowSquareOut, X, Palette, ShareNetwork } from '@phosphor-icons/react';
 import { searchMedia } from '../lib/mediaApi';
 import { trackDownload } from '../lib/analytics';
 import { AppContext } from '../context/AppContext';
 import { useToast } from './Toast';
 
 // Provider labels for the source-filter chips.
-const SOURCE_LABELS = ['Unsplash', 'Pexels', 'Pixabay', 'Openverse'];
+const SOURCE_LABELS = ['Unsplash', 'Pexels', 'Pixabay', 'Openverse', 'Wikimedia', 'Iconify'];
 
 const USAGE_KEYWORDS = {
   'Hero Section': 'wide banner',
@@ -193,7 +193,9 @@ export default function Gallery({ initialQuery = 'mountains', type: propType, fi
           {error?.code === 'no_providers'
             ? `No ${type} providers are configured yet. Add provider API keys in your Vercel environment to enable ${type} search. (Openverse photos work without a key.)`
             : error
-              ? `Couldn't reach the search service. If you're running locally, use "vercel dev" so the /api routes are available.`
+              ? (type === 'icon'
+                  ? `Couldn't reach the icon search service (${error.message || 'network error'}). Please try again.`
+                  : `Couldn't reach the search service. If you're running locally, use "npm run dev" or "vercel dev" so the /api routes are available.`)
               : `No ${type} results for “${initialQuery}”. Try a broader term.`}
         </div>
       )}
@@ -320,11 +322,11 @@ function MediaModal({ item, onClose, onDownload, onSelect }) {
           ? <video src={item.preview} poster={item.thumbnail || undefined} controls autoPlay loop style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
           : <img src={item.preview || item.thumbnail} alt={item.title} />}
         </div>
-        <div className="modal-info" style={{ padding: '24px', flex: '0 0 340px', background: 'var(--bg-card)', borderLeft: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto' }}>
+        <div className="modal-info" style={{ padding: '24px', flex: '0 0 340px', background: 'var(--bg-elevated)', borderLeft: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto' }}>
           
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
             <div className="photographer" style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-              {item.sourceLogo && <img src={item.sourceLogo} alt={item.creator} style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />}
+              {item.sourceLogo && <img src={item.sourceLogo} alt={item.creator} style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--border)' }} />}
               <div style={{ minWidth: 0 }}>
                 <h4 style={{ margin: '0 0 2px', fontSize: '1rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {item.creatorProfile
@@ -339,28 +341,35 @@ function MediaModal({ item, onClose, onDownload, onSelect }) {
               onClick={() => toggleFavorite(toLegacy(item))}
               title="Add to Favorites"
               aria-label="Add to Favorites"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '44px', height: '44px', flexShrink: 0, borderRadius: '50%', background: isFavorite(item.id) ? 'rgba(244,63,94,0.12)' : 'var(--bg-color)', border: '1px solid var(--border)', color: isFavorite(item.id) ? 'var(--favorited)' : 'var(--text-muted)', cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', flexShrink: 0, borderRadius: '50%', background: isFavorite(item.id) ? 'var(--danger-soft)' : 'var(--bg-inset)', border: '1px solid var(--border)', color: isFavorite(item.id) ? 'var(--favorited)' : 'var(--text-muted)', cursor: 'pointer', transition: 'all 0.15s ease' }}
             >
-              <Heart size={22} weight={isFavorite(item.id) ? 'fill' : 'regular'} />
+              <Heart size={20} weight={isFavorite(item.id) ? 'fill' : 'regular'} />
             </button>
           </div>
 
           <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 600 }}>{item.title || 'Untitled Image'}</h3>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
-            <button className="btn-primary" onClick={onDownload} style={{ width: '100%', padding: '12px', borderRadius: '12px', display: 'flex', justifyContent: 'center', gap: '8px' }}>
-              <DownloadSimple size={18} /> Download Free
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+            <button className="btn-primary" onClick={onDownload} style={{ width: '100%', padding: '12px', borderRadius: 'var(--radius-sm)', display: 'flex', justifyContent: 'center', gap: '8px' }}>
+              <DownloadSimple size={18} weight="bold" /> Download Free
             </button>
             {item.type !== 'video' && (
               <a href={`/studio?img=${encodeURIComponent(item.preview || item.thumbnail)}`}
                  target="_blank" rel="noopener noreferrer" className="btn-outline"
-                 style={{ width: '100%', padding: '12px', borderRadius: '12px', display: 'flex', justifyContent: 'center', gap: '8px' }}>
+                 style={{ width: '100%', padding: '12px', borderRadius: 'var(--radius-sm)', display: 'flex', justifyContent: 'center', gap: '8px', textDecoration: 'none' }}>
                 <Palette weight="regular" size={18} /> Edit in Studio
               </a>
             )}
+            <button className="btn-secondary" onClick={() => {
+              const url = item.originalUrl || item.preview || window.location.href;
+              navigator.clipboard.writeText(url);
+              toast('Link copied to clipboard!');
+            }} style={{ width: '100%', padding: '10px', borderRadius: 'var(--radius-sm)', display: 'flex', justifyContent: 'center', gap: '8px' }}>
+              <ShareNetwork size={18} /> Copy Asset Link
+            </button>
           </div>
 
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '12px', background: 'var(--bg-color)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '14px', background: 'var(--bg-inset)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}>
             <div style={{ marginBottom: '8px', display: 'flex', justifyContent: 'space-between' }}>
               <span>Resolution:</span> <strong>{item.width && item.height ? `${item.width} × ${item.height}` : 'Original'}</strong>
             </div>
@@ -402,6 +411,14 @@ function MediaModal({ item, onClose, onDownload, onSelect }) {
   );
 }
 
-const badgeStyle = { position: 'absolute', top: 10, left: 10, display: 'flex', alignItems: 'center', gap: 5, padding: '3px 8px', fontSize: 11, fontWeight: 600, background: 'rgba(0,0,0,0.6)', color: '#fff', borderRadius: 20 };
-const actionsStyle = { position: 'absolute', top: 10, right: 10, display: 'flex', gap: 6 };
-const iconBtn = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 10, border: 'none', background: 'rgba(0,0,0,0.55)', color: '#fff', cursor: 'pointer' };
+const badgeStyle = {
+  position: 'absolute', top: 12, left: 12, display: 'flex', alignItems: 'center', gap: 6,
+  padding: '4px 10px', fontSize: 11, fontWeight: 600, background: 'rgba(21, 21, 33, 0.78)',
+  color: '#fff', borderRadius: 9999, backdropFilter: 'blur(8px)', border: '1px solid rgba(255, 255, 255, 0.2)'
+};
+const actionsStyle = { position: 'absolute', top: 12, right: 12, display: 'flex', gap: 6 };
+const iconBtn = {
+  display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36,
+  borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.2)', background: 'rgba(21, 21, 33, 0.8)',
+  color: '#fff', cursor: 'pointer', backdropFilter: 'blur(8px)', transition: 'transform 0.15s ease'
+};

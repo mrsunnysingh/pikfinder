@@ -5,12 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "mcp": "node scripts/mcp-server.mjs",
+    "mcp:test": "node scripts/mcp-server.mjs --test",
     "build": "vite build && node prerender.mjs",
     "lint": "eslint .",
+    "lint:community": "eslint src/community",
+    "test:security": "firebase emulators:exec --only firestore \"node tests/firestore-security.test.mjs\"",
     "preview": "vite preview"
   },
   "dependencies": {
     "@jsquash/avif": "^2.1.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@phosphor-icons/react": "^2.1.10",
     "@resvg/resvg-js": "^2.6.2",
     "exifr": "^7.1.3",
@@ -35,6 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",

@@ -43,8 +43,8 @@ export const AppProvider = ({ children }) => {
   const openModal = (modalName) => setActiveModal(modalName);
   const closeModal = () => setActiveModal(null);
   const [theme, setTheme] = useState(() => {
-    if (typeof localStorage !== 'undefined') return localStorage.getItem('pf-theme') || 'system';
-    return 'system';
+    if (typeof localStorage !== 'undefined') return localStorage.getItem('pf-theme') || 'light';
+    return 'light';
   });
 
   // Apply + persist theme.

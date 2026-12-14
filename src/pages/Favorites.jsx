@@ -107,12 +107,18 @@ export default function Favorites() {
         </motion.div>
       ) : (
         <motion.div
-          style={{ textAlign: 'center', padding: '40px 5% 80px', color: 'var(--text-muted)' }}
+          style={{ textAlign: 'center', padding: '60px 5% 100px', color: 'var(--text-muted)', maxWidth: '440px', margin: '0 auto' }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
-          <Heart size={80} weight="thin" style={{ opacity: 0.3, marginBottom: '16px' }} />
-          <p>Browse images on the Discover page and click the ♥ button to save them here.</p>
+          <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: 'var(--accent-soft)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', border: '1px solid var(--border)' }}>
+            <Heart size={36} weight="duotone" />
+          </div>
+          <h3 style={{ fontSize: '1.25rem', color: 'var(--text)', marginBottom: '8px', fontWeight: 700 }}>No saved visuals yet</h3>
+          <p style={{ fontSize: '0.94rem', lineHeight: 1.5, marginBottom: '24px' }}>Browse millions of free photos, videos, and icons across PikFinder and click the heart icon on any card to save it to your workspace.</p>
+          <a href="/search" className="btn-primary" style={{ display: 'inline-flex', padding: '12px 24px', textDecoration: 'none' }}>
+            Discover visuals
+          </a>
         </motion.div>
       )}
 

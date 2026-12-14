@@ -47,7 +47,7 @@ export default function Footer() {
             <Link to="/tools/compress-image">Compress Image</Link>
             <Link to="/tools/compress-image-to-1mb">Compress to 1MB</Link>
             <Link to="/tools/image-upscaler">Image Upscaler</Link>
-            <Link to="/tools/bg-remover">Remove Background</Link>
+            <Link to="/tools/background-remover">Remove Background</Link>
             <Link to="/tools/crop-image">Crop Image</Link>
             <Link to="/tools/png-to-jpg">PNG to JPG</Link>
           </div>

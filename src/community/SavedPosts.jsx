@@ -1,7 +1,7 @@
 // src/community/SavedPosts.jsx
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
-import { BookmarkSimple, Compass, Sparkle, Lock } from '@phosphor-icons/react';
+import { BookmarkSimple, Compass, Lock } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
 import { getSavedPostsForUser } from './communityService';
 import PostCard from './PostCard';

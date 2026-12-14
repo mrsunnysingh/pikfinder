@@ -1,5 +1,4 @@
-// src/community/CommunityNotifications.jsx
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -7,8 +6,7 @@ import {
   ChatCircle,
   UserPlus,
   Checks,
-  Lock,
-  ArrowRight
+  Lock
 } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
 import {
@@ -16,19 +14,27 @@ import {
   markNotificationAsRead,
   markAllNotificationsAsRead
 } from './communityService';
+import { formatRelativeTime } from './timeUtils';
 
 export default function CommunityNotifications() {
   const { isLoggedIn, user, toggleAuthModal } = useContext(AppContext);
   const navigate = useNavigate();
 
-  const [notifications, setNotifications] = useState([]);
+  const [notifications, setNotifications] = useState(() =>
+    user?.uid ? fetchNotificationsForUser(user.uid) : []
+  );
   const [filter, setFilter] = useState('all'); // 'all' | 'unread'
 
   useEffect(() => {
-    if (user?.uid) {
-      const list = fetchNotificationsForUser(user.uid);
-      setNotifications(list);
-    }
+    let isCurrent = true;
+    Promise.resolve().then(() => {
+      if (isCurrent) {
+        setNotifications(user?.uid ? fetchNotificationsForUser(user.uid) : []);
+      }
+    });
+    return () => {
+      isCurrent = false;
+    };
   }, [user]);
 
   const handleMarkAllRead = () => {
@@ -50,17 +56,7 @@ export default function CommunityNotifications() {
     }
   };
 
-  const formatTime = (ts) => {
-    if (!ts) return '';
-    const diff = Date.now() - Number(ts);
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    return `${days}d ago`;
-  };
+  const formatTime = formatRelativeTime;
 
   if (!isLoggedIn) {
     return (

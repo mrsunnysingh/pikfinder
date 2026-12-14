@@ -21,7 +21,7 @@ export default async function handler(req, res) {
   const check = validateQuery(req.query.q, { max: 100 });
   if (!check.ok) return json(res, 400, { error: 'invalid_query', detail: check.error });
 
-  const type = req.query.type === 'video' ? 'video' : 'photo';
+  const type = ['video', 'icon'].includes(req.query.type) ? req.query.type : 'photo';
   const page = clampInt(req.query.page, { min: 1, max: 50, fallback: 1 });
   const perPage = clampInt(req.query.per_page, { min: 1, max: 40, fallback: 20 });
   const only = typeof req.query.sources === 'string'

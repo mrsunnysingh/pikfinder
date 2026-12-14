@@ -5,6 +5,7 @@ import { BUSINESS_TEMPLATES } from '../../business/templates';
 import { renderTemplate } from '../../lib/render/renderTemplate';
 import { sceneToSvg } from '../../lib/render/sceneToSvg.node.js';
 import { GENERATORS, generatorBySlug, SITE } from './generators';
+import { GENERATOR_GUIDES } from './generatorGuides';
 import EmailCapture from '../../components/EmailCapture';
 
 function previewSvg(t) {
@@ -57,6 +58,7 @@ export default function GeneratorPage({ slug }) {
 
   const startHref = startId ? `/studio?template=${startId}` : `/templates/${g.templatesSlug}`;
   const others = GENERATORS.filter((x) => x.slug !== g.slug);
+  const guide = GENERATOR_GUIDES[g.slug];
 
   return (
     <div className="tpl-seo gen-page page-shell">
@@ -106,6 +108,25 @@ export default function GeneratorPage({ slug }) {
         <h2>Made for</h2>
         <div className="gen-usecase-chips">{g.useCases.map((u, i) => <span key={i}>{u}</span>)}</div>
       </section>
+
+      {guide && (
+        <section className="tpl-seo-guide">
+          <h2>{guide.heading}</h2>
+          {guide.paragraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+          {guide.tips?.length > 0 && (
+            <>
+              <h3>{guide.tipsHeading || 'Workflow tips'}</h3>
+              <ul>
+                {guide.tips.map((tip, i) => (
+                  <li key={i}>{tip}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
 
       <section className="tpl-seo-faq">
         <h2>Frequently asked questions</h2>

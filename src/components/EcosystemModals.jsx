@@ -35,7 +35,9 @@ export default function EcosystemModals() {
   const [selectedStyle, setSelectedStyle] = useState('Photorealistic');
   const [dropImage, setDropImage] = useState(null);
 
-  if (!activeModal) return null;
+  const [generatedKey, setGeneratedKey] = useState(null);
+  const [isGeneratingKey, setIsGeneratingKey] = useState(false);
+  const [mcpOnline, setMcpOnline] = useState(true);
 
   const copyToClipboard = (text, label = 'Copied to clipboard!') => {
     navigator.clipboard.writeText(text);
@@ -44,14 +46,37 @@ export default function EcosystemModals() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleGenerateApiKey = async () => {
+    setIsGeneratingKey(true);
+    try {
+      const res = await fetch('/api/v1/keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
+      if (data.ok && data.apiKey) {
+        setGeneratedKey(data.apiKey);
+        toast('New developer API key generated!', 'success');
+      } else {
+        toast('Failed to generate key', 'error');
+      }
+    } catch {
+      toast('Error contacting API key service', 'error');
+    } finally {
+      setIsGeneratingKey(false);
+    }
+  };
+
   const mcpConfigJson = JSON.stringify(
     {
       mcpServers: {
         pikfinder: {
-          command: "npx",
-          args: ["-y", "@pikfinder/mcp-server"],
+          command: "node",
+          args: ["scripts/mcp-server.mjs"],
           env: {
-            PIKFINDER_API_KEY: "pk_live_free_community_tier",
+            UNSPLASH_ACCESS_KEY: "optional_unsplash_key",
+            PEXELS_API_KEY: "optional_pexels_key",
+            PIXABAY_API_KEY: "optional_pixabay_key",
           },
         },
       },
@@ -87,6 +112,8 @@ export default function EcosystemModals() {
     navigate(`/studio?img=${encodeURIComponent(dropImage)}`);
     toast('Image loaded into Creator Studio for visual manipulation & search', 'success');
   };
+
+  if (!activeModal) return null;
 
   return (
     <div className="modal-overlay active" onClick={closeModal} style={{ zIndex: 9999 }}>
@@ -221,7 +248,13 @@ export default function EcosystemModals() {
                 <Cpu weight="fill" size={24} />
               </div>
               <div>
-                <h2>PikFinder MCP Server</h2>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                  <h2 style={{ margin: 0 }}>PikFinder MCP Server</h2>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: '999px', background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#22c55e' }} />
+                    Active v1.0.0
+                  </span>
+                </div>
                 <p>Connect 100M+ royalty-free design assets directly to Claude Desktop, Cursor, and AI Agents.</p>
               </div>
             </div>
@@ -246,16 +279,37 @@ export default function EcosystemModals() {
             <div className="eco-feature-points">
               <div className="eco-point">
                 <Sparkle weight="fill" size={16} />
-                <span>Search and insert images directly into AI conversations</span>
+                <span>4 Production Tools: <code>search_images</code>, <code>get_image_metadata</code>, <code>get_supported_sources</code>, <code>generate_creative_qr</code></span>
               </div>
               <div className="eco-point">
                 <Sparkle weight="fill" size={16} />
-                <span>Auto-fetch copyright-safe attribution and license keys</span>
+                <span>Compatible with Claude 3.7, Cursor, Antigravity, and Windsurf via standard stdio</span>
               </div>
               <div className="eco-point">
                 <Sparkle weight="fill" size={16} />
-                <span>Compatible with Antigravity, Claude 3.7, Cursor &amp; Windsurf</span>
+                <span>Dual transport: stdio command (<code>npm run mcp</code>) &amp; HTTP JSON-RPC (<code>/api/mcp</code>)</span>
               </div>
+            </div>
+
+            <div className="eco-api-actions" style={{ marginTop: '20px' }}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  closeModal();
+                  navigate('/mcp');
+                }}
+              >
+                <Cpu weight="bold" size={16} />
+                <span>Open MCP Hub &amp; Live Tester &rarr;</span>
+              </button>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => copyToClipboard(mcpConfigJson, 'MCP Config JSON copied!')}
+              >
+                Copy Configuration
+              </button>
             </div>
           </div>
         )}
@@ -317,7 +371,7 @@ export default function EcosystemModals() {
               </div>
               <div>
                 <h2>PikFinder Plugins &amp; Integrations</h2>
-                <p>Access millions of assets directly inside your favorite creative software.</p>
+                <p>Access millions of assets directly inside your favorite creative and productivity software.</p>
               </div>
             </div>
 
@@ -328,44 +382,61 @@ export default function EcosystemModals() {
                   <strong>Figma Plugin</strong>
                   <span>Insert vectors, stock photos and 3D icons directly into Figma canvas.</span>
                 </div>
-                <button
-                  type="button"
+                <a
+                  href="/plugins/figma-manifest.json"
+                  download="manifest.json"
                   className="btn-outline"
-                  onClick={() => toast('Figma plugin manifest link copied to clipboard!', 'success')}
+                  style={{ textDecoration: 'none' }}
                 >
-                  Install in Figma
-                </button>
+                  <DownloadSimple size={14} weight="bold" /> Manifest
+                </a>
               </div>
 
               <div className="eco-plugin-row">
-                <div className="plugin-badge-square ps-sq">Ps</div>
+                <div className="plugin-badge-square" style={{ background: '#2563eb', color: '#fff' }}>Cr</div>
                 <div className="plugin-row-info">
-                  <strong>Adobe Photoshop Extension</strong>
-                  <span>Drag and drop high-res images directly into Photoshop layers.</span>
+                  <strong>Chrome Extension</strong>
+                  <span>Popup quick search, drag-and-drop into Notion, Canva, or Google Docs.</span>
                 </div>
-                <button
-                  type="button"
+                <a
+                  href="/plugins/chrome-manifest.json"
+                  download="manifest.json"
                   className="btn-outline"
-                  onClick={() => toast('Photoshop extension CCX package downloading...', 'info')}
+                  style={{ textDecoration: 'none' }}
                 >
-                  Get Extension
-                </button>
+                  <DownloadSimple size={14} weight="bold" /> Manifest
+                </a>
               </div>
 
               <div className="eco-plugin-row">
-                <div className="plugin-badge-square pr-sq">Pr</div>
+                <div className="plugin-badge-square" style={{ background: '#0284c7', color: '#fff' }}>Zh</div>
                 <div className="plugin-row-info">
-                  <strong>Premiere Pro &amp; After Effects</strong>
-                  <span>Import royalty-free b-roll 4K stock video into your timeline.</span>
+                  <strong>Zoho CRM &amp; Creator</strong>
+                  <span>Generate certificates, invoices &amp; banners in bulk directly from CRM.</span>
                 </div>
-                <button
-                  type="button"
+                <a
+                  href="/plugins/zoho-crm-widget.zip"
+                  download="zoho-crm-widget.zip"
                   className="btn-outline"
-                  onClick={() => toast('Premiere Pro plugin download initiated', 'info')}
+                  style={{ textDecoration: 'none' }}
                 >
-                  Get Plugin
-                </button>
+                  <DownloadSimple size={14} weight="bold" /> Widget ZIP
+                </a>
               </div>
+            </div>
+
+            <div className="eco-api-actions" style={{ marginTop: '20px' }}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  closeModal();
+                  navigate('/plugins');
+                }}
+              >
+                <Lightning weight="bold" size={16} />
+                <span>Explore All Integrations Directory &rarr;</span>
+              </button>
             </div>
           </div>
         )}
@@ -378,48 +449,63 @@ export default function EcosystemModals() {
                 <Code weight="fill" size={24} />
               </div>
               <div>
-                <h2>PikFinder Developer API</h2>
-                <p>REST API endpoints to query 100M+ copyright-safe images, videos and AI metadata.</p>
+                <h2>PikFinder Developer REST API</h2>
+                <p>Query 100M+ copyright-safe images, videos and AI metadata from your scripts and backend.</p>
               </div>
             </div>
 
             <div className="eco-code-block-wrap">
               <div className="eco-code-header">
-                <span>cURL Example</span>
+                <span>cURL Example (GET /api/v1/search)</span>
                 <button
                   type="button"
                   className="btn-copy-code"
-                  onClick={() => copyToClipboard('curl -X GET "https://api.pikfinder.com/v1/search?q=cyberpunk&type=photo" -H "Authorization: Bearer YOUR_API_KEY"')}
+                  onClick={() => copyToClipboard(`curl -X GET "${window.location.origin}/api/v1/search?q=cyberpunk&type=photo"`)}
                 >
                   <Copy size={14} />
                   <span>Copy cURL</span>
                 </button>
               </div>
               <pre className="eco-code-pre">
-                <code>{`curl -X GET "https://api.pikfinder.com/v1/search?q=cyberpunk&type=photo" \\
-  -H "Authorization: Bearer YOUR_API_KEY"`}</code>
+                <code>{`curl -X GET "${window.location.origin}/api/v1/search?q=cyberpunk&type=photo"${generatedKey ? ` \\\n  -H "Authorization: Bearer ${generatedKey}"` : ''}`}</code>
               </pre>
             </div>
+
+            {generatedKey && (
+              <div style={{ background: 'var(--bg-inset)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border)', marginBottom: '14px' }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Generated Developer API Key:</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginTop: '4px' }}>
+                  <code style={{ fontSize: '0.85rem', color: 'var(--primary)' }}>{generatedKey}</code>
+                  <button
+                    type="button"
+                    className="btn-copy-code"
+                    onClick={() => copyToClipboard(generatedKey, 'API Key copied!')}
+                  >
+                    <Copy size={13} />
+                    <span>Copy</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="eco-api-actions">
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => {
-                  toast('API Key generated: pk_live_938a4d71bc2014f', 'success');
-                }}
+                onClick={handleGenerateApiKey}
+                disabled={isGeneratingKey}
               >
-                Generate Free API Key
+                {isGeneratingKey ? 'Generating...' : (generatedKey ? 'Regenerate API Key' : 'Generate Free API Key')}
               </button>
               <button
                 type="button"
                 className="btn-outline"
                 onClick={() => {
                   closeModal();
-                  navigate('/legal');
+                  navigate('/developers');
                 }}
               >
-                Read Documentation
+                Open API Explorer &amp; Docs &rarr;
               </button>
             </div>
           </div>

@@ -1,6 +1,6 @@
 // src/community/ReportModal.jsx
-import React, { useState } from 'react';
-import { X, WarningCircle, ShieldCheck } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { X, WarningCircle } from '@phosphor-icons/react';
 import { submitCommunityReport } from './communityService';
 import { useToast } from '../components/Toast';
 

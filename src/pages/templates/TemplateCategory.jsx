@@ -6,6 +6,7 @@ import { PREMIUM_TEMPLATES } from '../../business/premiumTemplates';
 import { renderTemplate } from '../../lib/render/renderTemplate';
 import { sceneToSvg } from '../../lib/render/sceneToSvg.node.js';
 import { TEMPLATE_SEO, seoBySlug, SITE } from './seoData';
+import { TEMPLATE_CATEGORY_GUIDES } from './templateGuides';
 import EmailCapture from '../../components/EmailCapture';
 
 // Premium (modern) designs first, then base templates - same category filter.
@@ -64,6 +65,7 @@ export default function TemplateCategory() {
   if (!cat) return <Navigate to="/templates" replace />;
 
   const others = TEMPLATE_SEO.filter((c) => c.slug !== cat.slug);
+  const guide = TEMPLATE_CATEGORY_GUIDES[cat.slug];
 
   return (
     <div className="tpl-seo page-shell">
@@ -110,6 +112,25 @@ export default function TemplateCategory() {
           Need lots of them? <Link to="/business">Generate {cat.keyword}s in bulk</Link> from a spreadsheet or your CRM in the Document Generator.
         </p>
       </section>
+
+      {guide && (
+        <section className="tpl-seo-guide">
+          <h2>{guide.heading}</h2>
+          {guide.paragraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+          {guide.tips?.length > 0 && (
+            <>
+              <h3>{guide.tipsHeading || 'Design tips'}</h3>
+              <ul>
+                {guide.tips.map((tip, i) => (
+                  <li key={i}>{tip}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
 
       <section className="tpl-seo-faq">
         <h2>Frequently asked questions</h2>

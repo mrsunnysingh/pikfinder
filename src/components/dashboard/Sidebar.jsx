@@ -103,22 +103,6 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
             className="nav-item-btn"
             onClick={() => { openModal('plugins'); onClose(); }}
           >
-            <span className="adobe-badge ps-badge">Ps</span>
-            <span>Photoshop</span>
-          </button>
-          <button
-            type="button"
-            className="nav-item-btn"
-            onClick={() => { openModal('plugins'); onClose(); }}
-          >
-            <span className="adobe-badge pr-badge">Pr</span>
-            <span>Premiere Pro</span>
-          </button>
-          <button
-            type="button"
-            className="nav-item-btn"
-            onClick={() => { openModal('plugins'); onClose(); }}
-          >
             <span className="adobe-badge figma-badge">❖</span>
             <span>Figma Plugin</span>
           </button>
@@ -127,10 +111,22 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
             className="nav-item-btn"
             onClick={() => { openModal('plugins'); onClose(); }}
           >
-            <Lightning weight="duotone" size={18} />
-            <span>More plugins</span>
-            <span className="sidebar-chip-badge pink">New</span>
+            <span className="adobe-badge" style={{ background: '#2563eb', color: '#fff' }}>Cr</span>
+            <span>Chrome Extension</span>
           </button>
+          <button
+            type="button"
+            className="nav-item-btn"
+            onClick={() => { openModal('plugins'); onClose(); }}
+          >
+            <span className="adobe-badge" style={{ background: '#0284c7', color: '#fff' }}>Zh</span>
+            <span>Zoho CRM &amp; Creator</span>
+          </button>
+          <NavLink to="/plugins" className={linkClass} onClick={onClose}>
+            <Lightning weight="duotone" size={18} />
+            <span>All Plugins &amp; Integrations</span>
+            <span className="sidebar-chip-badge pink">Directory</span>
+          </NavLink>
         </nav>
 
         {/* Multi-Platform Ecosystem */}

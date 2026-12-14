@@ -1,5 +1,5 @@
 // src/community/PostCard.jsx
-import React, { useState, useContext } from 'react';
+import { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Heart,
@@ -10,8 +10,8 @@ import {
   ArrowSquareOut,
   Trash,
   WarningCircle,
-  Check,
-  LinkSimple
+  LinkSimple,
+  PencilSimple
 } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
 import {
@@ -25,37 +25,27 @@ import {
 } from './communityService';
 import { useToast } from '../components/Toast';
 import ReportModal from './ReportModal';
+import EditPostModal from './EditPostModal';
+import { formatRelativeTime } from './timeUtils';
 
-export default function PostCard({ post, onDelete = () => {}, onTagClick = () => {} }) {
+export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {}, onTagClick = () => {} }) {
   const { isLoggedIn, user, toggleAuthModal } = useContext(AppContext);
   const toast = useToast();
   const navigate = useNavigate();
 
+  const [currentPost, setCurrentPost] = useState(post);
   const [isLiked, setIsLiked] = useState(() => isPostLikedByUser(post.postId, user?.uid));
   const [likeCount, setLikeCount] = useState(post.likeCount || 0);
   const [isSaved, setIsSaved] = useState(() => isPostSavedByUser(post.postId, user?.uid));
   const [saveCount, setSaveCount] = useState(post.saveCount || 0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const isOwner = user?.uid === post.authorId;
-  const postTypeInfo = POST_TYPES.find(t => t.id === post.type) || POST_TYPES[0];
-  const catInfo = COMMUNITY_CATEGORIES.find(c => c.id === post.category);
-
-  // Time format
-  const formatTime = (ts) => {
-    if (!ts) return '';
-    const diff = Date.now() - Number(ts);
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    if (days < 30) return `${days}d ago`;
-    return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  };
+  const isOwner = user?.uid === currentPost.authorId;
+  const postTypeInfo = POST_TYPES.find(t => t.id === currentPost.type) || POST_TYPES[0];
+  const catInfo = COMMUNITY_CATEGORIES.find(c => c.id === currentPost.category);
 
   const handleLike = async (e) => {
     e.preventDefault();
@@ -137,30 +127,43 @@ export default function PostCard({ post, onDelete = () => {}, onTagClick = () =>
       {reportOpen && (
         <ReportModal
           targetType="post"
-          targetId={post.postId}
+          targetId={currentPost.postId}
           onClose={() => setReportOpen(false)}
+        />
+      )}
+
+      {/* Edit Post Modal */}
+      {editOpen && (
+        <EditPostModal
+          post={currentPost}
+          isOpen={editOpen}
+          onClose={() => setEditOpen(false)}
+          onPostUpdated={(updated) => {
+            setCurrentPost(updated);
+            onUpdate(updated);
+          }}
         />
       )}
 
       {/* Header with Author and Type badge */}
       <div className="pikcircle-post-header">
         <div className="pikcircle-author-meta">
-          <Link to={`/community/profile/${post.authorUsername}`}>
+          <Link to={`/community/profile/${currentPost.authorUsername}`}>
             <img
-              src={post.authorAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
-              alt={post.authorName}
+              src={currentPost.authorAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
+              alt={currentPost.authorName}
               className="pikcircle-user-avatar"
               loading="lazy"
             />
           </Link>
           <div className="pikcircle-author-info">
-            <Link to={`/community/profile/${post.authorUsername}`} className="pikcircle-author-name">
-              {post.authorName}
+            <Link to={`/community/profile/${currentPost.authorUsername}`} className="pikcircle-author-name">
+              {currentPost.authorName}
             </Link>
             <div className="pikcircle-author-handle">
-              <span>@{post.authorUsername}</span>
+              <span>@{currentPost.authorUsername}</span>
               <span>•</span>
-              <time dateTime={new Date(post.createdAt).toISOString()}>{formatTime(post.createdAt)}</time>
+              <time dateTime={new Date(currentPost.createdAt).toISOString()}>{formatRelativeTime(currentPost.createdAt)}</time>
             </div>
           </div>
         </div>
@@ -200,6 +203,15 @@ export default function PostCard({ post, onDelete = () => {}, onTagClick = () =>
                 {isOwner && (
                   <button
                     type="button"
+                    className="pikcircle-menu-item"
+                    onClick={() => setEditOpen(true)}
+                  >
+                    <PencilSimple size={16} /> Edit Post
+                  </button>
+                )}
+                {isOwner && (
+                  <button
+                    type="button"
                     className="pikcircle-menu-item danger"
                     onClick={handleDelete}
                     disabled={isDeleting}
@@ -221,27 +233,27 @@ export default function PostCard({ post, onDelete = () => {}, onTagClick = () =>
       </div>
 
       {/* Title */}
-      <Link to={`/community/post/${post.postId}`} className="pikcircle-post-title">
-        {post.title}
+      <Link to={`/community/post/${currentPost.postId}`} className="pikcircle-post-title">
+        {currentPost.title}
       </Link>
 
       {/* Content body */}
       <p className="pikcircle-post-body">
-        {post.content}
+        {currentPost.content}
       </p>
 
       {/* Image Attachments */}
-      {post.imageAttachments && post.imageAttachments.length > 0 && (
-        <div className={`pikcircle-images-gallery ${post.imageAttachments.length === 1 ? 'single' : 'double'}`}>
-          {post.imageAttachments.map((img, idx) => (
+      {currentPost.imageAttachments && currentPost.imageAttachments.length > 0 && (
+        <div className={`pikcircle-images-gallery ${currentPost.imageAttachments.length === 1 ? 'single' : 'double'}`}>
+          {currentPost.imageAttachments.map((img, idx) => (
             <div
               key={idx}
               className="pikcircle-image-wrapper"
-              onClick={() => navigate(`/community/post/${post.postId}`)}
+              onClick={() => navigate(`/community/post/${currentPost.postId}`)}
             >
               <img
                 src={img.url}
-                alt={img.alt || post.title}
+                alt={img.alt || currentPost.title}
                 loading="lazy"
               />
             </div>
@@ -250,25 +262,25 @@ export default function PostCard({ post, onDelete = () => {}, onTagClick = () =>
       )}
 
       {/* External Resource Card */}
-      {post.resourceUrl && (
+      {currentPost.resourceUrl && (
         <a
-          href={post.resourceUrl}
+          href={currentPost.resourceUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="pikcircle-resource-card"
         >
           <div className="pikcircle-resource-info">
             <ArrowSquareOut size={20} weight="bold" style={{ color: 'var(--primary)', flexShrink: 0 }} />
-            <div className="pikcircle-resource-link">{post.resourceUrl}</div>
+            <div className="pikcircle-resource-link">{currentPost.resourceUrl}</div>
           </div>
           <span style={{ fontSize: '0.78rem', color: 'var(--text-subtle)' }}>Visit Link ↗</span>
         </a>
       )}
 
       {/* Tags */}
-      {post.tags && post.tags.length > 0 && (
+      {currentPost.tags && currentPost.tags.length > 0 && (
         <div className="pikcircle-tags-row">
-          {post.tags.map((tag) => (
+          {currentPost.tags.map((tag) => (
             <button
               key={tag}
               type="button"
@@ -297,12 +309,12 @@ export default function PostCard({ post, onDelete = () => {}, onTagClick = () =>
 
           {/* Comment */}
           <Link
-            to={`/community/post/${post.postId}#comments`}
+            to={`/community/post/${currentPost.postId}#comments`}
             className="pikcircle-action-btn"
             title="Join discussion"
           >
             <ChatCircle size={18} weight="bold" />
-            <span>{post.commentCount || 0}</span>
+            <span>{currentPost.commentCount || 0}</span>
           </Link>
         </div>
 

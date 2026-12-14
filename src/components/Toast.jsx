@@ -5,11 +5,11 @@ const ToastContext = createContext(() => {});
 
 export const useToast = () => useContext(ToastContext);
 
-const ICONS = {
-  success: <CheckCircle weight="fill" />,
-  error: <XCircle weight="fill" />,
-  info: <Info weight="fill" />,
-};
+function ToastIcon({ type }) {
+  if (type === 'success') return <CheckCircle weight="fill" />;
+  if (type === 'error') return <XCircle weight="fill" />;
+  return <Info weight="fill" />;
+}
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
@@ -31,7 +31,7 @@ export function ToastProvider({ children }) {
       <div className="toast-container" role="status" aria-live="polite">
         {toasts.map(t => (
           <div key={t.id} className={`toast toast-${t.type}`}>
-            <span className="toast-icon">{ICONS[t.type] || ICONS.info}</span>
+            <span className="toast-icon"><ToastIcon type={t.type} /></span>
             <span className="toast-msg">{t.message}</span>
             <button className="toast-close" onClick={() => remove(t.id)} aria-label="Dismiss"><X /></button>
           </div>

@@ -2,6 +2,7 @@ import React, { Suspense, useMemo, useState, useEffect } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { CaretRight, CheckCircle } from '@phosphor-icons/react';
 import { getToolBySlug, getRelatedTools, toolPath, SITE_URL } from '../tools/registry';
+import { getToolGuide } from '../tools/toolGuides';
 import { ENGINES } from '../tools/engines';
 import { useSeo, buildToolJsonLd } from '../hooks/useSeo';
 import ToolShell from '../tools/ToolShell';
@@ -46,6 +47,7 @@ export default function ToolPage() {
 
   const Engine = ENGINES[tool.engine];
   const related = getRelatedTools(tool);
+  const guide = getToolGuide(tool.slug);
 
   return (
     <div className="tool-page">
@@ -70,6 +72,25 @@ export default function ToolPage() {
         <div className="tool-toast" role="status">
           <CheckCircle size={18} weight="fill" /> Downloaded - the tool is ready for your next file.
         </div>
+      )}
+
+      {guide && (
+        <section className="tool-seo-section tool-guide-copy">
+          <h2>{guide.heading}</h2>
+          {guide.paragraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+          {guide.tips?.length > 0 && (
+            <>
+              <h3>{guide.tipsHeading || 'Best practices'}</h3>
+              <ul className="tool-guide-tips">
+                {guide.tips.map((tip, i) => (
+                  <li key={i}>{tip}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
       )}
 
       {tool.howTo?.length > 0 && (

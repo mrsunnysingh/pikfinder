@@ -6,8 +6,19 @@
 
 import {
   normalizeUnsplash, normalizePexels, normalizePixabay, normalizeOpenverse, normalizeWikimedia,
-  normalizePexelsVideo, normalizePixabayVideo,
+  normalizePexelsVideo, normalizePixabayVideo, normalizeIconify,
 } from './normalize.js';
+
+const ICON_COLOR_MAP = {
+  black: '#111827',
+  white: '#64748b', // keep visible on light icon tiles
+  blue: '#3b82f6',
+  green: '#22c55e',
+  purple: '#8b5cf6',
+  red: '#ef4444',
+  yellow: '#eab308',
+  pink: '#ec4899',
+};
 
 const TIMEOUT_MS = 8000;
 
@@ -104,6 +115,21 @@ const providers = {
       const url = `https://pixabay.com/api/videos/?key=${process.env.PIXABAY_API_KEY}&q=${encodeURIComponent(q)}&page=${page}&per_page=${perPage}&safesearch=true`;
       const data = await getJson(url);
       return (data.hits || []).map(normalizePixabayVideo);
+    },
+  },
+  iconify: {
+    type: 'icon',
+    enabled: () => true, // no key required
+    async search(q, page, perPage, { color } = {}) {
+      const limit = Math.min(120, perPage * page + perPage);
+      const url = `https://api.iconify.design/search?query=${encodeURIComponent(q)}&limit=${limit}`;
+      const data = await getJson(url, {
+        headers: { 'User-Agent': 'PikFinder/1.0 (https://pikfinder.com)' },
+      });
+      const names = Array.isArray(data.icons) ? data.icons : [];
+      const pageNames = names.slice((page - 1) * perPage, page * perPage);
+      const colorHex = ICON_COLOR_MAP[String(color || '').toLowerCase()] || '#8b5cf6';
+      return pageNames.map((full) => normalizeIconify(full, colorHex));
     },
   },
 };

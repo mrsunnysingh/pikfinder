@@ -1,12 +1,9 @@
-// src/community/CommunityRightSidebar.jsx
-import React, { useState, useEffect, useContext } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useContext } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Fire,
   Sparkle,
   TrendUp,
-  ArrowRight,
-  ShieldCheck,
   Check,
   Plus
 } from '@phosphor-icons/react';
@@ -22,23 +19,24 @@ import { useToast } from '../components/Toast';
 export default function CommunityRightSidebar({ onSelectTag = () => {} }) {
   const { isLoggedIn, user, toggleAuthModal } = useContext(AppContext);
   const toast = useToast();
-  const navigate = useNavigate();
-  const [creators, setCreators] = useState([]);
-  const [trending, setTrending] = useState([]);
+  const [creators] = useState(() => getFeaturedCreators());
+  const [trending] = useState(() => getTrendingTopics());
   const [followingMap, setFollowingMap] = useState({});
 
   useEffect(() => {
-    const list = getFeaturedCreators();
-    setCreators(list);
-    setTrending(getTrendingTopics());
-
-    if (user?.uid) {
-      const map = {};
-      list.forEach((c) => {
-        map[c.uid] = isUserFollowing(user.uid, c.uid);
-      });
-      setFollowingMap(map);
-    }
+    let isCurrent = true;
+    Promise.resolve().then(() => {
+      if (isCurrent && user?.uid) {
+        const map = {};
+        getFeaturedCreators().forEach((c) => {
+          map[c.uid] = isUserFollowing(user.uid, c.uid);
+        });
+        setFollowingMap(map);
+      }
+    });
+    return () => {
+      isCurrent = false;
+    };
   }, [user]);
 
   const handleFollowClick = async (targetCreator) => {

@@ -47,11 +47,11 @@ const QUICK_TAGS = [
 ];
 
 const ECOSYSTEM_BADGES = [
-  { label: 'Desktop', badge: 'New', icon: Desktop, modal: 'desktop' },
-  { label: 'Mobile', badge: null, icon: DeviceMobile, modal: 'mobile' },
-  { label: 'MCP', badge: 'New', icon: Cpu, modal: 'mcp' },
-  { label: 'Plugins', badge: null, icon: Lightning, modal: 'plugins' },
-  { label: 'API', badge: null, icon: Code, modal: 'api' },
+  { label: 'Desktop', badge: 'PWA', icon: Desktop, modal: 'desktop', desc: 'Desktop web app & offline tools' },
+  { label: 'Mobile', badge: null, icon: DeviceMobile, modal: 'mobile', desc: 'Add to iOS & Android home screen' },
+  { label: 'MCP', badge: 'Live v1.0', icon: Cpu, modal: 'mcp', path: '/mcp', desc: 'Model Context Protocol for AI Agents' },
+  { label: 'Plugins', badge: '5 Ready', icon: Lightning, modal: 'plugins', path: '/plugins', desc: 'Figma, Chrome, Zoho & Google integrations' },
+  { label: 'API', badge: 'REST', icon: Code, modal: 'api', path: '/developers', desc: 'Developer REST API & Explorer' },
 ];
 
 export default function Hero() {
@@ -143,8 +143,76 @@ export default function Hero() {
 
   return (
     <header className="hero premium-hero hero-magnific-style">
-      {/* Background Ambience */}
-      <div className="hero-bg-overlay"></div>
+      {/* Background Ambience & Gradient Mesh */}
+      <div className="hero-bg-overlay" aria-hidden="true">
+        <div className="hero-radial-glow" />
+        <div className="hero-ambient-grid" />
+        <div className="hero-orb orb-left" />
+        <div className="hero-orb orb-right" />
+      </div>
+
+      {/* Decorative Floating Creative Tiles (Desktop outer edges) */}
+      <div className="hero-floating-tiles-wrap" aria-hidden="true">
+        <motion.div
+          className="hero-floating-tile tile-tl"
+          initial={{ opacity: 0, y: 18, rotate: -2 }}
+          animate={{ opacity: 1, y: 0, rotate: -2 }}
+          transition={{ delay: 0.25, duration: 0.8 }}
+        >
+          <img
+            src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=320&auto=format&fit=crop&q=80"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <span className="tile-pill-tag">3D Concepts</span>
+        </motion.div>
+
+        <motion.div
+          className="hero-floating-tile tile-bl"
+          initial={{ opacity: 0, y: 18, rotate: 2 }}
+          animate={{ opacity: 1, y: 0, rotate: 2 }}
+          transition={{ delay: 0.35, duration: 0.8 }}
+        >
+          <img
+            src="https://images.unsplash.com/photo-1513694203232-719a280e022f?w=320&auto=format&fit=crop&q=80"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <span className="tile-pill-tag">Architecture</span>
+        </motion.div>
+
+        <motion.div
+          className="hero-floating-tile tile-tr"
+          initial={{ opacity: 0, y: 18, rotate: 2.5 }}
+          animate={{ opacity: 1, y: 0, rotate: 2.5 }}
+          transition={{ delay: 0.3, duration: 0.8 }}
+        >
+          <img
+            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=320&auto=format&fit=crop&q=80"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <span className="tile-pill-tag">Portraits</span>
+        </motion.div>
+
+        <motion.div
+          className="hero-floating-tile tile-br"
+          initial={{ opacity: 0, y: 18, rotate: -1.5 }}
+          animate={{ opacity: 1, y: 0, rotate: -1.5 }}
+          transition={{ delay: 0.4, duration: 0.8 }}
+        >
+          <img
+            src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=320&auto=format&fit=crop&q=80"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <span className="tile-pill-tag">Atmospheric</span>
+        </motion.div>
+      </div>
 
       <div className="hero-grid hero-grid-centered">
         <motion.div
@@ -161,7 +229,7 @@ export default function Hero() {
             transition={{ delay: 0.1, duration: 0.5 }}
           >
             <Sparkle weight="fill" size={14} className="badge-sparkle" />
-            <span>Next-Gen Creative Finder &amp; AI Studio</span>
+            <span>Visual Discovery &amp; Creative Workspace</span>
           </motion.div>
 
           <motion.h1
@@ -170,8 +238,8 @@ export default function Hero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15, duration: 0.5 }}
           >
-            Find, Create &amp; Supercharge <br />
-            <span className="text-gradient glass-text">Every Creative Asset</span>
+            Find the visuals behind <br />
+            <span className="text-gradient">your next great idea.</span>
           </motion.h1>
 
           <motion.p
@@ -180,7 +248,7 @@ export default function Hero() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3, duration: 0.6 }}
           >
-            Access 100M+ royalty-free 4K photos, vectors, 3D icons, and AI templates across every design tool.
+            Discover creative imagery, explore inspiration, and find the right visuals for your next project.
           </motion.p>
 
           {/* Sleek Magnific Style Search Bar */}
@@ -312,7 +380,8 @@ export default function Hero() {
                   type="button"
                   onClick={() => openModal(b.modal)}
                   className="ecosystem-badge-chip"
-                  style={{ background: 'var(--bg-elevated)', cursor: 'pointer' }}
+                  title={b.desc}
+                  aria-label={`${b.label}: ${b.desc}`}
                 >
                   <b.icon size={15} weight="duotone" />
                   <span>{b.label}</span>

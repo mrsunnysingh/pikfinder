@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "PikFinder: Free Stock Images & Creator Tools",
+  "version": "1.0.0",
+  "description": "Search millions of free, copyright-safe photos, videos and icons, and edit any web image in PikFinder Studio in one click.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "PikFinder: Search Free Media"
+  },
+  "permissions": ["contextMenus"],
+  "host_permissions": ["https://www.pikfinder.com/*"],
+  "background": { "service_worker": "background.js" }
+}

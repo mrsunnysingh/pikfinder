@@ -1,7 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useSeo } from '../hooks/useSeo';
+import { SITE_URL } from '../tools/registry';
 
 export default function Terms() {
+  useSeo({
+    title: 'Terms of Service | PikFinder',
+    description: 'Terms of Service, acceptable use guidelines, licensing terms, and user responsibilities on PikFinder.',
+    canonical: `${SITE_URL}/terms`,
+  });
+
   return (
     <>
       <header className="page-header" style={{ paddingBottom: '32px' }}>

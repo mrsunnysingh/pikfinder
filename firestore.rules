@@ -4,7 +4,7 @@ service cloud.firestore {
 
     // Change this to your admin account's email to view the /analytics dashboard.
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'admin@pikfinder.com';
+      return request.auth != null && 'email' in request.auth.token && request.auth.token.email == 'admin@pikfinder.com';
     }
 
     // Each signed-in user can read/write ONLY their own profile document — but
@@ -99,62 +99,148 @@ service cloud.firestore {
     }
 
     // ============================================================
-    // PikCircle Creative Community Rules
+    // PikCircle Creative Community Security Rules
     // ============================================================
 
     // Community Posts: Anyone may read approved posts. Authenticated creators
-    // may publish. Authors can edit/delete their own posts.
+    // may publish. Authors can edit permitted content fields on their own post,
+    // but CANNOT modify authorId, createdAt, moderation status, or engagement counters.
     match /community_posts/{postId} {
-      allow read: if resource.data.status == 'approved' || (request.auth != null && (request.auth.uid == resource.data.authorId || isAdmin()));
-      allow create: if request.auth != null && request.resource.data.authorId == request.auth.uid;
-      allow update: if request.auth != null;
+      allow read: if resource.data.status == 'approved'
+                  || (request.auth != null && (request.auth.uid == resource.data.authorId || isAdmin()));
+
+      allow create: if request.auth != null
+                    && request.resource.data.authorId == request.auth.uid
+                    && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+                    && request.resource.data.content is string && request.resource.data.content.size() <= 50000
+                    && request.resource.data.category is string
+                    && request.resource.data.status in ['approved', 'pending']
+                    && request.resource.data.likeCount == 0
+                    && request.resource.data.commentCount == 0
+                    && request.resource.data.saveCount == 0;
+
+      allow update: if (
+                      // 1. Author editing their own post content
+                      request.auth != null
+                      && resource.data.authorId == request.auth.uid
+                      && request.resource.data.authorId == resource.data.authorId
+                      && request.resource.data.createdAt == resource.data.createdAt
+                      && request.resource.data.status == resource.data.status
+                      && request.resource.data.likeCount == resource.data.likeCount
+                      && request.resource.data.commentCount == resource.data.commentCount
+                      && request.resource.data.saveCount == resource.data.saveCount
+                      && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+                      && request.resource.data.content is string && request.resource.data.content.size() <= 50000
+                      && request.resource.data.category is string
+                    ) || isAdmin();
+
       allow delete: if request.auth != null && (resource.data.authorId == request.auth.uid || isAdmin());
     }
 
     // Community Comments: Anyone may read. Authenticated users can comment.
-    // Authors can edit or delete their own comments.
+    // Authors can edit or delete their own comments only.
     match /community_comments/{commentId} {
       allow read: if true;
-      allow create: if request.auth != null && request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if request.auth != null && (resource.data.authorId == request.auth.uid || isAdmin());
+
+      allow create: if request.auth != null
+                    && request.resource.data.authorId == request.auth.uid
+                    && request.resource.data.postId is string
+                    && request.resource.data.content is string && request.resource.data.content.size() > 0 && request.resource.data.content.size() <= 5000;
+
+      allow update: if request.auth != null
+                    && resource.data.authorId == request.auth.uid
+                    && request.resource.data.authorId == resource.data.authorId
+                    && request.resource.data.postId == resource.data.postId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.content is string && request.resource.data.content.size() > 0 && request.resource.data.content.size() <= 5000;
+
+      allow delete: if request.auth != null && (resource.data.authorId == request.auth.uid || isAdmin());
     }
 
-    // Community Likes: Authenticated users can like/unlike once per post.
+    // Community Likes: Authenticated users can like/unlike. Doc ID must be {postId}_{userId}.
+    // Client cannot forge like documents on behalf of other users.
     match /community_likes/{likeId} {
       allow read: if true;
-      allow create, delete: if request.auth != null;
+
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.postId is string
+                    && likeId == request.resource.data.postId + '_' + request.auth.uid;
+
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+
+      allow update: if false; // likes are immutable
     }
 
     // Community Bookmarks / Saved Posts: Private to the authenticated user.
+    // Doc ID must be {userId}_{postId}.
     match /community_saves/{saveId} {
-      allow read, create, delete: if request.auth != null;
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.postId is string
+                    && saveId == request.auth.uid + '_' + request.resource.data.postId;
+
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+
+      allow update: if false; // bookmarks are immutable
     }
 
     // Follows: Publicly readable; authenticated users can manage their own follows.
+    // Self-following is explicitly blocked. Doc ID must be {followerId}_{followingId}.
     match /community_follows/{followId} {
       allow read: if true;
-      allow create, delete: if request.auth != null;
+
+      allow create: if request.auth != null
+                    && request.resource.data.followerId == request.auth.uid
+                    && request.resource.data.followingId is string
+                    && request.resource.data.followingId != request.auth.uid
+                    && followId == request.auth.uid + '_' + request.resource.data.followingId;
+
+      allow delete: if request.auth != null && resource.data.followerId == request.auth.uid;
+
+      allow update: if false;
     }
 
-    // Notifications: Recipient can read & mark as read.
+    // Notifications: Recipient can read and update 'isRead' only.
+    // Other users cannot read private notifications.
     match /community_notifications/{notifId} {
-      allow read, update: if request.auth != null && resource.data.recipientId == request.auth.uid;
-      allow create: if request.auth != null;
+      allow read: if request.auth != null && resource.data.recipientId == request.auth.uid;
+
+      allow create: if request.auth != null
+                    && request.resource.data.actorId == request.auth.uid
+                    && request.resource.data.recipientId is string;
+
+      allow update: if request.auth != null
+                    && resource.data.recipientId == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+
       allow delete: if request.auth != null && (resource.data.recipientId == request.auth.uid || isAdmin());
     }
 
-    // Reports: Anyone can submit a report for moderation review; only admins can inspect/resolve.
+    // Reports: Anyone can submit a moderation report; ordinary users CANNOT read reports.
     match /community_reports/{reportId} {
-      allow create: if true;
+      allow create: if request.resource.data.targetType in ['post', 'comment', 'user']
+                    && request.resource.data.targetId is string
+                    && request.resource.data.reason is string
+                    && (request.auth == null || request.resource.data.reporterId == request.auth.uid || request.resource.data.reporterId == 'anonymous');
+
       allow read, update, delete: if isAdmin();
     }
 
     // Creator Public Profiles: Publicly viewable; only profile owner can edit.
+    // Users cannot modify administrative roles or premium flags.
     match /community_profiles/{uid} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == uid;
+
+      allow create, update: if request.auth != null
+                            && request.auth.uid == uid
+                            && (!request.resource.data.keys().hasAny(['isAdmin', 'role', 'isPremium']));
+
       allow delete: if isAdmin();
     }
   }
 }
+
 

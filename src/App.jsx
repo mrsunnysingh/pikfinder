@@ -57,6 +57,9 @@ const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
 const Search = lazy(() => import('./pages/Search'));
 const Admin = lazy(() => import('./pages/Admin'));
+const McpHub = lazy(() => import('./pages/McpHub'));
+const PluginsDirectory = lazy(() => import('./pages/PluginsDirectory'));
+const DevelopersApi = lazy(() => import('./pages/DevelopersApi'));
 
 // PikCircle — Creative Community
 const CommunityLayout = lazy(() => import('./community/CommunityLayout'));
@@ -78,9 +81,6 @@ function App() {
     <>
       <ScrollToTop />
       <UpgradeNudge />
-      <div className="bg-shape shape-1"></div>
-      <div className="bg-shape shape-2"></div>
-      <div className="noise-bg"></div>
       
       <ErrorBoundary>
       <Suspense fallback={<div className="route-suspense" aria-busy="true" />}>
@@ -142,6 +142,12 @@ function App() {
           <Route path="/pdf-editor" element={<PdfEditor />} />
           <Route path="/templates" element={<TemplatesIndex />} />
           <Route path="/templates/:slug" element={<TemplateCategory />} />
+          <Route path="/mcp" element={<McpHub />} />
+          <Route path="/plugins" element={<PluginsDirectory />} />
+          <Route path="/integrations" element={<Navigate to="/plugins" replace />} />
+          <Route path="/developers" element={<DevelopersApi />} />
+          <Route path="/api" element={<Navigate to="/developers" replace />} />
+          <Route path="/api-docs" element={<Navigate to="/developers" replace />} />
           {GENERATORS.map((g) => (
             <Route key={g.slug} path={`/${g.slug}`} element={<GeneratorPage slug={g.slug} />} />
           ))}

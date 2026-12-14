@@ -1,20 +1,13 @@
 // src/community/CreatePost.jsx
-import React, { useState, useContext, useRef } from 'react';
+import { useState, useContext, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  Sparkle,
-  Image as ImageIcon,
-  LinkSimple,
   X,
   UploadSimple,
   ArrowLeft,
   Eye,
   PaperPlaneTilt,
-  Lock,
-  ChatCircleDots,
-  Question,
-  PaintBrush,
-  DeviceMobile
+  Lock
 } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
 import {
@@ -25,6 +18,8 @@ import {
 } from './communityService';
 import { useToast } from '../components/Toast';
 import PostCard from './PostCard';
+
+const PREVIEW_TIMESTAMP = 1718000000000;
 
 export default function CreatePost() {
   const { isLoggedIn, user, toggleAuthModal } = useContext(AppContext);
@@ -172,7 +167,7 @@ export default function CreatePost() {
     likeCount: 0,
     commentCount: 0,
     saveCount: 0,
-    createdAt: Date.now()
+    createdAt: PREVIEW_TIMESTAMP
   };
 
   return (

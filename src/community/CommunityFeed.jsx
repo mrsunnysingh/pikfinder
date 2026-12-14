@@ -1,16 +1,12 @@
-// src/community/CommunityFeed.jsx
-import React, { useState, useEffect, useContext, useMemo } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { useSearchParams, useNavigate, useOutletContext } from 'react-router-dom';
 import {
   MagnifyingGlass,
   Plus,
-  Sparkle,
   Image as ImageIcon,
   ChatCircleDots,
   Question,
-  PaintBrush,
   ArrowClockwise,
-  SlidersHorizontal,
   XCircle,
   Funnel
 } from '@phosphor-icons/react';
@@ -35,12 +31,10 @@ export default function CommunityFeed() {
   const navigate = useNavigate();
   const outletCtx = useOutletContext() || {};
 
-  const tabParam = searchParams.get('tab') || 'for-you';
-  const catParam = searchParams.get('cat') || outletCtx.activeCategory || 'all';
+  const activeTab = searchParams.get('tab') || 'for-you';
+  const activeCategory = searchParams.get('cat') || outletCtx.activeCategory || 'all';
   const tagParam = searchParams.get('tag') || outletCtx.selectedTag || '';
 
-  const [activeTab, setActiveTab] = useState(tabParam);
-  const [activeCategory, setActiveCategory] = useState(catParam);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [posts, setPosts] = useState([]);
@@ -48,17 +42,6 @@ export default function CommunityFeed() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-
-  // Sync state if URL search params change
-  useEffect(() => {
-    if (searchParams.get('tab')) {
-      setActiveTab(searchParams.get('tab'));
-    }
-    if (searchParams.get('cat')) {
-      setActiveCategory(searchParams.get('cat'));
-      if (outletCtx.setActiveCategory) outletCtx.setActiveCategory(searchParams.get('cat'));
-    }
-  }, [searchParams]);
 
   // Debounce search query
   useEffect(() => {
@@ -69,50 +52,71 @@ export default function CommunityFeed() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Load posts
-  const loadPosts = async (pageNum = 1, append = false) => {
-    if (!append) setLoading(true);
-    else setIsLoadingMore(true);
+  // Load posts whenever filters change
+  useEffect(() => {
+    let isCurrent = true;
+    fetchCommunityPosts({
+      category: activeCategory,
+      tab: activeTab,
+      searchQuery: tagParam ? `#${tagParam}` : debouncedQuery,
+      page: 1,
+      limitCount: 8,
+      currentUserId: user?.uid
+    })
+      .then((res) => {
+        if (!isCurrent) return;
+        setPosts(res.posts);
+        setHasMore(res.hasMore);
+        setPage(1);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!isCurrent) return;
+        console.error('[PikCircle] Error loading posts:', err);
+        setLoading(false);
+      });
 
+    return () => {
+      isCurrent = false;
+    };
+  }, [activeTab, activeCategory, debouncedQuery, tagParam, user?.uid]);
+
+  const handleLoadMore = async () => {
+    setIsLoadingMore(true);
     try {
+      const nextPage = page + 1;
       const res = await fetchCommunityPosts({
         category: activeCategory,
         tab: activeTab,
         searchQuery: tagParam ? `#${tagParam}` : debouncedQuery,
-        page: pageNum,
+        page: nextPage,
         limitCount: 8,
         currentUserId: user?.uid
       });
-
-      if (append) {
-        setPosts((prev) => [...prev, ...res.posts]);
-      } else {
-        setPosts(res.posts);
-      }
+      setPosts((prev) => [...prev, ...res.posts]);
       setHasMore(res.hasMore);
-      setPage(pageNum);
+      setPage(nextPage);
     } catch (err) {
-      console.error('[PikCircle] Error loading posts:', err);
+      console.error('[PikCircle] Error loading more posts:', err);
     } finally {
-      setLoading(false);
       setIsLoadingMore(false);
     }
   };
 
-  useEffect(() => {
-    loadPosts(1, false);
-  }, [activeTab, activeCategory, debouncedQuery, tagParam, user]);
-
   const handleTabChange = (newTab) => {
-    setActiveTab(newTab);
+    setLoading(true);
     setPage(1);
     const newParams = new URLSearchParams(searchParams);
-    newParams.set('tab', newTab);
+    if (newTab === 'for-you') {
+      newParams.delete('tab');
+    } else {
+      newParams.set('tab', newTab);
+    }
     setSearchParams(newParams);
   };
 
   const handleCategoryChange = (catId) => {
-    setActiveCategory(catId);
+    setLoading(true);
     if (outletCtx.setActiveCategory) outletCtx.setActiveCategory(catId);
     setPage(1);
     const newParams = new URLSearchParams(searchParams);
@@ -327,7 +331,7 @@ export default function CommunityFeed() {
                 type="button"
                 className="pikcircle-action-pill-btn"
                 style={{ padding: '12px 28px', fontSize: '0.92rem', borderRadius: '999px' }}
-                onClick={() => loadPosts(page + 1, true)}
+                onClick={handleLoadMore}
                 disabled={isLoadingMore}
               >
                 {isLoadingMore ? (

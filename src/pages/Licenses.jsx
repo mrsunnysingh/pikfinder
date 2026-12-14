@@ -5,8 +5,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useSeo } from '../hooks/useSeo';
-
-const SITE_URL = 'https://pikfinder.com';
+import { SITE_URL } from '../tools/registry';
 
 const LICENSES = [
   { name: 'Public Domain', url: 'https://creativecommons.org/publicdomain/mark/1.0/', commercial: 'Yes', attribution: 'No', modify: 'Yes', redistribution: 'Unrestricted', risk: 'PD mark is an assertion, not a guarantee; trademark/personality/property rights may still apply.' },

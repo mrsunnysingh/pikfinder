@@ -197,3 +197,29 @@ export function normalizePixabayVideo(v) {
     tags: (v.tags || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 12),
   };
 }
+
+// ---- Icons ----
+
+export function normalizeIconify(full, colorHex = '#8b5cf6') {
+  const [prefix, ...rest] = String(full || '').split(':');
+  const name = rest.join(':');
+  const encodedName = encodeURIComponent(name);
+  const baseUrl = `https://api.iconify.design/${prefix}/${encodedName}.svg`;
+  return {
+    ...base('Iconify', 'icon'),
+    id: `iconify:${full}`,
+    title: (name || full).replace(/-/g, ' '),
+    thumbnail: `${baseUrl}?height=180&color=${encodeURIComponent(colorHex)}`,
+    preview: `${baseUrl}?height=400&color=${encodeURIComponent(colorHex)}`,
+    creator: prefix,
+    creatorProfile: `https://icon-sets.iconify.design/${prefix}/`,
+    originalUrl: `https://icon-sets.iconify.design/${prefix}/${encodedName}/`,
+    downloadUrl: baseUrl,
+    license: 'Open-source icon',
+    licenseUrl: 'https://iconify.design/docs/legal/',
+    attributionRequired: false,
+    width: 512,
+    height: 512,
+    tags: [],
+  };
+}

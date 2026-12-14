@@ -1,5 +1,4 @@
-// src/community/CommunitySidebar.jsx
-import React, { useContext } from 'react';
+import { useContext } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   House,

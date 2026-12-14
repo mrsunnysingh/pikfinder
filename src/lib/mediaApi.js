@@ -57,35 +57,72 @@ export async function optimizeQuery(prompt, { signal } = {}) {
 
 const ICONIFY = 'https://api.iconify.design';
 
+const ICON_COLOR_MAP = {
+  black: '#111827',
+  white: '#64748b',
+  blue: '#3b82f6',
+  green: '#22c55e',
+  purple: '#8b5cf6',
+  red: '#ef4444',
+  yellow: '#eab308',
+  pink: '#ec4899',
+};
+
 /**
- * Search open-source icons via Iconify (free, 200k+ icons, CORS-enabled, no key).
+ * Search open-source icons via /api/search?type=icon (server-side proxy to Iconify,
+ * avoiding browser CSP/CORS/extension issues) with direct Iconify API fallback.
  * Returns the same normalized item shape as the photo/video providers, with
  * type 'icon' and an SVG downloadUrl.
  */
-export async function searchIcons(query, { perPage = 48, page = 1 } = {}) {
+export async function searchIcons(query, { perPage = 48, page = 1, color, signal } = {}) {
   const q = String(query || '').trim() || 'star';
+  const colorKey = color && color !== 'any' ? String(color).toLowerCase() : '';
+
+  // 1. Try same-origin /api/search first (works in Vite dev, Vercel dev, and production).
+  try {
+    const params = new URLSearchParams({
+      q,
+      type: 'icon',
+      page: String(page),
+      per_page: String(Math.min(40, perPage)),
+    });
+    if (colorKey) params.set('color', colorKey);
+    const apiRes = await fetch(`/api/search?${params.toString()}`, { signal });
+    if (apiRes.ok) {
+      const payload = await apiRes.json();
+      if (Array.isArray(payload.results)) return payload;
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    // Fall through to direct Iconify fetch when /api is unavailable (e.g. static hosting).
+  }
+
+  // 2. Direct Iconify API fallback.
   const limit = Math.min(120, perPage * page + perPage);
-  const res = await fetch(`${ICONIFY}/search?query=${encodeURIComponent(q)}&limit=${limit}`);
+  const res = await fetch(`${ICONIFY}/search?query=${encodeURIComponent(q)}&limit=${limit}`, { signal });
   if (!res.ok) throw new Error(`Icon search failed (${res.status})`);
   const data = await res.json();
   const names = Array.isArray(data.icons) ? data.icons : [];
   const pageNames = names.slice((page - 1) * perPage, page * perPage);
+  const colorHex = ICON_COLOR_MAP[colorKey] || '#8b5cf6';
   const results = pageNames.map((full) => {
-    const [prefix, name] = full.split(':');
-    const base = `${ICONIFY}/${prefix}/${encodeURIComponent(name)}.svg`;
+    const [prefix, ...rest] = full.split(':');
+    const name = rest.join(':');
+    const encodedName = encodeURIComponent(name);
+    const base = `${ICONIFY}/${prefix}/${encodedName}.svg`;
     return {
       id: `iconify:${full}`,
       type: 'icon',
       title: (name || full).replace(/-/g, ' '),
       // Preview is tinted so it's visible on light AND dark cards.
-      thumbnail: `${base}?height=180&color=%238b5cf6`,
-      preview: `${base}?height=400&color=%238b5cf6`,
+      thumbnail: `${base}?height=180&color=${encodeURIComponent(colorHex)}`,
+      preview: `${base}?height=400&color=${encodeURIComponent(colorHex)}`,
       downloadUrl: base, // raw SVG (currentColor) so the user can recolor it
       source: 'Iconify',
-      sourceLogo: '',
+      sourceLogo: null,
       creator: prefix,
-      creatorProfile: '',
-      originalUrl: `https://icon-sets.iconify.design/${prefix}/${name}/`,
+      creatorProfile: `https://icon-sets.iconify.design/${prefix}/`,
+      originalUrl: `https://icon-sets.iconify.design/${prefix}/${encodedName}/`,
       license: 'Open-source icon',
       licenseUrl: 'https://iconify.design/docs/legal/',
       attributionRequired: false,

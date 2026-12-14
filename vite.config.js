@@ -1,7 +1,132 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+function readRequestBody(req) {
+  return new Promise((resolve) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+    });
+    req.on('end', () => {
+      if (!data) return resolve(null);
+      try {
+        resolve(JSON.parse(data));
+      } catch {
+        resolve(data);
+      }
+    });
+    req.on('error', () => {
+      resolve(null);
+    });
+  });
+}
+
+function createApiMiddleware() {
+  return async (req, res, next) => {
+    if (!req.url || !req.url.startsWith('/api')) return next();
+    const [pathname, search] = req.url.split('?');
+    const query = Object.fromEntries(new URLSearchParams(search || ''));
+
+    let relPath = pathname.replace(/^\/api\/?/, '');
+    if (!relPath) relPath = 'index';
+
+    let targetFile = path.resolve(`./api/${relPath}.js`);
+    if (!fs.existsSync(targetFile)) {
+      targetFile = path.resolve(`./api/${relPath}/index.js`);
+    }
+    if (!fs.existsSync(targetFile)) {
+      return next();
+    }
+
+    try {
+      let body = null;
+      if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+        body = await readRequestBody(req);
+      }
+
+      req.query = query;
+      req.body = body;
+
+      res.status = (code) => {
+        res.statusCode = code;
+        return res;
+      };
+      res.json = (data) => {
+        if (!res.headersSent) res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify(data));
+      };
+      res.send = (data) => {
+        if (!res.headersSent && !res.getHeader('Content-Type')) {
+          res.setHeader('Content-Type', typeof data === 'object' ? 'application/json' : 'text/plain');
+        }
+        res.end(typeof data === 'object' ? JSON.stringify(data) : String(data));
+      };
+
+      const fileUrl = `${pathToFileURL(targetFile).href}?t=${Date.now()}`;
+      const mod = await import(fileUrl);
+      const handler = mod.default || mod;
+      await handler(req, res);
+    } catch (err) {
+      console.error('[vite-api-dev] error executing handler:', err);
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ ok: false, error: 'internal_dev_api_error', message: err.message }));
+      }
+    }
+  };
+}
+
+/**
+ * Dev server plugin to execute serverless API endpoints during local Vite development.
+ */
+function apiDevServerPlugin() {
+  return {
+    name: 'api-dev-server',
+    configureServer(server) {
+      server.middlewares.use(createApiMiddleware());
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(createApiMiddleware());
+      server.middlewares.use((req, res, next) => {
+        if (!req.url || req.method !== 'GET') return next();
+        const [pathname] = req.url.split('?');
+        if (pathname.startsWith('/api') || pathname.includes('.')) return next();
+        const clean = pathname.replace(/^\/+|\/+$/g, '');
+        const candidate = clean ? path.resolve(`./dist/${clean}/index.html`) : path.resolve('./dist/index.html');
+        if (fs.existsSync(candidate)) {
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.end(fs.readFileSync(candidate, 'utf8'));
+          return;
+        }
+        next();
+      });
+    },
+  };
+}
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
-})
+export default defineConfig(({ mode }) => {
+  // Expose server-side env vars (.env / .env.local) to local /api/* handlers.
+  const env = loadEnv(mode, process.cwd(), '');
+  for (const [k, v] of Object.entries(env)) {
+    if (process.env[k] === undefined) process.env[k] = v;
+  }
+
+  return {
+    plugins: [react(), apiDevServerPlugin()],
+    resolve: {
+      dedupe: ['react', 'react-dom'],
+    },
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react-router-dom', '@phosphor-icons/react'],
+    },
+    server: {
+      port: 5173,
+    },
+  };
+});

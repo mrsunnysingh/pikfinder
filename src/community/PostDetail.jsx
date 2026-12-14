@@ -1,5 +1,5 @@
 // src/community/PostDetail.jsx
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,12 +11,12 @@ import {
   ArrowSquareOut,
   Trash,
   WarningCircle,
-  Check,
   PaperPlaneTilt,
   Sparkle,
   X,
   UserPlus,
-  UserCheck
+  UserCheck,
+  PencilSimple
 } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
 import {
@@ -24,6 +24,7 @@ import {
   deleteCommunityPost,
   fetchComments,
   addComment,
+  updateComment,
   deleteComment,
   toggleLikePost,
   isPostLikedByUser,
@@ -35,6 +36,8 @@ import {
   COMMUNITY_CATEGORIES
 } from './communityService';
 import { useToast } from '../components/Toast';
+import { formatRelativeTime } from './timeUtils';
+import EditPostModal from './EditPostModal';
 import ReportModal from './ReportModal';
 
 export default function PostDetail() {
@@ -62,6 +65,12 @@ export default function PostDetail() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [lightboxImg, setLightboxImg] = useState(null);
+  const [editOpen, setEditOpen] = useState(false);
+
+  // Comment edit state
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editingCommentText, setEditingCommentText] = useState('');
+  const [savingComment, setSavingComment] = useState(false);
 
   // Load post & comments
   useEffect(() => {
@@ -109,20 +118,7 @@ export default function PostDetail() {
   const isOwner = user?.uid === post?.authorId;
   const postTypeInfo = POST_TYPES.find((t) => t.id === post?.type) || POST_TYPES[0];
   const catInfo = COMMUNITY_CATEGORIES.find((c) => c.id === post?.category);
-
-  // Format relative time
-  const formatTime = (ts) => {
-    if (!ts) return '';
-    const diff = Date.now() - Number(ts);
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    if (days < 30) return `${days}d ago`;
-    return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-  };
+  const formatTime = formatRelativeTime;
 
   const handleLike = async () => {
     if (!isLoggedIn) {
@@ -263,6 +259,32 @@ export default function PostDetail() {
       toast('Comment deleted.', 'info');
     } catch (err) {
       toast(err.message || 'Failed to delete comment', 'error');
+    }
+  };
+
+  const startEditComment = (c) => {
+    setEditingCommentId(c.commentId);
+    setEditingCommentText(c.content);
+    setReplyingToId(null);
+  };
+
+  const handleSaveCommentEdit = async (commentId) => {
+    if (!editingCommentText.trim()) return;
+    setSavingComment(true);
+    try {
+      const updated = await updateComment(commentId, post.postId, editingCommentText.trim(), user.uid);
+      setComments((prev) =>
+        prev.map((c) =>
+          c.commentId === commentId ? { ...c, content: updated.content, updatedAt: updated.updatedAt } : c
+        )
+      );
+      setEditingCommentId(null);
+      setEditingCommentText('');
+      toast('Comment updated.', 'success');
+    } catch (err) {
+      toast(err.message || 'Failed to update comment.', 'error');
+    } finally {
+      setSavingComment(false);
     }
   };
 
@@ -412,14 +434,27 @@ export default function PostDetail() {
               {menuOpen && (
                 <div className="pikcircle-dropdown-menu">
                   {isOwner && (
-                    <button
-                      type="button"
-                      className="pikcircle-menu-item danger"
-                      onClick={handleDeletePost}
-                    >
-                      <Trash size={16} />
-                      <span>Delete Post</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="pikcircle-menu-item"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setEditOpen(true);
+                        }}
+                      >
+                        <PencilSimple size={16} />
+                        <span>Edit Post</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="pikcircle-menu-item danger"
+                        onClick={handleDeletePost}
+                      >
+                        <Trash size={16} />
+                        <span>Delete Post</span>
+                      </button>
+                    </>
                   )}
                   <button
                     type="button"
@@ -674,7 +709,39 @@ export default function PostDetail() {
                         </span>
                       </div>
 
-                      <div className="pikcircle-comment-text">{comment.content}</div>
+                      {editingCommentId === comment.commentId ? (
+                        <div style={{ marginTop: '8px', marginBottom: '8px' }}>
+                          <textarea
+                            className="pikcircle-comment-textarea"
+                            value={editingCommentText}
+                            onChange={(e) => setEditingCommentText(e.target.value)}
+                            rows={2}
+                            style={{ minHeight: '60px' }}
+                            autoFocus
+                          />
+                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '6px' }}>
+                            <button
+                              type="button"
+                              className="pikcircle-action-pill-btn"
+                              onClick={() => setEditingCommentId(null)}
+                              disabled={savingComment}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="pikcircle-compose-btn"
+                              style={{ width: 'auto', padding: '6px 14px', fontSize: '0.82rem' }}
+                              onClick={() => handleSaveCommentEdit(comment.commentId)}
+                              disabled={savingComment || !editingCommentText.trim()}
+                            >
+                              {savingComment ? 'Saving...' : 'Save'}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="pikcircle-comment-text">{comment.content}</div>
+                      )}
 
                       <div className="pikcircle-comment-actions">
                         <button
@@ -692,6 +759,17 @@ export default function PostDetail() {
                           <ChatCircle size={14} />
                           <span>{isReplying ? 'Cancel' : 'Reply'}</span>
                         </button>
+
+                        {isCommentAuthor && editingCommentId !== comment.commentId && (
+                          <button
+                            type="button"
+                            className="pikcircle-comment-action-btn"
+                            onClick={() => startEditComment(comment)}
+                          >
+                            <PencilSimple size={14} />
+                            <span>Edit</span>
+                          </button>
+                        )}
 
                         {isCommentAuthor && (
                           <button
@@ -767,11 +845,53 @@ export default function PostDetail() {
                             </span>
                           </div>
 
-                          <div className="pikcircle-comment-text" style={{ fontSize: '0.88rem' }}>
-                            {reply.content}
-                          </div>
+                          {editingCommentId === reply.commentId ? (
+                            <div style={{ marginTop: '8px', marginBottom: '8px' }}>
+                              <textarea
+                                className="pikcircle-comment-textarea"
+                                value={editingCommentText}
+                                onChange={(e) => setEditingCommentText(e.target.value)}
+                                rows={2}
+                                style={{ minHeight: '60px' }}
+                                autoFocus
+                              />
+                              <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '6px' }}>
+                                <button
+                                  type="button"
+                                  className="pikcircle-action-pill-btn"
+                                  onClick={() => setEditingCommentId(null)}
+                                  disabled={savingComment}
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  className="pikcircle-compose-btn"
+                                  style={{ width: 'auto', padding: '6px 14px', fontSize: '0.82rem' }}
+                                  onClick={() => handleSaveCommentEdit(reply.commentId)}
+                                  disabled={savingComment || !editingCommentText.trim()}
+                                >
+                                  {savingComment ? 'Saving...' : 'Save'}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="pikcircle-comment-text" style={{ fontSize: '0.88rem' }}>
+                              {reply.content}
+                            </div>
+                          )}
 
                           <div className="pikcircle-comment-actions">
+                            {isReplyAuthor && editingCommentId !== reply.commentId && (
+                              <button
+                                type="button"
+                                className="pikcircle-comment-action-btn"
+                                onClick={() => startEditComment(reply)}
+                              >
+                                <PencilSimple size={13} />
+                                <span>Edit</span>
+                              </button>
+                            )}
                             {isReplyAuthor && (
                               <button
                                 type="button"
@@ -825,6 +945,18 @@ export default function PostDetail() {
           targetType="post"
           targetId={post.postId}
           onClose={() => setReportOpen(false)}
+        />
+      )}
+
+      {/* Edit Post Modal */}
+      {editOpen && (
+        <EditPostModal
+          post={post}
+          onClose={() => setEditOpen(false)}
+          onUpdated={(updated) => {
+            setPost((prev) => ({ ...prev, ...updated }));
+            setEditOpen(false);
+          }}
         />
       )}
     </div>

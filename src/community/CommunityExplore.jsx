@@ -1,16 +1,12 @@
-// src/community/CommunityExplore.jsx
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Sparkle,
   Compass,
   Fire,
   TrendUp,
-  UserPlus,
-  UserCheck,
   MagnifyingGlass,
   ArrowRight,
-  Eye,
   Heart,
   ChatCircle
 } from '@phosphor-icons/react';
@@ -32,14 +28,12 @@ export default function CommunityExplore() {
   const [creators, setCreators] = useState([]);
   const [trending, setTrending] = useState([]);
   const [popularPosts, setPopularPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [followingMap, setFollowingMap] = useState({});
   const [searchVal, setSearchVal] = useState('');
 
   useEffect(() => {
     let isMounted = true;
     async function load() {
-      setLoading(true);
       try {
         const creatorList = getFeaturedCreators();
         const trendList = getTrendingTopics();
@@ -59,8 +53,6 @@ export default function CommunityExplore() {
         }
       } catch (err) {
         console.error('[PikCircle] Explore load failed:', err);
-      } finally {
-        if (isMounted) setLoading(false);
       }
     }
     load();

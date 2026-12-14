@@ -1,7 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useSeo } from '../hooks/useSeo';
+import { SITE_URL } from '../tools/registry';
 
 export default function License() {
+  useSeo({
+    title: 'Content License Agreement | PikFinder',
+    description: 'Review permitted uses, attribution rules, commercial usage guidelines, and browser-tool rights on PikFinder.',
+    canonical: `${SITE_URL}/license`,
+  });
+
   return (
     <>
       <header className="page-header" style={{ paddingBottom: '32px' }}>

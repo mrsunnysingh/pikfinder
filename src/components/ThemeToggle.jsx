@@ -19,11 +19,11 @@ export default function ThemeToggle({ className = '' }) {
 
   return (
     <button
-      className={`theme-toggle ${className}`}
+      className={`theme-toggle btn-icon ${className}`}
       onClick={toggleTheme}
       title={getTitle()}
       aria-label="Toggle theme"
-      style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '1.2rem', display: 'flex', alignItems: 'center' }}
+      style={{ cursor: 'pointer' }}
     >
       {getIcon()}
     </button>

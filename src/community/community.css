@@ -37,13 +37,45 @@
 @media (max-width: 860px) {
   .pikcircle-layout-grid {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 16px;
   }
-  .pikcircle-left-sidebar {
-    display: none;
+  .pikcircle-left-sidebar,
+  .pikcircle-right-sidebar {
+    display: none !important;
+  }
+  .pikcircle-root {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-top: calc(var(--nav-height, 80px) + 12px);
   }
   .pikcircle-mobile-nav-bar {
     display: flex !important;
+    position: fixed;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 990;
+    background: rgba(18, 18, 28, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    padding: 6px 12px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5), 0 0 1px rgba(255, 255, 255, 0.2);
+    max-width: calc(100vw - 24px);
+    width: max-content;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-theme="light"] .pikcircle-mobile-nav-bar {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+  }
+  .pikcircle-mobile-nav-pill {
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
   }
 }
 
@@ -1240,3 +1272,174 @@
   max-width: 420px;
   margin-bottom: 20px;
 }
+
+/* ============================================================
+   Mobile Responsive Refinements (Screens <= 640px & <= 480px)
+   ============================================================ */
+
+@media (max-width: 640px) {
+  .pikcircle-container {
+    padding: 0 12px;
+  }
+
+  .pikcircle-post-card {
+    padding: 16px 14px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+  }
+
+  .pikcircle-feed-header {
+    padding: 14px 14px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+  }
+
+  .pikcircle-feed-tabs-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .pikcircle-feed-tabs {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .pikcircle-search-input-wrap {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .pikcircle-composer-card {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+
+  .pikcircle-type-selector {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px;
+  }
+
+  .pikcircle-type-btn {
+    padding: 10px 12px;
+  }
+
+  .pikcircle-type-label {
+    font-size: 0.82rem;
+  }
+
+  .pikcircle-type-desc {
+    display: none;
+  }
+
+  /* Collapse 2-column image gallery into full-width 1-column on mobile */
+  .pikcircle-images-gallery.double {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Compact nested comment indentation for phones */
+  .pikcircle-comment-item.is-reply {
+    margin-left: 14px !important;
+    padding-left: 10px !important;
+  }
+
+  .pikcircle-comments-card {
+    padding: 18px 14px;
+    border-radius: 14px;
+  }
+
+  /* Creator profile header mobile tuning */
+  .pikcircle-profile-cover {
+    height: 140px;
+  }
+
+  .pikcircle-profile-avatar {
+    width: 84px;
+    height: 84px;
+  }
+
+  .pikcircle-profile-avatar-wrap {
+    margin-top: -42px;
+  }
+
+  .pikcircle-profile-info-row {
+    padding: 0 14px 16px;
+    gap: 12px;
+  }
+
+  .pikcircle-profile-body {
+    padding: 0 14px 18px;
+  }
+
+  .pikcircle-profile-name {
+    font-size: 1.3rem;
+  }
+
+  .pikcircle-profile-stats {
+    gap: 16px;
+  }
+
+  .pikcircle-modal-card {
+    padding: 18px 14px;
+    border-radius: 16px;
+    max-width: 100%;
+  }
+
+  .pikcircle-quick-composer {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .pikcircle-composer-placeholder {
+    font-size: 0.84rem;
+    padding: 8px 14px;
+  }
+
+  .pikcircle-composer-actions {
+    display: none;
+  }
+
+  .pikcircle-post-title {
+    font-size: 1.12rem;
+  }
+
+  .pikcircle-post-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pikcircle-post-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pikcircle-action-group {
+    flex-wrap: wrap;
+  }
+
+  .pikcircle-tags-row {
+    gap: 4px;
+  }
+
+  .pikcircle-tag-chip {
+    font-size: 0.74rem;
+    padding: 2px 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .pikcircle-type-selector {
+    grid-template-columns: 1fr !important;
+  }
+
+  .pikcircle-mobile-nav-pill span {
+    display: none;
+  }
+
+  .pikcircle-mobile-nav-pill {
+    padding: 10px 14px;
+  }
+}
+

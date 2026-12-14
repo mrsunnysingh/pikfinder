@@ -609,6 +609,14 @@ export default function StudioApp() {
     if (!q.trim()) { setIconHits([]); return; }
     setIconBusy(true);
     try {
+      const apiRes = await fetch(`/api/search?q=${encodeURIComponent(q.trim())}&type=icon&per_page=40`);
+      if (apiRes.ok) {
+        const payload = await apiRes.json();
+        if (Array.isArray(payload.results)) {
+          setIconHits(payload.results.map((item) => String(item.id || '').replace(/^iconify:/, '')).filter(Boolean));
+          return;
+        }
+      }
       const r = await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(q.trim())}&limit=60`);
       const d = await r.json();
       setIconHits(Array.isArray(d.icons) ? d.icons : []);

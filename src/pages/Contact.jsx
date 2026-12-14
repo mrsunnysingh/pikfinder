@@ -6,6 +6,8 @@ import { useToast } from '../components/Toast';
 import { SOCIAL_LINKS } from '../components/Footer';
 import { SUPPORT_EMAIL } from '../config/socialLinks';
 import { submitLeadToCrm } from '../lib/crmLead';
+import { useSeo } from '../hooks/useSeo';
+import { SITE_URL } from '../tools/registry';
 
 const CATEGORIES = [
   { value: 'Bug', label: 'Bug report', icon: Bug },
@@ -20,6 +22,12 @@ const CONTACT_ENDPOINT = import.meta.env.VITE_CONTACT_ENDPOINT;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Contact() {
+  useSeo({
+    title: 'Contact PikFinder | Support, Feedback & Partnerships',
+    description: 'Contact the PikFinder team for support, bug reports, feature requests, copyright questions, or partnerships.',
+    canonical: `${SITE_URL}/contact`,
+  });
+
   const toast = useToast();
   const [status, setStatus] = useState(null); // null | 'ok' | 'error'
   const [loading, setLoading] = useState(false);

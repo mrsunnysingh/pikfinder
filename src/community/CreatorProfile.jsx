@@ -1,23 +1,15 @@
 // src/community/CreatorProfile.jsx
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
-  Sparkle,
-  LinkSimple,
   CalendarBlank,
-  Users,
   PencilSimple,
-  Check,
   Plus,
   X,
   UserPlus,
   UserCheck,
   FolderSimple,
-  Globe,
-  TwitterLogo,
-  DribbbleLogo,
-  GithubLogo,
-  InstagramLogo
+  Globe
 } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
 import {

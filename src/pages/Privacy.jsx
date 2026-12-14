@@ -1,7 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useSeo } from '../hooks/useSeo';
+import { SITE_URL } from '../tools/registry';
 
 export default function Privacy() {
+  useSeo({
+    title: 'Privacy Policy | PikFinder',
+    description: 'How PikFinder handles your data, cookies, Google Analytics, and Google AdSense advertising preferences.',
+    canonical: `${SITE_URL}/privacy`,
+  });
+
   return (
     <>
       <header className="page-header" style={{ paddingBottom: '32px' }}>

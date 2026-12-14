@@ -7,16 +7,30 @@ import AdBanner from '../components/AdBanner';
 import { useSeo } from '../hooks/useSeo';
 import { SITE_URL } from '../tools/registry';
 
+const VALID_TYPES = new Set(['photo', 'video', 'icon']);
+
 // Public search results page. Reached when a visitor searches from the homepage
 // hero (navigates to /search?q=…). Reuses the existing Gallery + SearchFilters.
 export default function Search() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
+  const urlType = VALID_TYPES.has(params.get('type')) ? params.get('type') : 'photo';
   const [term, setTerm] = useState(q);
   const [filters, setFilters] = useState({});
-  const [type, setType] = useState(params.get('type') === 'video' ? 'video' : 'photo');
+  const [localType, setLocalType] = useState(urlType);
+  const type = q ? urlType : localType;
 
   useEffect(() => { setTerm(q); }, [q]);
+
+  const setType = (nextType) => {
+    const safeType = VALID_TYPES.has(nextType) ? nextType : 'photo';
+    setLocalType(safeType);
+    if (q) {
+      const nextParams = new URLSearchParams(params);
+      nextParams.set('type', safeType);
+      setParams(nextParams);
+    }
+  };
 
   useSeo({
     title: q ? `${q} - Search | PikFinder` : 'Search Free Images & Videos | PikFinder',
@@ -40,7 +54,7 @@ export default function Search() {
             type="text"
             value={term}
             onChange={(e) => setTerm(e.target.value)}
-            placeholder="Search free images & videos…"
+            placeholder="Search free images, videos & icons…"
             aria-label="Search"
             autoComplete="off"
           />
@@ -62,7 +76,7 @@ export default function Search() {
         ) : (
           <div className="studio-empty" style={{ maxWidth: 460, margin: '40px auto' }}>
             <MagnifyingGlass size={28} />
-            <p>Start typing above to search millions of free images and videos.</p>
+            <p>Start typing above to search millions of free images, videos, and icons.</p>
           </div>
         )}
 

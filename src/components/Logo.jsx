@@ -24,9 +24,9 @@ export default function Logo({ size = 30, showText = true, animated = true }) {
       >
         <defs>
           <linearGradient id={grad} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#a78bfa" />
-            <stop offset="0.5" stopColor="#8b5cf6" />
-            <stop offset="1" stopColor="#ec4899" />
+            <stop offset="0" stopColor="#8C7CFF" />
+            <stop offset="0.5" stopColor="#6C5CE7" />
+            <stop offset="1" stopColor="#5847D6" />
             {animated && (
               <animateTransform attributeName="gradientTransform" type="rotate"
                 from="0 32 32" to="360 32 32" dur="12s" repeatCount="indefinite" />

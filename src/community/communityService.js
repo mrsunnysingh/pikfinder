@@ -14,10 +14,7 @@ import {
   where,
   orderBy,
   limit,
-  startAfter,
-  serverTimestamp,
-  increment,
-  runTransaction
+  serverTimestamp
 } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { db, storage, isFirebaseConfigured } from '../firebase';
@@ -418,7 +415,6 @@ function filterAndSortPosts(posts, { tab, category, searchQuery, tag, postType, 
   }
 
   // Tab filtering & sorting
-  const likes = getLocal(LOCAL_LIKES_KEY, {});
   const follows = getLocal(LOCAL_FOLLOWS_KEY, []);
 
   switch (tab) {
@@ -561,25 +557,77 @@ export async function deleteCommunityPost(postId, currentUserId) {
 }
 
 /**
+ * Update a post (author only)
+ * Enforces ownership and validates permitted fields against security schema.
+ */
+export async function updateCommunityPost(postId, updatedFields, currentUser) {
+  if (!currentUser?.uid) throw new Error('Authentication required.');
+
+  const post = await getPostById(postId);
+  if (!post) throw new Error('Post not found.');
+  if (post.authorId !== currentUser.uid) {
+    throw new Error('Permission denied: You can only edit your own posts.');
+  }
+
+  const safeTitle = (updatedFields.title || '').trim();
+  const safeContent = (updatedFields.content || '').trim();
+  if (!safeTitle) throw new Error('Post title cannot be empty.');
+  if (safeTitle.length > 200) throw new Error('Title cannot exceed 200 characters.');
+
+  const cleanTags = (updatedFields.tags || [])
+    .map((t) => t.trim().replace(/^#/, ''))
+    .filter(Boolean);
+
+  const safeUpdates = {
+    title: safeTitle,
+    content: safeContent,
+    category: updatedFields.category || post.category || 'ui-ux',
+    tags: cleanTags,
+    imageAttachments: updatedFields.imageAttachments || post.imageAttachments || [],
+    resourceUrl: updatedFields.resourceUrl ? updatedFields.resourceUrl.trim() : '',
+    updatedAt: Date.now()
+  };
+
+  if (isFirebaseConfigured && db) {
+    try {
+      const postRef = doc(db, 'community_posts', postId);
+      await updateDoc(postRef, {
+        ...safeUpdates,
+        updatedAt: serverTimestamp()
+      });
+    } catch (err) {
+      console.warn('[PikCircle] Firestore update post failed:', err);
+    }
+  }
+
+  // Update local cache
+  const posts = getLocal(LOCAL_POSTS_KEY, SEED_POSTS);
+  const updatedPosts = posts.map((p) => (p.postId === postId ? { ...p, ...safeUpdates } : p));
+  setLocal(LOCAL_POSTS_KEY, updatedPosts);
+
+  return { ...post, ...safeUpdates };
+}
+
+/**
  * Toggle like on a post
  */
 export async function toggleLikePost(postId, currentUser) {
   if (!currentUser) throw new Error('Sign in required to like posts.');
 
   const userId = currentUser.uid;
-  const likes = getLocal(LOCAL_LIKES_KEY, {});
-  const userLikes = likes[userId] || [];
+  const userLikesMap = getLocal(LOCAL_LIKES_KEY, {});
+  const userLikes = userLikesMap[userId] || [];
   const isLiked = userLikes.includes(postId);
 
   let newLikedState = !isLiked;
   let delta = newLikedState ? 1 : -1;
 
   if (newLikedState) {
-    likes[userId] = [...userLikes, postId];
+    userLikesMap[userId] = [...userLikes, postId];
   } else {
-    likes[userId] = userLikes.filter(id => id !== postId);
+    userLikesMap[userId] = userLikes.filter(id => id !== postId);
   }
-  setLocal(LOCAL_LIKES_KEY, likes);
+  setLocal(LOCAL_LIKES_KEY, userLikesMap);
 
   // Update post like count in local cache
   const posts = getLocal(LOCAL_POSTS_KEY, SEED_POSTS);
@@ -594,17 +642,14 @@ export async function toggleLikePost(postId, currentUser) {
   });
   setLocal(LOCAL_POSTS_KEY, updatedPosts);
 
-  // Sync to Firestore if available
+  // Sync like document to Firestore if available
   if (isFirebaseConfigured && db) {
     try {
-      const postRef = doc(db, 'community_posts', postId);
       const likeRef = doc(db, 'community_likes', `${postId}_${userId}`);
       if (newLikedState) {
         await setDoc(likeRef, { postId, userId, createdAt: serverTimestamp() });
-        await updateDoc(postRef, { likeCount: increment(1) });
       } else {
         await deleteDoc(likeRef);
-        await updateDoc(postRef, { likeCount: increment(-1) });
       }
     } catch (err) {
       console.warn('[PikCircle] Firestore like sync failed:', err);
@@ -674,13 +719,10 @@ export async function toggleSavePost(postId, currentUser) {
   if (isFirebaseConfigured && db) {
     try {
       const saveRef = doc(db, 'community_saves', `${userId}_${postId}`);
-      const postRef = doc(db, 'community_posts', postId);
       if (newSavedState) {
         await setDoc(saveRef, { postId, userId, createdAt: serverTimestamp() });
-        await updateDoc(postRef, { saveCount: increment(1) });
       } else {
         await deleteDoc(saveRef);
-        await updateDoc(postRef, { saveCount: increment(-1) });
       }
     } catch (err) {
       console.warn('[PikCircle] Firestore save sync failed:', err);
@@ -758,9 +800,6 @@ export async function addComment(postId, { content, parentCommentId = null }, cu
         ...newComment,
         createdAt: serverTimestamp()
       });
-      await updateDoc(doc(db, 'community_posts', postId), {
-        commentCount: increment(1)
-      });
     } catch (err) {
       console.warn('[PikCircle] Firestore addComment failed:', err);
     }
@@ -797,6 +836,40 @@ export async function addComment(postId, { content, parentCommentId = null }, cu
 }
 
 /**
+ * Update a comment (author only)
+ */
+export async function updateComment(commentId, postId, newContent, currentUserId) {
+  if (!currentUserId) throw new Error('Sign in required.');
+  const trimmed = (newContent || '').trim();
+  if (!trimmed) throw new Error('Comment cannot be empty.');
+
+  const comments = getLocal(LOCAL_COMMENTS_KEY, SEED_COMMENTS);
+  const target = comments.find((c) => c.commentId === commentId);
+  if (!target) throw new Error('Comment not found.');
+  if (target.authorId !== currentUserId) {
+    throw new Error('Permission denied: You can only edit your own comments.');
+  }
+
+  if (isFirebaseConfigured && db) {
+    try {
+      await updateDoc(doc(db, 'community_comments', commentId), {
+        content: trimmed,
+        updatedAt: serverTimestamp()
+      });
+    } catch (err) {
+      console.warn('[PikCircle] Firestore comment update failed:', err);
+    }
+  }
+
+  const updated = comments.map((c) =>
+    c.commentId === commentId ? { ...c, content: trimmed, updatedAt: Date.now() } : c
+  );
+  setLocal(LOCAL_COMMENTS_KEY, updated);
+
+  return { ...target, content: trimmed, updatedAt: Date.now() };
+}
+
+/**
  * Delete a comment (author only)
  */
 export async function deleteComment(commentId, postId, currentUserId) {
@@ -812,9 +885,6 @@ export async function deleteComment(commentId, postId, currentUserId) {
   if (isFirebaseConfigured && db) {
     try {
       await deleteDoc(doc(db, 'community_comments', commentId));
-      await updateDoc(doc(db, 'community_posts', postId), {
-        commentCount: increment(-1)
-      });
     } catch (err) {
       console.warn('[PikCircle] Firestore comment delete failed:', err);
     }
@@ -1064,7 +1134,7 @@ export async function uploadCommunityImage(file, onProgress = () => {}) {
       const storageRef = ref(storage, `community/uploads/${fileName}`);
       const uploadTask = uploadBytesResumable(storageRef, file);
 
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         uploadTask.on(
           'state_changed',
           (snapshot) => {

@@ -4,8 +4,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useSeo } from '../hooks/useSeo';
-
-const SITE_URL = 'https://pikfinder.com';
+import { SITE_URL } from '../tools/registry';
 
 export default function Dmca() {
   useSeo({

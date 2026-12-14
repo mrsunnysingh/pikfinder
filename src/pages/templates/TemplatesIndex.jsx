@@ -62,6 +62,19 @@ export default function TemplatesIndex() {
         })}
       </div>
 
+      <section className="tpl-seo-guide" style={{ marginTop: '48px' }}>
+        <h2>Customizable, Watermark-Free Templates for Businesses and Creators</h2>
+        <p>
+          Whether you are a freelancer sending a client invoice, an educator preparing graduation certificates, a restaurant refreshing seasonal menus, or a startup building event flyers and employee ID badges, starting from a clean grid saves hours of layout guesswork. Every template category above opens directly inside PikFinder Creator Studio with editable text, typography, brand colors, logos, and stock imagery.
+        </p>
+        <p>
+          Unlike subscription-locked design platforms that let you build a layout and then charge to download a clean PDF, PikFinder exports high-resolution PNG and print-ready vector PDF files free with no watermarks and no mandatory sign-up. You can tailor a single certificate or business card in under two minutes, or pair your design with our Document Generator to produce hundreds of personalized documents automatically from a CSV spreadsheet or Zoho CRM records.
+        </p>
+        <p>
+          Browse any category above to preview layouts, read category-specific print and formatting tips, and launch straight into customization.
+        </p>
+      </section>
+
       <EmailCapture source="templates-index" />
     </div>
   );

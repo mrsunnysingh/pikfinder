@@ -1,13 +1,12 @@
 // src/community/CommunityLayout.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   House,
   Compass,
   PlusCircle,
   BookmarkSimple,
-  Bell,
-  Sparkle
+  Bell
 } from '@phosphor-icons/react';
 import CommunitySidebar from './CommunitySidebar';
 import CommunityRightSidebar from './CommunityRightSidebar';

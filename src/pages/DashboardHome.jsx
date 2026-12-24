@@ -1,4 +1,6 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import {ClientProjects} from '../components/QuickExport';
+import '../styles/creative.css';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppContext } from '../context/AppContext';
 import { listMyQrCodes } from '../lib/qrApi';
@@ -25,32 +27,23 @@ export default function DashboardHome() {
   const { isLoggedIn, user, favorites, searchHistory, downloadHistory } = useContext(AppContext);
   const navigate = useNavigate();
   const [term, setTerm] = useState('');
-  const [qrCodes, setQrCodes] = useState([]);
-  const [qrLoaded, setQrLoaded] = useState(false);
+  const owner=isLoggedIn?user?.uid:null;
+  const [qrState,setQrState]=useState(null);
+  const qrLoaded=Boolean(owner && qrState?.owner===owner);
+  const qrCodes=qrLoaded?qrState.list:[];
 
   const favList = Array.isArray(favorites) ? favorites.filter(Boolean) : [];
-  const searchList = Array.isArray(searchHistory) ? searchHistory.filter(Boolean) : [];
+  const searchList = useMemo(()=>Array.isArray(searchHistory) ? searchHistory.filter(Boolean) : [],[searchHistory]);
   const downList = Array.isArray(downloadHistory) ? downloadHistory.filter(Boolean) : [];
 
   useEffect(() => {
     let cancelled = false;
-    if (!isLoggedIn) {
-      setQrCodes([]);
-      setQrLoaded(false);
-      return;
-    }
+    if (!owner) return;
     listMyQrCodes()
-      .then((list) => {
-        if (!cancelled) {
-          setQrCodes(Array.isArray(list) ? list : []);
-          setQrLoaded(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setQrLoaded(true);
-      });
+      .then(list=>{if(!cancelled)setQrState({owner,list:Array.isArray(list)?list:[]});})
+      .catch(()=>{if(!cancelled)setQrState({owner,list:[]});});
     return () => { cancelled = true; };
-  }, [isLoggedIn]);
+  }, [owner]);
 
   const firstName = useMemo(() => String(user?.name || 'there').split(' ')[0], [user]);
 
@@ -157,12 +150,12 @@ export default function DashboardHome() {
   }, [searchList]);
 
   return (
-    <div className="dash-clean">
+    <div className="dash-clean pf-dashboard">
       {/* Focused Workspace Header (single primary CTA: Open Studio) */}
       <section className="dash-head-bar">
         <div>
           <h1>{greeting()}, {firstName}</h1>
-          <p>Jump back into your workspace, tools, or saved assets.</p>
+          <p>Start with a client project or pick up a recent design.</p>
         </div>
         <Link to="/studio" className="btn-primary dash-primary-cta">
           Open Studio <ArrowRight size={15} aria-hidden="true" />
@@ -184,10 +177,11 @@ export default function DashboardHome() {
         </button>
       </form>
 
+      <ClientProjects/>
       {/* Priority Tools & Workspaces (ordered by actual user usage + core workflow) */}
       <section className="dash-section" aria-labelledby="dash-core-heading">
         <div className="dash-section-head">
-          <h2 id="dash-core-heading" className="dash-h2">Workspace</h2>
+          <h2 id="dash-core-heading" className="dash-h2">Quick actions</h2>
         </div>
         <div className="dash-core-list">
           {coreActions.map(({ id, label, desc, to, icon: Icon }) => (
@@ -226,7 +220,7 @@ export default function DashboardHome() {
         {/* Recent Projects (Studio & Saved Templates) */}
         <section className="dash-panel" aria-labelledby="dash-projects-heading">
           <div className="dash-section-head">
-            <h2 id="dash-projects-heading" className="dash-h2">Recent Projects</h2>
+            <h2 id="dash-projects-heading" className="dash-h2">Studio designs & templates</h2>
             <Link to="/studio" className="dash-link-btn">Open Studio</Link>
           </div>
           {recentProjects.length > 0 ? (

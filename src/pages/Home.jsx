@@ -6,7 +6,7 @@ import { useToast } from '../components/Toast';
 import { searchMedia } from '../lib/mediaApi';
 import { fetchCommunityPosts } from '../community/communityService';
 import { Button } from '../components/ui/Button';
-import QuickExport from '../components/QuickExport';
+import QuickExport, { ClientProjects } from '../components/QuickExport';
 import '../styles/creative.css';
 import { Skeleton } from '../components/ui/States';
 import JustifiedGallery from '../components/ui/JustifiedGallery';
@@ -245,6 +245,12 @@ export default function Home() {
       <nav className="lt-container pf-shortcuts" aria-label="Quick tools">
         {IMAGE_PREP_TOOLS.filter((_,i)=>[0,1,2,4].includes(i)).map(tool=><Link key={tool.slug} to={tool.slug}>{tool.name.replace('Image Format Converter','Convert image')} <ArrowUpRight size={17}/></Link>)}
       </nav>
+      <div className="lt-container">
+        <details className="pf-project-drawer">
+          <summary>Client projects <span>Logos, watermarks &amp; saved export settings</span></summary>
+          <ClientProjects/>
+        </details>
+      </div>
       {/* Section 2: In the library now (Justified contact sheet) */}
       <section className="lt-band-64" aria-labelledby="home-library-heading">
         <div className="lt-container">

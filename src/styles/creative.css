@@ -66,3 +66,9 @@
 .pf-batch li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-batch li small{flex-shrink:0}
 .pf-batch button:disabled{opacity:.5;cursor:default}
+.pf-batch .pf-choices{display:flex;gap:8px;align-items:center}
+.pf-batch .pf-choices :is(input,select){flex:1 1 150px;min-width:0;font-size:14px;padding:9px 12px;border:1px solid var(--rule-strong);border-radius:9px;background:var(--canvas);color:var(--ink)}
+.pf-batch .pf-choices button{background:var(--surface-sunken)}
+.pf-batch .pf-quality{display:flex;align-items:center;gap:16px;margin:16px 0;white-space:nowrap;font-weight:600}
+.pf-batch .pf-quality input{padding:0;accent-color:#734de8}
+.pf-batch fieldset+small{margin:12px 0}

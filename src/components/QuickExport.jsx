@@ -5,7 +5,7 @@ const samples = ['/demos/compress-before.jpg','/demos/studio-after.png'];
 const ratios = {Original:0, '1:1':1, '4:5':0.8, '16:9':16/9};
 const kb = blob => (blob.size / 1024).toFixed(1) + ' KB';
 
-async function render(photo, ratio, width, type, position) {
+async function render(photo, ratio, width, type, position, quality=85) {
   const {naturalWidth:w,naturalHeight:h} = photo;
   const aspect = ratios[ratio] || w/h;
   const sw = Math.min(w,h*aspect), sh = sw/aspect;
@@ -18,7 +18,7 @@ async function render(photo, ratio, width, type, position) {
     ctx.fillRect(0,0,canvas.width,canvas.height);
   }
   ctx.drawImage(photo,(w-sw)*position,(h-sh)*position,sw,sh,0,0,canvas.width,canvas.height);
-  const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/'+type,0.85));
+  const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/'+type,quality/100));
   if (!blob || blob.type !== 'image/'+type) throw Error('Unsupported format');
   return {blob,width:canvas.width,height:canvas.height};
 }
@@ -116,19 +116,57 @@ export default function QuickExport(){
 
 
 const presetKey = 'pikfinder.batch.v1';
-const defaults = {width:1440,format:'webp',ratio:'Original'};
+const defaults = {width:1440,format:'webp',ratio:'Original',quality:85};
+const builtins = [
+  {name:'Website hero',width:1920,format:'webp',ratio:'16:9',quality:82},
+  {name:'Portrait post',width:1080,format:'jpeg',ratio:'4:5',quality:90},
+  {name:'Product square',width:1200,format:'webp',ratio:'1:1',quality:88},
+];
+const libraryKey = presetKey+'.presets';
+function validSettings(s){
+  return Number.isInteger(s?.width) && s.width>=64 && s.width<=3840 &&
+    ['jpeg','png','webp'].includes(s.format) && Object.hasOwn(ratios,s.ratio) &&
+    Number.isInteger(s.quality) && s.quality>=10 && s.quality<=100;
+}
 function savedSettings(){
   try {
-    const s=JSON.parse(localStorage.getItem(presetKey));
-    if(Number.isInteger(s?.width) && s.width>=64 && s.width<=3840 &&
-       ['jpeg','png','webp'].includes(s.format) && Object.hasOwn(ratios,s.ratio))return s;
+    const s={...defaults,...JSON.parse(localStorage.getItem(presetKey))};
+    if(validSettings(s))return s;
   }catch { /* Private browsing can disable storage. */ }
   return defaults;
+}
+function readPresets(){
+  try{
+    const list=JSON.parse(localStorage.getItem(libraryKey));
+    if(Array.isArray(list))return list.filter(p=>validSettings(p)&&typeof p.name==='string'&&p.name.trim()).slice(0,30);
+  }catch { /* Ignore invalid or unavailable local data. */ }
+  return [];
 }
 
 function BatchEditor(){
   const dialog=useRef(null), picker=useRef(null), stop=useRef(false);
   const [settings,setSettings]=useState(savedSettings);
+  const [presets,setPresets]=useState(readPresets);
+  const [label,setLabel]=useState('');
+  const [selected,setSelected]=useState('');
+  function saveList(next){
+    try{
+      localStorage.setItem(libraryKey,JSON.stringify(next));
+      setPresets(next);
+      return true;
+    }catch{setMessage('Could not save settings in this browser.');return false;}
+  }
+  function savePreset(){
+    const name=label.trim();
+    if(!name || !validSettings(settings))return;
+    if([...builtins,...presets].some(p=>p.name.toLowerCase()===name.toLowerCase())){
+      setMessage('That name is in use. Choose a different name.');return;
+    }
+    if(presets.length>=30){setMessage('Remove a preset before adding more.');return;}
+    if(saveList([...presets,{...settings,name}])){
+      setLabel('');setSelected(name);setMessage('Preset saved in this browser.');
+    }
+  }
   const [rows,setRows]=useState([]);
   const [message,setMessage]=useState('');
   const [running,setRunning]=useState(false);
@@ -136,7 +174,14 @@ function BatchEditor(){
   useEffect(()=>()=>{if(archive)URL.revokeObjectURL(archive);},[archive]);
   useEffect(()=>()=>{stop.current=true;},[]);
   function change(key,value){
-    setSettings({...settings,[key]:value});
+    if(key==='preset'){
+      const p=[...builtins,...presets].find(item=>item.name===value);
+      setSelected(value);
+      setSettings(p?{width:p.width,ratio:p.ratio,quality:p.quality,format:p.format}:defaults);
+    }else{
+      setSelected('');
+      setSettings({...settings,[key]:value});
+    }
     setArchive(null); setMessage('');
     setRows(old=>old.map(({file,name})=>({file,name})));
   }
@@ -146,16 +191,25 @@ function BatchEditor(){
     setArchive(null);setMessage('');
     setRows(Array.from(files,file=>({file,name:typeof file==='string'?file.split('/').pop():file.name})));
   }
-  async function processFiles(){
+  async function processFiles(retry=false){
     setArchive(null);setRunning(true);stop.current=false;
+    if(!retry)setRows(old=>old.map(({file,name})=>({file,name})));
     let count=0,bytes=0;
     try {
       const {default:Zip}=await import('jszip');
       const zip=new Zip();
-      for(const [index,{file,name}] of rows.entries()){
+      if(retry)for(const row of rows){
+        if(row.outputFile){
+          zip.file(row.outputFile.name,row.outputFile.blob);
+          bytes+=row.outputFile.blob.size;
+          count++;
+        }
+      }
+      for(const [index,{file,name,outputFile:previous}] of rows.entries()){
+        if(retry && previous)continue;
         if(stop.current)break;
         setMessage('Processing '+(index+1)+' of '+rows.length);
-        let url,status;
+        let url,status,outputFile;
         const img=new Image();
         try{
           if(typeof file==='string')img.src=file;
@@ -165,18 +219,19 @@ function BatchEditor(){
           }
           await img.decode();
           if(img.naturalWidth*img.naturalHeight>32000000 || Math.max(img.naturalWidth,img.naturalHeight)>16384)throw Error();
-          const output=await render(img,settings.ratio,settings.width,settings.format,.5);
+          const output=await render(img,settings.ratio,settings.width,settings.format,.5,settings.quality);
           if(stop.current)break;
           if(bytes+output.blob.size>100*1024*1024){status='Skipped (100 MB limit)';}
           else{
             const stem=name.replace(/\.[^.]*$/,'').replace(/[^a-z0-9_-]+/gi,'-').slice(0,60)||'image';
-            zip.file(String(index+1).padStart(2,'0')+'-'+stem+'.'+settings.format,output.blob);
+            outputFile={name:String(index+1).padStart(2,'0')+'-'+stem+'.'+settings.format,blob:output.blob};
+            zip.file(outputFile.name,outputFile.blob);
             bytes+=output.blob.size;count++;
             status=output.width+' × '+output.height+' · '+kb(output.blob);
           }
         }catch{status='Skipped (check size or format)';}
         finally{if(url)URL.revokeObjectURL(url);img.removeAttribute('src');}
-        setRows(old=>old.map((row,i)=>i===index?{...row,status}:row));
+        setRows(old=>old.map((row,i)=>i===index?{...row,status,outputFile}:row));
       }
       if(!stop.current && count){
         setMessage('Preparing download...');
@@ -200,15 +255,33 @@ function BatchEditor(){
       </button>
       <div className="pf-toolbar"><button disabled={running} onClick={()=>select(samples)}>Try two samples</button>
         <button className="pf-upload" disabled={!valid||running} onClick={()=>{try{localStorage.setItem(presetKey,JSON.stringify(settings));setMessage('Default saved in this browser.');}catch{setMessage('Storage unavailable.');}}}>Save default</button></div>
+      <div className="pf-toolbar pf-choices">
+        <select aria-label="Export preset" disabled={running} value={selected} onChange={e=>change('preset',e.target.value)}>
+          <option value="">Custom settings</option>
+          <optgroup label="Quick presets">{builtins.map(p=><option key={p.name}>{p.name}</option>)}</optgroup>
+          {presets.length>0&&<optgroup label="Saved on this device">{presets.map(p=><option key={p.name}>{p.name}</option>)}</optgroup>}
+        </select>
+        {presets.some(p=>p.name===selected)&&<button disabled={running} onClick={()=>{
+          if(saveList(presets.filter(p=>p.name!==selected))){setSelected('');setMessage('Preset removed.');}
+        }}>Remove preset</button>}
+      </div>
       <fieldset disabled={running}>
         <label>Max width (px)<input type="number" min="64" max="3840" value={settings.width||''} onChange={e=>change('width',Number(e.target.value))}/></label>
         <label>Crop<select value={settings.ratio} onChange={e=>change('ratio',e.target.value)}>{Object.keys(ratios).map(r=><option key={r}>{r}</option>)}</select></label>
         <label>Format<select value={settings.format} onChange={e=>change('format',e.target.value)}>{['webp','jpeg','png'].map(f=><option key={f} value={f}>{f.toUpperCase()}</option>)}</select></label>
       </fieldset>
+      {settings.format!=='png'?<label className="pf-quality">Quality {settings.quality}%
+        <input disabled={running} type="range" min="10" max="100" value={settings.quality} onChange={e=>change('quality',Number(e.target.value))}/>
+      </label>:<small>PNG uses lossless compression.</small>}
+      <div className="pf-toolbar pf-choices">
+        <input disabled={running} aria-label="Preset name" placeholder="Name these settings" maxLength={40} value={label} onChange={e=>setLabel(e.target.value)}/>
+        <button disabled={running||!valid||!label.trim()} onClick={savePreset}>Save preset</button>
+      </div>
       {!valid&&<small>Enter a whole number from 64 to 3840.</small>}
       <ul>{rows.map(({name,status},i)=><li key={i}><span>{name}</span><small>{status||'Queued'}</small></li>)}</ul>
       <p role="status">{message}</p>
-      <div className="pf-toolbar">{running?<button onClick={()=>{stop.current=true;}}>Cancel</button>:<button className={archive?'':'pf-primary'} disabled={!rows.length||!valid} onClick={processFiles}>Process images</button>}
+      <div className="pf-toolbar">{running?<button onClick={()=>{stop.current=true;}}>Cancel</button>:<button className={archive?'':'pf-primary'} disabled={!rows.length||!valid} onClick={()=>processFiles()}>Process images</button>}
+        {!running&&rows.some(r=>r.status&&!r.outputFile)&&<button onClick={()=>processFiles(true)}>Retry skipped</button>}
         {archive&&<a className="pf-primary" href={archive} download="pikfinder-images.zip">Download {settings.format.toUpperCase()} files</a>}</div>
     </dialog>
   </>;

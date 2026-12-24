@@ -1,146 +1,337 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { MagnifyingGlass } from '@phosphor-icons/react';
+import { MagnifyingGlass, X, SlidersHorizontal } from '@phosphor-icons/react';
 import Gallery from '../components/Gallery';
-import SearchFilters from '../components/SearchFilters';
+import FilterSheet from '../components/search/FilterSheet';
 import { useSeo } from '../hooks/useSeo';
 import { SITE_URL } from '../tools/registry';
+import '../styles/search.css';
 
 const VALID_TYPES = new Set(['photo', 'video', 'icon']);
-const FILTER_KEYS = ['orientation', 'color', 'ai', 'license', 'people', 'fileType', 'sort'];
 const TYPE_TABS = [
   { value: 'photo', label: 'Photos' },
   { value: 'video', label: 'Videos' },
   { value: 'icon', label: 'Icons' },
 ];
 
-// Public search results page. Persists query, media tab, and all filters in URL
-// parameters so browser reload preserves the exact view. No ads on raw grids.
+// Only filters that change results. Orientation, color and source go to providers;
+// license is checked against each result's own license.
+const SEARCH_FILTERS = [
+  {
+    key: 'orientation',
+    label: 'Orientation',
+    defaultValue: 'all',
+    options: [
+      { value: 'all', label: 'Any' },
+      { value: 'landscape', label: 'Landscape' },
+      { value: 'portrait', label: 'Portrait' },
+      { value: 'square', label: 'Square' },
+    ],
+  },
+  {
+    key: 'color',
+    label: 'Color',
+    defaultValue: 'any',
+    options: [
+      { value: 'any', label: 'Any' },
+      { value: 'black', label: 'Black' },
+      { value: 'white', label: 'White' },
+      { value: 'blue', label: 'Blue' },
+      { value: 'green', label: 'Green' },
+      { value: 'purple', label: 'Violet' },
+      { value: 'red', label: 'Red' },
+      { value: 'yellow', label: 'Yellow' },
+    ],
+  },
+  {
+    key: 'license',
+    label: 'License',
+    defaultValue: 'all',
+    options: [
+      { value: 'all', label: 'Any' },
+      { value: 'commercial', label: 'Commercial use' },
+      { value: 'cc0', label: 'Public domain' },
+    ],
+  },
+  {
+    key: 'sources',
+    label: 'Source',
+    defaultValue: 'all',
+    options: [
+      { value: 'all', label: 'All sources' },
+      { value: 'pexels', label: 'Pexels' },
+      { value: 'pixabay', label: 'Pixabay' },
+      { value: 'unsplash', label: 'Unsplash' },
+      { value: 'openverse', label: 'Openverse' },
+      { value: 'wikimedia', label: 'Wikimedia' },
+    ],
+  },
+];
+
+const SORT_OPTIONS = [
+  { value: 'relevance', label: 'Relevant' },
+  { value: 'newest', label: 'Newest' },
+];
+
+const FILTER_KEYS = SEARCH_FILTERS.map((f) => f.key);
+const STALE_KEYS = ['people', 'filetype', 'fileType'];
+
+function readFilters(params) {
+  const out = {};
+  for (const f of SEARCH_FILTERS) {
+    const raw = params.get(f.key);
+    out[f.key] = f.options.some((o) => o.value === raw) ? raw : f.defaultValue;
+  }
+  return out;
+}
+
+const numberFmt = new Intl.NumberFormat();
+
 export default function Search() {
   const [params, setParams] = useSearchParams();
-  const q = params.get('q') || '';
-  const urlType = VALID_TYPES.has(params.get('type')) ? params.get('type') : 'photo';
-  const [term, setTerm] = useState(q);
-  const [localType, setLocalType] = useState(urlType);
-  const type = q ? urlType : localType;
+  const q = (params.get('q') || '').trim();
+  const type = VALID_TYPES.has(params.get('type')) ? params.get('type') : 'photo';
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const sort = params.get('sort') === 'newest' ? 'newest' : 'relevance';
+  const assetId = params.get('asset') || '';
 
-  useEffect(() => { setTerm(q); }, [q]);
+  const inputRef = useRef(null);
+  const filterBtnRef = useRef(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
+  const [status, setStatus] = useState({ state: 'idle', count: 0, failed: [] });
 
-  const filters = useMemo(() => {
-    const f = {};
-    for (const key of FILTER_KEYS) {
-      const val = params.get(key);
-      if (val) f[key] = val;
-    }
-    return f;
-  }, [params]);
+  // Neutral library surface for the shared header while Search is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.surface = 'library';
+    return () => { delete root.dataset.surface; };
+  }, []);
 
-  const selectedSources = useMemo(() => {
-    const raw = params.get('sources') || '';
-    return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
-  }, [params]);
+  const filterValues = useMemo(() => readFilters(params), [params]);
+  const activeFilters = SEARCH_FILTERS.filter((f) => filterValues[f.key] !== f.defaultValue);
 
-  const setFilters = (updater) => {
-    const nextFilters = typeof updater === 'function' ? updater(filters) : (updater || {});
-    const nextParams = new URLSearchParams(params);
-    for (const key of FILTER_KEYS) {
-      const val = nextFilters[key];
-      if (val) nextParams.set(key, val);
-      else nextParams.delete(key);
-    }
-    setParams(nextParams, { replace: true });
-  };
+  // Shape passed to the results component.
+  const galleryFilters = useMemo(() => {
+    const clean = {};
+    if (filterValues.orientation !== 'all') clean.orientation = filterValues.orientation;
+    if (filterValues.color !== 'any') clean.color = filterValues.color;
+    if (filterValues.license !== 'all') clean.license = filterValues.license;
+    if (sort !== 'relevance') clean.sort = sort;
+    return clean;
+  }, [filterValues, sort]);
 
-  const setSelectedSources = (nextList) => {
-    const nextParams = new URLSearchParams(params);
-    if (nextList && nextList.length) nextParams.set('sources', nextList.join(','));
-    else nextParams.delete('sources');
-    setParams(nextParams, { replace: true });
-  };
-
-  const setType = (nextType) => {
-    const safeType = VALID_TYPES.has(nextType) ? nextType : 'photo';
-    setLocalType(safeType);
-    const nextParams = new URLSearchParams(params);
-    nextParams.set('type', safeType);
-    if (q) setParams(nextParams, { replace: true });
-  };
+  const selectedSources = useMemo(
+    () => (filterValues.sources !== 'all' ? [filterValues.sources] : []),
+    [filterValues.sources]
+  );
 
   useSeo({
-    title: q ? `${q} - Search | PikFinder` : 'Discover & Search Free Media | PikFinder',
-    description: 'Search millions of free, copyright-safe photos, videos, and icons across Unsplash, Pexels, Pixabay, Openverse, and Wikimedia with clear licensing.',
+    title: q ? `${q} photos, videos and icons | PikFinder` : 'Search free photos, videos and icons | PikFinder',
+    description: 'Search free photos, videos and icons from Pexels, Pixabay, Unsplash, Openverse and Wikimedia Commons, with the source and license shown for every result.',
     canonical: `${SITE_URL}/search${q ? `?q=${encodeURIComponent(q)}` : ''}`,
   });
 
-  const submit = (e) => {
+  const update = useCallback((mutate) => {
+    const next = new URLSearchParams(params);
+    STALE_KEYS.forEach((k) => next.delete(k));
+    mutate(next);
+    setParams(next);
+  }, [params, setParams]);
+
+  const handleSubmit = (e) => {
     e.preventDefault();
-    const next = term.trim();
-    if (!next) return;
-    const nextParams = new URLSearchParams(params);
-    nextParams.set('q', next);
-    nextParams.set('type', type);
-    setParams(nextParams);
+    const value = (inputRef.current?.value || '').trim();
+    update((next) => {
+      if (value) next.set('q', value);
+      else next.delete('q');
+      next.delete('page');
+      next.delete('asset');
+    });
+    inputRef.current?.blur();
   };
 
+  const clearQuery = () => {
+    if (inputRef.current) inputRef.current.value = '';
+    inputRef.current?.focus();
+  };
+
+  const setType = (value) => update((next) => {
+    if (value === 'photo') next.delete('type');
+    else next.set('type', value);
+    next.delete('page');
+  });
+
+  const applyFilters = (draft) => update((next) => {
+    for (const f of SEARCH_FILTERS) {
+      if (draft[f.key] && draft[f.key] !== f.defaultValue) next.set(f.key, draft[f.key]);
+      else next.delete(f.key);
+    }
+    next.delete('page');
+  });
+
+  const removeFilter = (key) => update((next) => {
+    next.delete(key);
+    next.delete('page');
+  });
+
+  const clearFilters = () => update((next) => {
+    FILTER_KEYS.forEach((k) => next.delete(k));
+    next.delete('page');
+  });
+
+  const setSort = (value) => update((next) => {
+    if (value === 'relevance') next.delete('sort');
+    else next.set('sort', value);
+    next.delete('page');
+  });
+
+  const statusText = !q
+    ? ''
+    : status.state === 'loading'
+      ? 'Searching…'
+      : status.state === 'failed'
+        ? 'Search unavailable'
+        : status.state === 'empty'
+          ? 'No results'
+          : status.state === 'ok'
+            ? `${numberFmt.format(status.count)} ${status.count === 1 ? 'result' : 'results'}`
+            : '';
+
   return (
-    <div className="search-page">
-      <div className="search-page-bar">
-        <div className="search-bar-inner">
-          <form className="search-input-wrapper search-page-input" onSubmit={submit} role="search" aria-label="Search stock media">
-            <MagnifyingGlass className="search-icon" aria-hidden="true" />
+    <div className="sx-page">
+      <div className="sx-top">
+        <div className="sx-wrap">
+          {q && <h1 style={{fontSize:'clamp(20px, 2.2vw, 32px)',letterSpacing:'-.035em',overflowWrap:'anywhere',margin:'0 0 14px',color:'var(--sx-ink)'}}>{q}</h1>}
+          <form className="sx-query" onSubmit={handleSubmit} role="search" aria-label="Search the library">
+            <MagnifyingGlass className="sx-query-icon" size={18} aria-hidden="true" />
+            <label htmlFor="sx-q" className="sr-only">Search photos, videos and icons</label>
             <input
+              key={q}
+              ref={inputRef}
+              id="sx-q"
+              name="q"
               type="search"
-              value={term}
-              onChange={(e) => setTerm(e.target.value)}
-              placeholder="Search free photos, videos & icons…"
-              aria-label="Search media"
+              inputMode="search"
+              enterKeyHint="search"
               autoComplete="off"
+              spellCheck="false"
+              defaultValue={q}
+              placeholder="Search assets"
             />
-            <button type="submit" className="search-submit-btn" aria-label="Submit search">
-              <MagnifyingGlass weight="bold" aria-hidden="true" />
-            </button>
+            {q && (
+              <button type="button" className="sx-query-clear" onClick={clearQuery} aria-label="Clear search text">
+                <X size={16} aria-hidden="true" />
+              </button>
+            )}
+            <button type="submit" className="sx-query-submit">Search</button>
           </form>
 
-          <div className="search-type-tabs" role="tablist" aria-label="Media format">
-            {TYPE_TABS.map((tTab) => (
+          <div className="sx-row">
+          <div className="sx-tabs" role="group" aria-label="Media type">
+            {TYPE_TABS.map((tab) => (
               <button
-                key={tTab.value}
+                key={tab.value}
                 type="button"
-                role="tab"
-                aria-selected={type === tTab.value}
-                className={`search-type-tab ${type === tTab.value ? 'is-active' : ''}`}
-                onClick={() => setType(tTab.value)}
+                className="sx-tab"
+                aria-pressed={type === tab.value}
+                onClick={() => setType(tab.value)}
               >
-                {tTab.label}
+                {tab.label}
               </button>
             ))}
           </div>
+
+          {q && (
+            <div className="sx-bar">
+              <p className="sx-status" role="status" aria-live="polite">{statusText}</p>
+              <div className="sx-bar-controls">
+                <button
+                  ref={filterBtnRef}
+                  type="button"
+                  className="sx-control"
+                  aria-haspopup="dialog"
+                  aria-expanded={sheetOpen}
+                  onClick={() => setSheetOpen(true)}
+                >
+                  <SlidersHorizontal size={16} aria-hidden="true" />
+                  Filters
+                  {activeFilters.length > 0 && <span className="sx-count">{activeFilters.length}</span>}
+                </button>
+                <label className="sx-control sx-sort">
+                  <span className="sr-only">Sort results</span>
+                  <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort results">
+                    {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+          </div>
+
+          {activeFilters.length > 0 && (
+            <div className="sx-chips" aria-label="Active filters">
+              {activeFilters.map((f) => {
+                const opt = f.options.find((o) => o.value === filterValues[f.key]);
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    className="sx-chip"
+                    onClick={() => removeFilter(f.key)}
+                    aria-label={`Remove filter ${f.label}: ${opt?.label}`}
+                  >
+                    {opt?.label}
+                    <X size={12} weight="bold" aria-hidden="true" />
+                  </button>
+                );
+              })}
+              <button type="button" className="sx-chip-clear" onClick={clearFilters}>Clear all</button>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="search-page-body">
-        <div className="search-page-head">
-          <h1>{q ? <>Results for “{q}”</> : 'Discover free stock media'}</h1>
-        </div>
-
-        <SearchFilters filters={filters} setFilters={setFilters} type={type} setType={setType} hideTitle />
-
-        {q ? (
+      <div className="sx-wrap">
+        {q || assetId ? (
           <Gallery
             initialQuery={q}
             type={type}
-            filters={filters}
+            filters={galleryFilters}
             selectedSources={selectedSources}
-            onSourcesChange={setSelectedSources}
-            showHeader={false}
+            page={page}
+            onPageChange={(p) => update((next) => { if (p > 1) next.set('page', String(p)); else next.delete('page'); })}
+            onResetFilter={removeFilter}
+            onClearFilters={clearFilters}
+            onStatusChange={setStatus}
+            selectedAssetId={assetId}
+            onSelectAsset={(item) => update((next) => next.set('asset', String(item.id)))}
+            onCloseAsset={() => update((next) => next.delete('asset'))}
+            variant="library"
           />
         ) : (
-          <div className="studio-empty" style={{ maxWidth: 460, margin: '40px auto' }}>
-            <MagnifyingGlass size={28} aria-hidden="true" />
-            <p>Start typing above to search millions of free photos, videos, and icons.</p>
+          <div className="sx-start">
+            <h1 className="sx-start-title">Search free stock media</h1>
+            <p className="sx-start-text">Photos and videos from Pexels, Pixabay, Unsplash, Openverse and Wikimedia Commons, plus open-source icons. Every result shows its source and license.</p>
+            <div className="sx-start-links">
+              {['Editorial portraits', 'Minimal interiors', 'Product photography', 'Mountain landscapes'].map((ex) => (
+                <button key={ex} type="button" className="sx-chip" onClick={() => update((next) => { next.set('q', ex); next.delete('page'); })}>
+                  {ex}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
+
+      <FilterSheet
+        open={sheetOpen}
+        filters={SEARCH_FILTERS}
+        values={filterValues}
+        onApply={applyFilters}
+        onClose={closeSheet}
+        returnFocusRef={filterBtnRef}
+      />
     </div>
   );
 }

@@ -490,6 +490,24 @@ export const TOOLS = [
     keywords: ['social media tools', 'banner maker', 'social media image maker', 'story maker'],
     howTo: ['Pick your platform preset.', 'Design with text, shapes, and images.', 'Export in the exact required size.'],
   }),
+  t({
+    slug: 'smart-batch-processor', name: 'Smart Batch Processor', short: 'Smart Batch Processor', category: 'compress', engine: 'batch-processor',
+    description: 'Resize, compress, convert to WebP/AVIF/JPEG/PNG, strip metadata, watermark, and rename multiple images in one browser batch with ZIP export.',
+    keywords: ['batch image processor', 'bulk image compressor', 'bulk image resizer', 'batch convert webp avif'],
+    howTo: ['Drop multiple images or paste from clipboard.', 'Choose resize, format, compression, naming, and watermark rules.', 'Process the batch and download individual files or an organized ZIP.'],
+  }),
+  t({
+    slug: 'pikfinder-webkit', name: 'PikFinder WebKit', short: 'PikFinder WebKit', category: 'web', engine: 'webkit',
+    description: 'Generate responsive WebP, AVIF, and JPEG image variants, mobile/desktop focal crops, favicons, Open Graph images, blur placeholders, and HTML/React markup.',
+    keywords: ['responsive image generator', 'picture srcset generator', 'avif webp generator', 'website asset generator'],
+    howTo: ['Upload a hero image or load the sample project.', 'Pick a website preset and click to set the crop focal point.', 'Generate assets and export the ZIP with HTML/React code and manifest.'],
+  }),
+  t({
+    slug: 'product-image-studio', name: 'Product Image Studio', short: 'Product Image Studio', category: 'photo', engine: 'product-studio',
+    description: 'Prepare e-commerce product photos in your browser with AI background removal, white or custom backdrops, automatic centering, studio shadows, and SKU-named batch ZIP export.',
+    keywords: ['product photo editor', 'ecommerce image studio', 'white background product photo', 'batch product background remover'],
+    howTo: ['Upload product photos or import saved assets.', 'Choose background color, square size, padding, shadow, and SKU prefix.', 'Process the batch and export SKU-named files or a ZIP archive.'],
+  }),
 ];
 
 export function getToolBySlug(slug) {

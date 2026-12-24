@@ -1,530 +1,571 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, DownloadSimple, Scissors, ArrowsIn, PaintBrush, QrCode, Buildings } from '@phosphor-icons/react';
-import Hero from '../components/Hero';
-import { renderTemplate } from '../lib/render/renderTemplate';
-import { sceneToSvg } from '../lib/render/sceneToSvg.node';
+import { useContext, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { MagnifyingGlass, ArrowUpRight } from '@phosphor-icons/react';
+import { AppContext } from '../context/AppContext';
 import { useToast } from '../components/Toast';
+import { searchMedia } from '../lib/mediaApi';
+import { fetchCommunityPosts } from '../community/communityService';
+import { Button } from '../components/ui/Button';
+import QuickExport from '../components/QuickExport';
+import '../styles/creative.css';
+import { Skeleton } from '../components/ui/States';
+import JustifiedGallery from '../components/ui/JustifiedGallery';
 
-// Measured from the actual files checked into public/demos/ (1152 x 864 px)
-const COMPRESS_ORIGINAL_BYTES = 519605;
-const COMPRESS_VARIANTS = {
-  webp: {
-    id: 'webp',
-    label: 'WebP (q=78)',
-    src: '/demos/compress-after.webp',
-    bytes: 41982,
-    note: '91.9% smaller — 1152 × 864 px',
+const EXAMPLE_QUERIES = ['Architecture', 'Coffee', 'Wilderness'];
+const CURATED_LIBRARY_QUERY = 'architecture interior';
+
+const IMAGE_PREP_TOOLS = [
+  {
+    name: 'Compress Image',
+    slug: '/tools/compress-image',
+    desc: 'Shrink JPG, PNG, WebP, or AVIF to a quality level or exact KB target.',
+    local: true,
   },
-  jpg: {
-    id: 'jpg',
-    label: 'JPEG (q=70)',
-    src: '/demos/compress-after.jpg',
-    bytes: 62713,
-    note: '87.9% smaller — 1152 × 864 px',
+  {
+    name: 'Background Remover',
+    slug: '/tools/background-remover',
+    desc: 'Cut out subjects into transparent PNGs on your own device.',
+    local: true,
   },
-  original: {
-    id: 'original',
-    label: 'Original JPEG',
-    src: '/demos/compress-before.jpg',
-    bytes: COMPRESS_ORIGINAL_BYTES,
-    note: 'Baseline file — 1152 × 864 px',
+  {
+    name: 'Resize Image',
+    slug: '/tools/resize-image',
+    desc: 'Set exact pixel dimensions or passport and social size presets.',
+    local: true,
   },
-};
-
-function formatKb(bytes) {
-  return `${(bytes / 1024).toFixed(1)} KB`;
-}
-
-function buildCertPreset(id, name, o) {
-  const title = o.title || 'CERTIFICATE OF ACHIEVEMENT';
-  const L = [];
-  if (o.style === 'frame') {
-    L.push({ type: 'rect', x: 40, y: 40, w: 1120, h: 770, color: 'none', strokeW: 3, strokeColor: o.accent, radius: 10 });
-    L.push({ type: 'rect', x: 60, y: 60, w: 1080, h: 730, color: 'none', strokeW: 1, strokeColor: o.frame || o.accent, radius: 6 });
-  } else {
-    L.push({ type: 'rect', x: 0, y: 0, w: 1200, h: 22, color: o.accent });
-    L.push({ type: 'rect', x: 0, y: 828, w: 1200, h: 22, color: o.accent });
-  }
-  L.push({ type: 'text', text: title, x: 600, y: 150, size: 38, weight: 800, align: 'center', color: o.accent, font: 'Outfit', textCase: 'upper', spacing: 2 });
-  L.push({ type: 'text', text: 'This certificate is proudly presented to', x: 600, y: 275, size: 22, weight: 400, align: 'center', color: o.sub, font: 'Inter' });
-  L.push({ type: 'text', text: '{{recipient_name}}', x: 600, y: 325, size: 64, weight: 700, align: 'center', color: o.name, font: o.nameFont || 'Playfair Display' });
-  L.push({ type: 'text', text: 'for successfully completing {{course_name}}', x: 600, y: 455, size: 26, weight: 400, align: 'center', color: o.sub, font: 'Inter' });
-  L.push({ type: 'text', text: 'Date: {{date}}', x: 600, y: 565, size: 20, weight: 500, align: 'center', color: o.sub, font: 'Inter' });
-  L.push({ type: 'rect', x: 450, y: 668, w: 300, h: 2, color: o.accent });
-  L.push({ type: 'text', text: '{{signatory}}', x: 600, y: 680, size: 18, weight: 500, align: 'center', color: o.name, font: 'Inter' });
-  L.push({ type: 'text', text: 'Authorized Signature', x: 600, y: 708, size: 13, weight: 400, align: 'center', color: o.sub, font: 'Inter' });
-  return { id, name, dims: { w: 1200, h: 850 }, bg: o.bg, layers: L };
-}
-
-const DEMO_TEMPLATES = [
-  buildCertPreset('cert-light', 'Minimal Light', { style: 'frame', bg: { type: 'solid', color: '#ffffff' }, accent: '#b45309', frame: '#e5e7eb', name: '#111827', sub: '#6b7280', nameFont: 'Playfair Display' }),
-  buildCertPreset('cert-completion', 'Completion Violet', { style: 'bar', title: 'CERTIFICATE OF COMPLETION', bg: { type: 'solid', color: '#ffffff' }, accent: '#5847D6', name: '#111118', sub: '#5C5C68', nameFont: 'Inter' }),
-  buildCertPreset('cert-navy', 'Classic Navy', { style: 'frame', bg: { type: 'solid', color: '#0f172a' }, accent: '#60a5fa', frame: '#1e293b', name: '#ffffff', sub: '#cbd5e1', nameFont: 'Playfair Display' }),
+  {
+    name: 'Crop Image',
+    slug: '/tools/crop-image',
+    desc: 'Trim frames to 1:1, 16:9, or custom ratios cleanly.',
+    local: true,
+  },
+  {
+    name: 'Image Format Converter',
+    slug: '/tools/image-format-converter',
+    desc: 'Convert between JPG, PNG, WebP, AVIF, HEIC, and SVG.',
+    local: true,
+  },
+  {
+    name: 'Remove Metadata',
+    slug: '/tools/remove-metadata',
+    desc: 'Inspect and strip EXIF camera info and GPS tags from photos.',
+    local: true,
+  },
 ];
 
-const HOME_GENERATOR_LINKS = [
-  { slug: 'certificate-generator', name: 'Certificate Generator' },
-  { slug: 'invoice-generator', name: 'Invoice Generator' },
-  { slug: 'business-card-maker', name: 'Business Card Maker' },
-  { slug: 'youtube-thumbnail-maker', name: 'YouTube Thumbnail Maker' },
-  { slug: 'instagram-post-maker', name: 'Instagram Post Maker' },
-  { slug: 'poster-maker', name: 'Poster Maker' },
-  { slug: 'flyer-maker', name: 'Flyer Maker' },
-  { slug: 'id-card-generator', name: 'ID Card Generator' },
+const DOC_PREP_TOOLS = [
+  {
+    name: 'Compress PDF',
+    slug: '/tools/compress-pdf',
+    desc: 'Reduce scanned or image-heavy PDFs for email and portals.',
+    local: true,
+  },
+  {
+    name: 'PDF to JPG',
+    slug: '/tools/pdf-to-jpg',
+    desc: 'Export individual PDF pages as JPG images.',
+    local: true,
+  },
+  {
+    name: 'Image to PDF',
+    slug: '/tools/image-to-pdf',
+    desc: 'Arrange multiple images into a single downloadable PDF.',
+    local: true,
+  },
+  {
+    name: 'PDF Editor',
+    slug: '/pdf-editor',
+    desc: 'Annotate, reorder, fill forms, and export PDF pages.',
+    local: true,
+  },
+  {
+    name: 'QR Code Generator',
+    slug: '/tools/qr-code-generator',
+    desc: 'Generate static print codes or signed-in dynamic links.',
+    local: false,
+  },
 ];
 
 export default function Home() {
-  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const showToast = useToast();
+  const { isFavorite, toggleFavorite } = useContext(AppContext);
 
-  // Demo 1: Background Remover interactive compare state
-  const [cutoutSplit, setCutoutSplit] = useState(56);
-  const [cutoutMode, setCutoutMode] = useState('split'); // 'split' | 'before' | 'after'
+  const [query, setQuery] = useState('');
+  const [mediaType, setMediaType] = useState('photo');
+  const [libraryItems, setLibraryItems] = useState([]);
+  const [libraryLoading, setLibraryLoading] = useState(true);
+  const [libraryError, setLibraryError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
-  // Demo 2: Compressor preview variant
-  const [compressFormat, setCompressFormat] = useState('webp');
-  const activeVariant = COMPRESS_VARIANTS[compressFormat] || COMPRESS_VARIANTS.webp;
-  const effectiveSplit = cutoutMode === 'before' ? 100 : cutoutMode === 'after' ? 0 : cutoutSplit;
-  const pctSaved = Math.max(0, Math.round((1 - activeVariant.bytes / COMPRESS_ORIGINAL_BYTES) * 1000) / 10);
-
-  // Demo 3: Live Editable Template Preview (renders via Studio's renderTemplate + sceneToSvg)
-  const templateChoices = DEMO_TEMPLATES;
-
-  const [selectedTplId, setSelectedTplId] = useState(() => templateChoices[0]?.id || 'cert-light');
-  const activeTemplate = useMemo(
-    () => templateChoices.find((t) => t.id === selectedTplId) || templateChoices[0],
-    [templateChoices, selectedTplId]
-  );
-
-  const [tplValues, setTplValues] = useState({
-    recipient_name: 'Maya Lin',
-    course_name: 'Editorial Product Design',
-    date: '19 Dec 2026',
-    signatory: 'R. Patel',
-  });
-
-  const renderedSvg = useMemo(() => {
-    if (!activeTemplate) return '';
-    return sceneToSvg({
-      dims: activeTemplate.dims,
-      bg: activeTemplate.bg,
-      layers: renderTemplate(activeTemplate.layers, tplValues),
-    });
-  }, [activeTemplate, tplValues]);
-
-  const handleDownloadPreviewSvg = () => {
-    if (!renderedSvg) return;
-    const blob = new Blob([renderedSvg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${(tplValues.recipient_name || 'pikfinder-certificate').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.svg`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showToast('Downloaded SVG certificate preview');
-  };
-
-  // Demo 4: Working QR Code live preview
-  const [qrDemoUrl, setQrDemoUrl] = useState('https://www.pikfinder.com/tools');
-  const [qrDemoDataUrl, setQrDemoDataUrl] = useState('');
+  const [communityPosts, setCommunityPosts] = useState([]);
 
   useEffect(() => {
-    let cancelled = false;
-    const val = (qrDemoUrl || '').trim() || 'https://www.pikfinder.com';
-    import('qrcode')
-      .then(({ default: QRCode }) =>
-        QRCode.toDataURL(val, {
-          width: 480,
-          margin: 2,
-          color: { dark: '#111118', light: '#ffffff' },
-          errorCorrectionLevel: 'M',
-        })
-      )
-      .then((url) => {
-        if (!cancelled) setQrDemoDataUrl(url);
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [qrDemoUrl]);
+    const controller = new AbortController();
+    let active = true;
 
-  const primaryGenerators = HOME_GENERATOR_LINKS;
+    searchMedia(CURATED_LIBRARY_QUERY, { type: 'photo', perPage: 9, signal: controller.signal })
+      .then((data) => {
+        if (!active) return;
+        const items = Array.isArray(data?.results) ? data.results : [];
+        if (items.length > 0) {
+
+          setLibraryItems(items.slice(0, 9));
+          setLibraryError('');
+        } else if (data?.providerErrors) {
+          const failedNames = Object.keys(data.providerErrors).join(', ');
+          setLibraryError(failedNames || "No results");
+        } else {
+          setLibraryError("No results");
+        }
+      })
+      .catch((err) => {
+        if (active && err?.name !== 'AbortError') {
+          setLibraryError(err?.message || 'Could not load live library preview.');
+        }
+      })
+      .finally(() => {
+        if (active) setLibraryLoading(false);
+      });
+
+    fetchCommunityPosts({ page: 1, limitCount: 3, liveOnly: true })
+      .then((res) => {
+        const list = Array.isArray(res?.posts) ? res.posts.slice(0, 3) : [];
+        if (active && list.length > 0) setCommunityPosts(list);
+      })
+      .catch(() => { /* omit community band if empty or offline */ });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [retryCount]);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (!trimmed) {
+      navigate(`/search?type=${mediaType}`);
+      return;
+    }
+    navigate(`/search?q=${encodeURIComponent(trimmed)}&type=${mediaType}`);
+  };
+
+  const handleExampleClick = (term) => {
+    navigate(`/search?q=${encodeURIComponent(term)}&type=${mediaType}`);
+  };
+
+  const handleTileDownload = async (item, e) => {
+    e?.stopPropagation();
+    try {
+      const url = item.downloadUrl || item.preview || item.thumbnail;
+      if (!url) return;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(item.title || 'pikfinder-asset').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48)}.jpg`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.dispatchEvent(new CustomEvent('pikfinder:task-completed'));
+      showToast('Download started');
+    } catch {
+      showToast('Could not start download', 'error');
+    }
+  };
 
   return (
-    <div className="home-editorial">
-      <Hero />
+    <div style={{ backgroundColor: 'var(--canvas)', color: 'var(--ink)' }}>
+      {/* Section 1: 5/7 Editorial Hero */}
+      <section className="home-hero-band pf-intro" aria-labelledby="home-hero-heading">
+        <div className="lt-container">
+          <div className="lt-split">
+            <div className="lt-col-5 home-hero-left">
+              <div className="pf-label">PikFinder / Creative workspace</div>
+              <h1 id="home-hero-heading" className="lt-display-xl home-hero-title">
+                Find your shot.<br /><em>Make it fit.</em>
+              </h1>
+              <p className="lt-body" style={{ margin: 0 }}>
+                Search photos, videos and icons. Or bring your own image and export it in sizes ready for the web.
+              </p>
 
-      {/* Product Demo 1: Background Remover (Cinematic Dark Gallery Stage) */}
-      <section className="home-demo-section home-cinematic-band" aria-labelledby="demo-bg-title">
-        <div className="home-demo-inner">
-          <div className="home-demo-copy">
-            <div className="demo-kicker">
-              <Scissors size={16} weight="regular" aria-hidden="true" />
-              <span>Background Remover</span>
-            </div>
-            <h2 id="demo-bg-title">Clean cutouts without uploading files.</h2>
-            <p>
-              Drag the divider across our studio test photo. PikFinder runs segmentation locally in your browser so full-resolution images never leave your device, returning a transparent PNG ready for mockups and product listings.
-            </p>
-            <div className="demo-control-row" role="group" aria-label="Cutout view mode">
-              <button
-                type="button"
-                className={`demo-pill ${cutoutMode === 'before' ? 'is-active' : ''}`}
-                onClick={() => setCutoutMode('before')}
-                aria-pressed={cutoutMode === 'before'}
-              >
-                Original JPG
-              </button>
-              <button
-                type="button"
-                className={`demo-pill ${cutoutMode === 'split' ? 'is-active' : ''}`}
-                onClick={() => setCutoutMode('split')}
-                aria-pressed={cutoutMode === 'split'}
-              >
-                Compare
-              </button>
-              <button
-                type="button"
-                className={`demo-pill ${cutoutMode === 'after' ? 'is-active' : ''}`}
-                onClick={() => setCutoutMode('after')}
-                aria-pressed={cutoutMode === 'after'}
-              >
-                Transparent PNG
-              </button>
-            </div>
-            <div className="demo-actions">
-              <Link to="/tools/background-remover" className="btn-primary">
-                Remove a background <ArrowRight size={16} weight="regular" aria-hidden="true" />
-              </Link>
-              <Link to="/tools/image-upscaler" className="demo-text-link">
-                Or upscale images
-              </Link>
-            </div>
-          </div>
-
-          <div className="home-demo-stage">
-            <div className="demo-compare-frame">
-              {/* Transparent result on checkerboard base */}
-              <img
-                src="/demos/studio-after.png"
-                alt="Rangefinder camera after background removal in PikFinder"
-                width={1152}
-                height={864}
-                loading="eager"
-                className="demo-compare-after"
-              />
-              {/* Clipped original before layer */}
-              <img
-                src="/demos/studio-before.jpg"
-                alt="Rangefinder camera before background removal"
-                width={1152}
-                height={864}
-                loading="eager"
-                className="demo-compare-before"
-                style={{ clipPath: `inset(0 ${100 - effectiveSplit}% 0 0)` }}
-              />
-              {cutoutMode === 'split' && (
-                <div
-                  className="demo-compare-divider"
-                  style={{ left: `${effectiveSplit}%` }}
-                  aria-hidden="true"
-                >
-                  <span className="demo-compare-handle" />
-                </div>
-              )}
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={effectiveSplit}
-                aria-label="Comparison slider between original JPG and transparent PNG cutout"
-                className="demo-compare-slider"
-                onChange={(e) => {
-                  setCutoutMode('split');
-                  setCutoutSplit(Number(e.target.value));
-                }}
-              />
-            </div>
-            <div className="demo-stage-caption">
-              <span>Left: Original JPG (507.4 KB)</span>
-              <span>Right: U2-Netp PNG Cutout (0 server uploads)</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Product Demo 2: Image Compressor */}
-      <section className="home-demo-section home-demo-alt" aria-labelledby="demo-compress-title">
-        <div className="home-demo-inner home-demo-inner-reverse">
-          <div className="home-demo-copy">
-            <div className="demo-kicker">
-              <ArrowsIn size={16} weight="regular" aria-hidden="true" />
-              <span>Image Compressor</span>
-            </div>
-            <h2 id="demo-compress-title">Measured file savings you can inspect.</h2>
-            <p>
-              Switch between formats on the exact same 1152 × 864 photograph. Client-side encoding strips unnecessary overhead while preserving crisp metal grain and leather detail.
-            </p>
-
-            <div className="compress-metrics" aria-live="polite">
-              <div className="compress-metric-row">
-                <span className="compress-metric-label">Original JPEG</span>
-                <div className="compress-bar-track" aria-hidden="true">
-                  <div className="compress-bar-fill is-baseline" style={{ width: '100%' }} />
-                </div>
-                <strong className="compress-metric-val">{formatKb(COMPRESS_ORIGINAL_BYTES)}</strong>
-              </div>
-              <div className="compress-metric-row">
-                <span className="compress-metric-label">{activeVariant.label}</span>
-                <div className="compress-bar-track" aria-hidden="true">
-                  <div
-                    className="compress-bar-fill is-accent"
-                    style={{ width: `${Math.max(4, (activeVariant.bytes / COMPRESS_ORIGINAL_BYTES) * 100)}%` }}
+              <form className="home-search-bar" onSubmit={handleSearchSubmit} role="search" aria-label="Search free stock media">
+                <div className="home-search-input-wrap">
+                  <MagnifyingGlass size={18} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} aria-hidden="true" />
+                  <label htmlFor="home-hero-search" className="sr-only">Search stock media</label>
+                  <input
+                    id="home-hero-search"
+                    name="q"
+                    type="search"
+                    className="home-search-input"
+                    placeholder="Search assets"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    autoComplete="off"
                   />
                 </div>
-                <strong className="compress-metric-val">
-                  {formatKb(activeVariant.bytes)}
-                  {pctSaved > 0 ? ` (−${pctSaved}%)` : ''}
-                </strong>
-              </div>
-            </div>
-
-            <div className="demo-control-row" role="group" aria-label="Compressed output format">
-              {['webp', 'jpg', 'original'].map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  className={`demo-pill ${compressFormat === fmt ? 'is-active' : ''}`}
-                  onClick={() => setCompressFormat(fmt)}
-                  aria-pressed={compressFormat === fmt}
+                <label htmlFor="home-media-select" className="sr-only">Media type</label>
+                <select
+                  id="home-media-select"
+                  className="lt-select"
+                  style={{ width: 'auto', border: 'none', backgroundColor: 'var(--surface-sunken)', minHeight: 40 }}
+                  value={mediaType}
+                  onChange={(e) => setMediaType(e.target.value)}
                 >
-                  {COMPRESS_VARIANTS[fmt].label}
-                </button>
-              ))}
-            </div>
+                  <option value="photo">Photos</option>
+                  <option value="video">Videos</option>
+                  <option value="icon">Icons</option>
+                </select>
+                <Button type="submit" variant="primary" size="md">
+                  Search
+                </Button>
+              </form>
 
-            <div className="demo-actions">
-              <Link to="/tools/compress-image" className="btn-primary">
-                Compress your images <ArrowRight size={16} weight="regular" aria-hidden="true" />
-              </Link>
-              <Link to="/tools/image-converter" className="demo-text-link">
-                Convert PNG / WebP / AVIF
-              </Link>
-            </div>
-          </div>
-
-          <div className="home-demo-stage">
-            <div className="demo-media-card">
-              <img
-                src={activeVariant.src}
-                alt={`Camera photograph encoded as ${activeVariant.label}`}
-                width={1152}
-                height={864}
-                loading="lazy"
-              />
-            </div>
-            <div className="demo-stage-caption">
-              <span>Active file: {activeVariant.label}</span>
-              <span>{activeVariant.note}</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Product Demo 3: Editable Template Preview */}
-      <section className="home-demo-section" aria-labelledby="demo-template-title">
-        <div className="home-demo-inner">
-          <div className="home-demo-copy">
-            <div className="demo-kicker">
-              <PaintBrush size={16} weight="regular" aria-hidden="true" />
-              <span>Studio &amp; Templates</span>
-            </div>
-            <h2 id="demo-template-title">Edit templates directly, export without watermarks.</h2>
-            <p>
-              Customize layer text right here or open PikFinder Studio for full typography, shapes, filters, and print-ready PDF, SVG, or PNG exports.
-            </p>
-
-            <div className="demo-template-form">
-              <div className="demo-control-row" role="group" aria-label="Template preset">
-                {templateChoices.map((tpl) => (
+              <div className="home-example-links">
+                <span>Try</span>
+                {EXAMPLE_QUERIES.map((term) => (
                   <button
-                    key={tpl.id}
+                    key={term}
                     type="button"
-                    className={`demo-pill ${selectedTplId === tpl.id ? 'is-active' : ''}`}
-                    onClick={() => setSelectedTplId(tpl.id)}
-                    aria-pressed={selectedTplId === tpl.id}
+                    className="home-example-link"
+                    onClick={() => handleExampleClick(term)}
                   >
-                    {tpl.name}
+                    {term}
                   </button>
                 ))}
               </div>
-
-              <div className="demo-fields-grid">
-                <label className="demo-field">
-                  <span>Recipient name</span>
-                  <input
-                    type="text"
-                    value={tplValues.recipient_name}
-                    onChange={(e) => setTplValues((prev) => ({ ...prev, recipient_name: e.target.value }))}
-                    maxLength={48}
-                  />
-                </label>
-                <label className="demo-field">
-                  <span>Achievement</span>
-                  <input
-                    type="text"
-                    value={tplValues.course_name}
-                    onChange={(e) => setTplValues((prev) => ({ ...prev, course_name: e.target.value }))}
-                    maxLength={54}
-                  />
-                </label>
-                <label className="demo-field">
-                  <span>Date</span>
-                  <input
-                    type="text"
-                    value={tplValues.date}
-                    onChange={(e) => setTplValues((prev) => ({ ...prev, date: e.target.value }))}
-                    maxLength={24}
-                  />
-                </label>
-                <label className="demo-field">
-                  <span>Signatory</span>
-                  <input
-                    type="text"
-                    value={tplValues.signatory}
-                    onChange={(e) => setTplValues((prev) => ({ ...prev, signatory: e.target.value }))}
-                    maxLength={32}
-                  />
-                </label>
-              </div>
             </div>
 
-            <div className="demo-actions">
-              <Link to="/studio" className="btn-primary">
-                Open in Studio <ArrowRight size={16} weight="regular" aria-hidden="true" />
-              </Link>
-              <button type="button" className="btn-outline" onClick={handleDownloadPreviewSvg}>
-                <DownloadSimple size={16} weight="regular" aria-hidden="true" />
-                Download SVG
-              </button>
-            </div>
-          </div>
-
-          <div className="home-demo-stage">
-            <div
-              className="template-svg-frame"
-              dangerouslySetInnerHTML={{ __html: renderedSvg }}
-            />
-            <div className="demo-stage-caption">
-              <span>Live vector render ({activeTemplate?.dims?.w} × {activeTemplate?.dims?.h})</span>
-              <Link to="/templates">Browse all templates</Link>
-            </div>
+            <QuickExport />
           </div>
         </div>
       </section>
 
-      {/* Product Demo 4: Static & Dynamic QR Codes */}
-      <section className="home-demo-section home-demo-alt" aria-labelledby="demo-qr-title">
-        <div className="home-demo-inner home-demo-inner-reverse">
-          <div className="home-demo-copy">
-            <div className="demo-kicker">
-              <QrCode size={16} weight="regular" aria-hidden="true" />
-              <span>QR Codes</span>
-            </div>
-            <h2 id="demo-qr-title">Print-ready QR codes with editable destinations.</h2>
-            <p>
-              A static code is fixed; a dynamic code can point somewhere new without reprinting it.
-            </p>
-            <div className="demo-qr-input-wrap">
-              <label className="demo-field">
-                <span>Try a live URL example</span>
-                <input
-                  type="url"
-                  value={qrDemoUrl}
-                  onChange={(e) => setQrDemoUrl(e.target.value)}
-                  placeholder="https://www.pikfinder.com/tools"
-                  maxLength={240}
-                />
-              </label>
-            </div>
-            <div className="demo-actions">
-              <Link to="/tools/qr-code-generator" className="btn-primary">
-                Create a QR code <ArrowRight size={16} weight="regular" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="home-demo-stage">
-            <div className="demo-qr-stage">
-              {qrDemoDataUrl ? (
-                <img
-                  src={qrDemoDataUrl}
-                  alt={`Live scannable QR code encoding ${qrDemoUrl || 'https://www.pikfinder.com'}`}
-                  width={240}
-                  height={240}
-                  className="demo-qr-img"
-                />
-              ) : (
-                <div className="demo-qr-img" aria-hidden="true" />
-              )}
-              <div className="demo-qr-readout">
-                <code>{qrDemoUrl || 'https://www.pikfinder.com'}</code>
-              </div>
-            </div>
-            <div className="demo-stage-caption">
-              <span>Live scannable matrix</span>
-              <span>PNG, SVG &amp; PDF exports included</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* For Zoho Teams Pilot Callout (subtle lavender-tinted editorial block) */}
-      <section className="home-zoho-band" aria-labelledby="for-zoho-title">
-        <div className="home-zoho-card">
-          <div className="home-zoho-copy">
-            <div className="demo-kicker">
-              <Buildings size={16} weight="regular" aria-hidden="true" />
-              <span>For Zoho teams</span>
-            </div>
-            <h2 id="for-zoho-title">Turn a Zoho deal into a branded quote.</h2>
-            <p>
-              Preview how sales and operations teams go from a CRM deal to line items, totals, and a branded quote PDF. Try the interactive demo or request a paid pilot.
-            </p>
-          </div>
-          <div className="home-zoho-actions">
-            <Link to="/pikfinder-for-zoho" className="btn-primary">
-              Explore PikFinder for Zoho <ArrowRight size={16} weight="regular" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Free Generators & Creator Guides */}
-      <section className="home-directory" aria-label="Generators and guides">
-        <div className="home-directory-inner">
-          <div className="home-directory-head">
+      <nav className="lt-container pf-shortcuts" aria-label="Quick tools">
+        {IMAGE_PREP_TOOLS.filter((_,i)=>[0,1,2,4].includes(i)).map(tool=><Link key={tool.slug} to={tool.slug}>{tool.name.replace('Image Format Converter','Convert image')} <ArrowUpRight size={17}/></Link>)}
+      </nav>
+      {/* Section 2: In the library now (Justified contact sheet) */}
+      <section className="lt-band-64" aria-labelledby="home-library-heading">
+        <div className="lt-container">
+          <div className="home-section-head">
             <div>
-              <h2>Every format and tool in one workspace.</h2>
-              <p>Zero watermarks. Zero account walls for browser tools.</p>
+              <p className="lt-meta" style={{ margin: '0 0 6px' }}>Photo collection / 01</p>
+              <h2 id="home-library-heading" className="lt-h1">Architectural interiors</h2>
             </div>
-            <Link to="/tools" className="demo-text-link">
-              View all 58 Free Tools <ArrowRight size={15} aria-hidden="true" />
+            <Link
+              to={`/search?q=${encodeURIComponent(CURATED_LIBRARY_QUERY)}&type=photo`}
+              className="lt-btn lt-btn-tertiary lt-btn-sm"
+            >
+              Open search
             </Link>
           </div>
-          <div className="home-gen-grid">
-            {primaryGenerators.map((g) => (
-              <Link key={g.slug} to={`/${g.slug}`} className="home-gen-chip">
-                {g.name}
-              </Link>
-            ))}
-            <Link to="/pdf-editor" className="home-gen-chip">PDF Editor</Link>
-            <Link to="/blog" className="home-gen-chip">Licensing &amp; Design Guides</Link>
-            <Link to="/templates" className="home-gen-chip home-gen-all">All Templates →</Link>
+
+          {libraryLoading ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 14 }}>
+              <Skeleton height={220} />
+              <Skeleton height={220} />
+              <Skeleton height={220} />
+              <Skeleton height={220} />
+            </div>
+          ) : libraryError && libraryItems.length === 0 ? (
+            <p className="home-library-notice" role="status">
+              Live results could not load right now.{' '}
+              <button
+                type="button"
+                className="lt-btn lt-btn-tertiary lt-btn-sm"
+                onClick={() => {
+                  setLibraryLoading(true);
+                  setRetryCount((c) => c + 1);
+                }}
+              >
+                Try again
+              </button>
+            </p>
+          ) : (
+            <JustifiedGallery
+              items={libraryItems}
+              isFavorite={isFavorite}
+              onToggleFavorite={(item) => toggleFavorite({
+                id: item.id,
+                previewURL: item.thumbnail || item.preview,
+                largeImageURL: item.downloadUrl || item.preview,
+                tags: item.title,
+                user: item.creator,
+                source: item.source,
+                license: item.license,
+              })}
+              onDownload={handleTileDownload}
+              onOpen={(item) => navigate(`/search?q=${encodeURIComponent(CURATED_LIBRARY_QUERY)}&type=photo&asset=${encodeURIComponent(item.id)}`)}
+              desktopRowHeight={240}
+              tabletRowHeight={160}
+            />
+          )}
+        </div>
+      </section>
+
+      {/* Section 3: Prepare files (Editorial 2-column index, no card grid) */}
+      <section className="lt-band-96" aria-labelledby="home-prepare-heading">
+        <div className="lt-container">
+          <div className="home-section-head">
+            <div>
+              <h2 id="home-prepare-heading" className="lt-h1">Image and PDF tools</h2>
+              <p className="lt-body" style={{ margin: '8px 0 0' }}>
+                Resize, cut out, convert, and trim documents cleanly before uploading or sending.
+              </p>
+            </div>
+            <Link to="/tools" className="lt-btn lt-btn-tertiary lt-btn-sm">
+              All free tools
+            </Link>
+          </div>
+
+          <div className="prepare-index-grid">
+            <div>
+              <h3 className="prepare-col-title">Images</h3>
+              {IMAGE_PREP_TOOLS.map((tool) => (
+                <Link key={tool.slug} to={tool.slug} className="prepare-row">
+                  <span>
+                    <span className="prepare-row-name">{tool.name}</span>
+                    <span className="prepare-row-desc">{tool.desc}</span>
+                  </span>
+                  {tool.local && <span className="lt-meta" style={{ whiteSpace: 'nowrap' }}>Runs in your browser</span>}
+                </Link>
+              ))}
+            </div>
+
+            <div>
+              <h3 className="prepare-col-title">PDFs</h3>
+              {DOC_PREP_TOOLS.map((tool) => (
+                <Link key={tool.slug} to={tool.slug} className="prepare-row">
+                  <span>
+                    <span className="prepare-row-name">{tool.name}</span>
+                    <span className="prepare-row-desc">{tool.desc}</span>
+                  </span>
+                  {tool.local ? (
+                    <span className="lt-meta" style={{ whiteSpace: 'nowrap' }}>Runs in your browser</span>
+                  ) : (
+                    <span className="lt-meta" style={{ whiteSpace: 'nowrap' }}>Static + dynamic</span>
+                  )}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </section>
+
+      {/* Section 4: Studio (Full-bleed surface-sunken band) */}
+      <section className="lt-band-96 lt-band-sunken" aria-labelledby="home-studio-heading">
+        <div className="lt-container">
+          <div className="lt-split" style={{ alignItems: 'center' }}>
+            <div className="lt-col-7">
+              <div className="home-studio-stage">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid var(--rule)', backgroundColor: 'var(--surface)' }}>
+                  <span className="lt-meta">STUDIO WORKSPACE · 1200 x 850</span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <span className="lt-meta">ZOOM 100%</span>
+                    <span className="lt-badge lt-badge-accent">EXPORT READY</span>
+                  </div>
+                </div>
+                <div style={{ padding: 20, backgroundColor: 'var(--surface-sunken)' }}>
+                  <div style={{ border: '1px solid var(--rule)', borderRadius: 14, backgroundColor: 'var(--surface)', padding: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, alignItems: 'center' }}>
+                    <img
+                      src="/demos/studio-before.jpg"
+                      alt="Original photograph placed on Studio canvas"
+                      width={600}
+                      height={450}
+                      loading="lazy"
+                      style={{ width: '100%', height: 'auto', borderRadius: 2, display: 'block' }}
+                    />
+                    <div style={{ border: '2px solid var(--accent)', padding: 8, position: 'relative' }}>
+                      <img
+                        src="/demos/studio-after.png"
+                        alt="Isolated transparent cutout inside Studio selection frame"
+                        width={600}
+                        height={450}
+                        loading="lazy"
+                        style={{ width: '100%', height: 'auto', borderRadius: 2, display: 'block' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="lt-col-5">
+              <p className="lt-meta" style={{ margin: '0 0 8px' }}>PikFinder Studio</p>
+              <h2 id="home-studio-heading" className="lt-h1">Edit without leaving the tab</h2>
+              <ul className="home-studio-list">
+                <li>Place stock images alongside custom headings, vector shapes, and QR blocks.</li>
+                <li>Start from editable quote, invoice, certificate, or social templates.</li>
+                <li>Export clean PNG, JPG, SVG, or print-ready PDF files with zero watermarks.</li>
+              </ul>
+              <Link to="/studio" className="lt-btn lt-btn-secondary lt-btn-md">
+                Open Studio
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 5: For Zoho teams */}
+      <section className="lt-band-64" aria-labelledby="home-zoho-heading">
+        <div className="lt-container">
+          <div className="lt-split" style={{ alignItems: 'center' }}>
+            <div className="lt-col-5">
+              <p className="lt-meta" style={{ margin: '0 0 8px' }}>For Zoho teams</p>
+              <h2 id="home-zoho-heading" className="lt-h1">Turn a Zoho deal into a branded quote</h2>
+              <p className="lt-body" style={{ margin: '12px 0 20px' }}>
+                Convert deal contacts, line items, and totals into a structured PDF quote ready for customer review, without retyping figures across apps.
+              </p>
+              <Link to="/pikfinder-for-zoho" className="lt-btn lt-btn-primary lt-btn-md">
+                Explore Zoho pilot
+              </Link>
+            </div>
+
+            <div className="lt-col-7">
+              <div className="zoho-deal-pair">
+                <div className="zoho-mini-sheet">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span className="lt-meta">Zoho Deal Record</span>
+                    <span className="lt-badge">Sample data</span>
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: 4 }}>Northwind Architecture Studio</div>
+                  <div className="lt-meta" style={{ marginBottom: 12 }}>DEAL-DEMO-4082 · Priya Nair</div>
+                  <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 8, display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                    <span>3 line items</span>
+                    <strong className="lt-tabular" style={{ fontFamily: 'var(--font-mono)' }}>$11,880.00</strong>
+                  </div>
+                </div>
+
+                <div className="zoho-mini-sheet" style={{ borderColor: 'var(--accent-strong)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span className="lt-meta" style={{ color: 'var(--accent-strong)' }}>Quote Preview</span>
+                    <span className="lt-badge lt-badge-accent">PDF ready</span>
+                  </div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', marginBottom: 4 }}>QT-DEMO-2026-104</div>
+                  <div className="lt-body-s" style={{ marginBottom: 12 }}>Valid until 18 Jan 2027 · 8% tax calculated</div>
+                  <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 8, fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
+                    Branded header, line-item totals, PDF export
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 6: Developer and agency solutions + Figma integration */}
+      <section className="lt-band-64 lt-band-sunken" aria-labelledby="home-solutions-heading">
+        <div className="lt-container">
+          <div className="home-section-head">
+            <div>
+              <p className="lt-meta" style={{ margin: '0 0 6px' }}>Developers &amp; Agencies</p>
+              <h2 id="home-solutions-heading" className="lt-h1">Use PikFinder in your workflow</h2>
+            </div>
+            <Link to="/plugins" className="lt-btn lt-btn-tertiary lt-btn-sm">
+              All integrations
+            </Link>
+          </div>
+
+          <div className="zoho-deal-pair">
+            <div className="zoho-mini-sheet">
+              <div className="lt-meta" style={{ marginBottom: 8 }}>Developer API &amp; MCP</div>
+              <h3 className="lt-h3" style={{ marginBottom: 8 }}>Search API &amp; AI Assistants</h3>
+              <p className="lt-body-s" style={{ margin: '0 0 16px' }}>
+                Query multi-provider stock media programmatically via REST endpoints or connect AI coding tools via MCP.
+              </p>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <Link to="/developers" className="lt-btn lt-btn-secondary lt-btn-sm">Developers API</Link>
+                <Link to="/mcp" className="lt-btn lt-btn-tertiary lt-btn-sm">MCP Hub</Link>
+              </div>
+            </div>
+
+            <div className="zoho-mini-sheet">
+              <div className="lt-meta" style={{ marginBottom: 8 }}>Figma Integration</div>
+              <h3 className="lt-h3" style={{ marginBottom: 8 }}>PikFinder for Figma</h3>
+              <p className="lt-body-s" style={{ margin: '0 0 16px' }}>
+                Search royalty-free photography and insert licensed assets directly onto your Figma frames without leaving the canvas.
+              </p>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <a
+                  href="https://www.figma.com/community/plugin/1663285303127319860"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="lt-btn lt-btn-secondary lt-btn-sm"
+                >
+                  Open Figma Plugin
+                </a>
+                <Link to="/plugins" className="lt-btn lt-btn-tertiary lt-btn-sm">Setup guide</Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 7: Account benefits */}
+      <section className="lt-band-64" aria-labelledby="home-account-heading">
+        <div className="lt-container">
+          <div className="lt-split" style={{ alignItems: 'center' }}>
+            <div className="lt-col-7">
+              <p className="lt-meta" style={{ margin: '0 0 8px' }}>Workspace Account</p>
+              <h2 id="home-account-heading" className="lt-h1">Keep your assets and client work organized</h2>
+              <p className="lt-body" style={{ margin: '12px 0 0' }}>
+                Basic search and browser tools work immediately without an account. Sign up free when you want to sync work across sessions.
+              </p>
+            </div>
+            <div className="lt-col-5">
+              <ul className="home-studio-list" style={{ marginTop: 0 }}>
+                <li>Save collections across stock searches and projects.</li>
+                <li>Reuse export settings and dynamic QR code links.</li>
+                <li>Organize client projects and branded document templates.</li>
+              </ul>
+              <Link to="/dashboard" className="lt-btn lt-btn-primary lt-btn-md">
+                Open workspace
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 8: Community (real recent posts only; omitted if empty) */}
+      {communityPosts.length > 0 && (
+        <section className="lt-band-128" aria-labelledby="home-community-heading">
+          <div className="lt-container">
+            <div className="home-section-head">
+              <div>
+                <p className="lt-meta" style={{ margin: '0 0 6px' }}>Community</p>
+                <h2 id="home-community-heading" className="lt-h1">Recent shared work</h2>
+              </div>
+              <Link to="/community" className="lt-btn lt-btn-tertiary lt-btn-sm">
+                Open Community
+              </Link>
+            </div>
+
+            <div className="home-community-grid">
+              {communityPosts.map((post, i) => {
+                const imgUrl = post.imageUrl || post.mediaUrl || '';
+                const aspect = i === 0 ? '4 / 3' : i === 1 ? '1 / 1' : '3 / 4';
+                return (
+                  <Link key={post.id} to={`/community/post/${post.id}`} className="home-community-item">
+                    {imgUrl && (
+                      <img
+                        src={imgUrl}
+                        alt={post.title || 'Community post'}
+                        width={600}
+                        height={450}
+                        loading="lazy"
+                        style={{ aspectRatio: aspect }}
+                      />
+                    )}
+                    <span style={{ fontWeight: 600, fontSize: '1rem' }}>{post.title}</span>
+                    <span className="lt-meta">{post.authorName || 'Contributor'}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

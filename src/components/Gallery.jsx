@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
-import { Heart, DownloadSimple, ArrowSquareOut, X, Palette, ShareNetwork } from '@phosphor-icons/react';
+import { useState, useEffect, useCallback, useMemo, useContext, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { Heart, DownloadSimple, ArrowSquareOut, LinkSimple } from '@phosphor-icons/react';
 import { searchMedia } from '../lib/mediaApi';
 import { trackDownload } from '../lib/analytics';
 import { AppContext } from '../context/AppContext';
 import { useToast } from './Toast';
-
-// Provider labels for the source-filter chips.
-const SOURCE_LABELS = ['Unsplash', 'Pexels', 'Pixabay', 'Openverse', 'Wikimedia', 'Iconify'];
+import { Button } from './ui/Button';
+import { Dialog } from './ui/Dialog';
+import { EmptyState, ErrorState, Skeleton } from './ui/States';
+import JustifiedGallery from './ui/JustifiedGallery';
 
 const USAGE_KEYWORDS = {
   'Hero Section': 'wide banner',
@@ -18,420 +20,580 @@ const USAGE_KEYWORDS = {
   'Presentation': 'presentation slide',
 };
 
-// Map a normalized API item to the legacy shape used by favorites/collections,
-// so those existing surfaces keep rendering through ImageCard unchanged.
+// License checks run on each result's own license text.
+const NON_COMMERCIAL = /\bNC\b|non-?commercial/i;
+const PUBLIC_DOMAIN = /\bcc0\b|public domain|\bpdm\b/i;
+function licenseMatches(item, want) {
+  const lic = String(item.license || '');
+  if (want === 'cc0') return PUBLIC_DOMAIN.test(lic);
+  if (want === 'commercial') return !NON_COMMERCIAL.test(lic) && !/editorial/i.test(lic);
+  return true;
+}
+
+const PROVIDER_NAMES = { unsplash: 'Unsplash', pexels: 'Pexels', pixabay: 'Pixabay', openverse: 'Openverse', wikimedia: 'Wikimedia', iconify: 'Iconify' };
+const providerLabel = (key) => PROVIDER_NAMES[key] || key;
+function listJoin(names) {
+  try { return new Intl.ListFormat('en', { type: 'conjunction' }).format(names); } catch { return names.join(', '); }
+}
+
 function toLegacy(item) {
   return {
     id: item.id,
     urls: { regular: item.preview || item.thumbnail, full: item.downloadUrl || item.preview || item.thumbnail },
     alt_description: item.title,
-    width: item.width, height: item.height,
+    width: item.width,
+    height: item.height,
     user: { name: item.creator, username: item.creator, profile_image: { medium: item.sourceLogo } },
     license: item.license,
-    // keep the full normalized record too, for future migration
     _normalized: item,
   };
 }
 
-export default function Gallery({ initialQuery = 'mountains', type: propType, filters = {}, showHeader = true, selectedSources = [], onSourcesChange }) {
+function normalizeLookupPayload(id, data) {
+  return {
+    id: data.id || id,
+    type: 'photo',
+    title: data.title || 'Stock Asset',
+    thumbnail: data.previewUrl || data.downloadUrl || '',
+    preview: data.previewUrl || data.downloadUrl || '',
+    downloadUrl: data.downloadUrl || data.previewUrl || '',
+    source: data.source || 'Archive',
+    creator: data.author || 'Creator',
+    creatorProfile: data.authorUrl || '',
+    originalUrl: data.downloadUrl || data.previewUrl || '',
+    license: data.license || 'Free license',
+    licenseUrl: 'https://creativecommons.org',
+    attributionRequired: Boolean(data.attributionRequired),
+    width: data.width || 1200,
+    height: data.height || 900,
+  };
+}
+
+export default function Gallery({
+  initialQuery = '',
+  type = 'photo',
+  filters = {},
+  selectedSources = [],
+  page = 1,
+  onPageChange,
+  onResetFilter,
+  onClearFilters,
+  onCountChange,
+  onStatusChange,
+  variant = 'default',
+  selectedAssetId = '',
+  onSelectAsset,
+  onCloseAsset,
+}) {
   const { toggleFavorite, isFavorite, logDownload } = useContext(AppContext);
   const toast = useToast();
 
-  const [localType] = useState('photo'); // 'photo' | 'video'
-  const type = propType || localType;
   const [items, setItems] = useState([]);
-  const [page, setPage] = useState(1);
-  const [isFetching, setIsFetching] = useState(false);
+  const [isFetching, setIsFetching] = useState(Boolean(initialQuery));
   const [hasMore, setHasMore] = useState(true);
-  const [error, setError] = useState(null);            // { message, code }
-  const [localSources, setLocalSources] = useState(new Set());
-  const activeSources = onSourcesChange ? new Set(selectedSources) : localSources;
-  const [selected, setSelected] = useState(null);
+  const [error, setError] = useState(null);
+  const [providerErrors, setProviderErrors] = useState(null);
+  const [directAsset, setDirectAsset] = useState(null);
+  const [directLoading, setDirectLoading] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+  const lastBaseKey = useRef('');
 
-  const fetchPage = useCallback(async (baseQuery, mediaType, pageNum, filterOpts) => {
-    setIsFetching(true);
-    setError(null);
-    try {
-      let query = baseQuery;
-      if (filterOpts.usage && filterOpts.usage !== 'any' && USAGE_KEYWORDS[filterOpts.usage]) {
-        query += ` ${USAGE_KEYWORDS[filterOpts.usage]}`;
-      }
-      if (filterOpts.style && filterOpts.style !== 'any') {
-        query += ` ${filterOpts.style}`;
-      }
-      let { results } = await searchMedia(query, { type: mediaType, page: pageNum, perPage: 24, ...filterOpts });
+  const activeSources = useMemo(() => new Set(selectedSources), [selectedSources]);
+  const filtersKey = JSON.stringify(filters);
+  const sourcesKey = JSON.stringify(selectedSources);
 
-      // Auto-broaden: a long, specific phrase (e.g. an AI-expanded "Man plane
-      // waving") often returns nothing from stock providers. On the first page,
-      // progressively drop trailing words until we get results, so the user
-      // always sees relevant images instead of an empty state.
-      if (pageNum === 1 && results.length === 0) {
-        const words = baseQuery.trim().split(/\s+/);
-        for (let n = words.length - 1; n >= 1 && results.length === 0; n--) {
-          const broader = words.slice(0, n).join(' ');
-          try {
-            const retry = await searchMedia(broader, { type: mediaType, page: 1, perPage: 24, ...filterOpts });
-            if (retry.results.length) { results = retry.results; break; }
-          } catch { /* keep trying broader terms */ }
+  const runSearch = useCallback(async (baseQuery, mediaType, targetPage, filterOpts, sourceList, signal) => {
+    let query = baseQuery;
+    if (filterOpts.usage && filterOpts.usage !== 'any' && USAGE_KEYWORDS[filterOpts.usage]) {
+      query += ` ${USAGE_KEYWORDS[filterOpts.usage]}`;
+    }
+    if (filterOpts.style && filterOpts.style !== 'any') {
+      query += ` ${filterOpts.style}`;
+    }
+
+    const maxPages = Math.min(Math.max(1, Number(targetPage) || 1), 6);
+    const merged = [];
+    const seenIds = new Set();
+    let lastErrors = null;
+    let latestPageHadResults = false;
+
+    for (let p = 1; p <= maxPages; p++) {
+      const res = await searchMedia(query, {
+        type: mediaType,
+        page: p,
+        perPage: 24,
+        sources: sourceList.length ? sourceList : undefined,
+        orientation: filterOpts.orientation,
+        color: filterOpts.color,
+        license: filterOpts.license === 'cc0' ? 'cc0' : undefined,
+        sort: filterOpts.sort,
+        signal,
+      });
+      if (res?.providerErrors && Object.keys(res.providerErrors).length) {
+        lastErrors = { ...(lastErrors || {}), ...res.providerErrors };
+      }
+      const batch = Array.isArray(res?.results) ? res.results : [];
+      if (p === maxPages) latestPageHadResults = batch.length > 0;
+      for (const item of batch) {
+        if (!seenIds.has(item.id)) {
+          seenIds.add(item.id);
+          merged.push(item);
         }
       }
-
-      setItems((prev) => (pageNum === 1 ? results : [...prev, ...results]));
-      setHasMore(results.length > 0);
-    } catch (err) {
-      setHasMore(false);
-      if (pageNum === 1) setItems([]);
-      setError({ message: err.message, code: err.code });
-    } finally {
-      setIsFetching(false);
+      if (batch.length === 0) break;
     }
+
+    return { merged, latestPageHadResults, lastErrors };
   }, []);
 
-  // Refetch on query, media-type or filters change.
   useEffect(() => {
-    setPage(1);
-    setItems([]);
-    setHasMore(true);
-    if (!onSourcesChange) setLocalSources(new Set());
-    fetchPage(initialQuery, type, 1, filters);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialQuery, type, JSON.stringify(filters)]);
+    if (!initialQuery) return undefined;
+    const controller = new AbortController();
+    let active = true;
 
-  // Load subsequent pages.
-  useEffect(() => {
-    if (page > 1) fetchPage(initialQuery, type, page, filters);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+    Promise.resolve()
+      .then(() => {
+        if (!active) return null;
+        setIsFetching(true);
+        setError(null);
+        setProviderErrors(null);
+        // New query, type or filters: drop old results. Load more keeps them.
+        const baseKey = `${initialQuery}|${type}|${filtersKey}|${sourcesKey}`;
+        if (lastBaseKey.current !== baseKey) setItems([]);
+        lastBaseKey.current = baseKey;
+        return runSearch(initialQuery, type, page, JSON.parse(filtersKey), JSON.parse(sourcesKey), controller.signal);
+      })
+      .then((res) => {
+        if (!active || !res) return;
+        setItems(res.merged);
+        setHasMore(res.latestPageHadResults);
+        setProviderErrors(res.lastErrors);
+        if (res.merged.length === 0 && res.lastErrors) {
+          const names = Object.keys(res.lastErrors).join(', ');
+          setError({ code: 'provider_failed', message: `Search failed from: ${names}.` });
+        }
+      })
+      .catch((err) => {
+        if (!active || err?.name === 'AbortError') return;
+        setHasMore(false);
+        setItems([]);
+        setError({ message: err?.message || 'Could not reach search service.', code: err?.code });
+      })
+      .finally(() => {
+        if (active) setIsFetching(false);
+      });
 
-  // Client-side source filtering (dedupe already happened server-side).
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [initialQuery, type, page, filtersKey, sourcesKey, retryTick, runSearch]);
+
   const displayed = useMemo(() => {
-    if (activeSources.size === 0) return items;
-    return items.filter((i) => activeSources.has(i.source));
-  }, [items, activeSources]);
+    return items.filter((item) => {
+      if (activeSources.size > 0 && !activeSources.has(item.source) && !activeSources.has(String(item.source || '').toLowerCase())) {
+        return false;
+      }
+      if (filters.license && !licenseMatches(item, filters.license)) return false;
+      if (filters.filetype && filters.filetype !== 'all') {
+        const urlStr = String(item.downloadUrl || item.preview || '').toLowerCase();
+        if (filters.filetype === 'svg' && item.type !== 'icon' && !urlStr.includes('.svg')) return false;
+        if (filters.filetype === 'png' && !urlStr.includes('.png') && item.type !== 'icon') return false;
+      }
+      return true;
+    });
+  }, [items, activeSources, filters.filetype, filters.license]);
 
-  const sourcesPresent = useMemo(() => {
-    const set = new Set(items.map((i) => i.source));
-    return SOURCE_LABELS.filter((s) => set.has(s));
-  }, [items]);
-
-  const toggleSource = (src) => {
-    const next = new Set(activeSources);
-    next.has(src) ? next.delete(src) : next.add(src);
-    if (onSourcesChange) onSourcesChange([...next]);
-    else setLocalSources(next);
-  };
-
-  // Infinite scroll (auto-load a few pages, then require a click).
-  const AUTO_LOAD_LIMIT = 4;
-  const sentinelRef = useRef(null);
   useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || page >= AUTO_LOAD_LIMIT) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && hasMore && !isFetching) setPage((p) => p + 1);
-    }, { rootMargin: '300px' });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasMore, isFetching, page]);
+    onCountChange?.(displayed.length);
+  }, [displayed.length, onCountChange]);
 
-  const download = async (item, e) => {
-    e?.stopPropagation();
-    const url = item.downloadUrl || item.preview;
+  // One status for the page header: loading, ok, empty (successful search) or failed.
+  const failedKeys = providerErrors ? Object.keys(providerErrors) : [];
+  const statusState = isFetching && items.length === 0
+    ? 'loading'
+    : error && displayed.length === 0
+      ? 'failed'
+      : displayed.length === 0
+        ? (initialQuery ? 'empty' : 'idle')
+        : 'ok';
+  const failedKey = failedKeys.join(',');
+  useEffect(() => {
+    onStatusChange?.({ state: statusState, count: displayed.length, failed: failedKey ? failedKey.split(',') : [] });
+  }, [statusState, displayed.length, failedKey, onStatusChange]);
+
+  const matchedAsset = useMemo(
+    () => (selectedAssetId ? items.find((i) => String(i.id) === String(selectedAssetId)) || null : null),
+    [items, selectedAssetId]
+  );
+
+  useEffect(() => {
+    if (!selectedAssetId || matchedAsset) return undefined;
+    let alive = true;
+    Promise.resolve()
+      .then(() => {
+        if (alive) setDirectLoading(true);
+        return fetch(`/api/v1/images?id=${encodeURIComponent(selectedAssetId)}`);
+      })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Lookup failed'))))
+      .then((data) => {
+        if (alive && data?.ok) setDirectAsset(normalizeLookupPayload(selectedAssetId, data));
+      })
+      .catch(() => {
+        if (alive) setDirectAsset(null);
+      })
+      .finally(() => {
+        if (alive) setDirectLoading(false);
+      });
+    return () => { alive = false; };
+  }, [selectedAssetId, matchedAsset]);
+
+  const activePreviewItem = selectedAssetId ? (matchedAsset || directAsset) : null;
+
+  const downloadAsset = async (item, e, maxWidth = null) => {
+    e?.stopPropagation?.();
+    const url = item.downloadUrl || item.preview || item.thumbnail;
     if (!url) return;
     try {
       logDownload?.(toLegacy(item));
       trackDownload(item.source, item.type);
-      const res = await fetch(url, { mode: 'cors' });
-      const blob = await res.blob();
+      let blob;
+      if (maxWidth && item.type !== 'video' && item.type !== 'icon') {
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = item.preview || url;
+          });
+          const scale = Math.min(1, maxWidth / (img.naturalWidth || maxWidth));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round((img.naturalWidth || maxWidth) * scale));
+          canvas.height = Math.max(1, Math.round((img.naturalHeight || maxWidth) * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+        } catch {
+          blob = null;
+        }
+      }
+      if (!blob) {
+        const res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) throw new Error('Fetch blocked');
+        blob = await res.blob();
+      }
       const objUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const ext = item.type === 'video' ? 'mp4' : item.type === 'icon' ? 'svg' : 'jpg';
       a.href = objUrl;
-      a.download = `pikfinder-${(item.title || 'media').replace(/[^a-z0-9]+/gi, '_').slice(0, 50).toLowerCase()}.${ext}`;
-      document.body.appendChild(a); a.click(); a.remove();
+      a.download = `pikfinder-${(item.title || 'asset').replace(/[^a-z0-9]+/gi, '-').slice(0, 48).toLowerCase()}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       URL.revokeObjectURL(objUrl);
+      window.dispatchEvent(new CustomEvent('pikfinder:task-completed'));
       toast('Download started');
     } catch {
-      window.open(url, '_blank', 'noopener');
+      window.open(url, '_blank', 'noopener,noreferrer');
+      window.dispatchEvent(new CustomEvent('pikfinder:task-completed'));
     }
   };
 
+  const failedProviderNames = failedKeys.map(providerLabel);
+  const activeFilterEntries = Object.entries(filters).filter(([k, v]) => Boolean(v) && k !== 'sort');
+  const isLibrary = variant === 'library';
+  const retry = () => setRetryTick((t) => t + 1);
+
   return (
-    <section className="gallery-container" aria-label="Search results">
-      {showHeader && (
-        <div className="gallery-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', paddingBottom: '16px', borderBottom: '1px solid var(--border)' }}>
-          <h2 id="galleryTitle" style={{ fontSize: '1.5rem', fontWeight: '700' }}>{initialQuery ? `Results for “${initialQuery}”` : 'Discover'}</h2>
-        </div>
+    <section aria-label="Search results" className={isLibrary ? 'sx-results' : undefined} style={isLibrary ? undefined : { paddingBlock: '24px 64px' }}>
+      {failedProviderNames.length > 0 && displayed.length > 0 && (
+        <p className="sx-notice" role="status">
+          Showing partial results. {listJoin(failedProviderNames)} did not respond.{' '}
+          <button type="button" className="sx-link" onClick={retry}>Try again</button>
+        </p>
       )}
 
-      {/* Source filters */}
-      {sourcesPresent.length > 1 && (
-        <div className="source-filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '16px', marginBottom: '24px' }}>
-          {sourcesPresent.map((src) => (
-            <button key={src} onClick={() => toggleSource(src)}
-              aria-pressed={activeSources.has(src)}
-              style={{
-                padding: '4px 12px', borderRadius: '50px', fontSize: '12px', fontWeight: 500,
-                border: activeSources.has(src) ? '1px solid var(--primary)' : '1px solid var(--border)',
-                background: activeSources.has(src) ? 'rgba(139,92,246,0.1)' : 'var(--bg-color)',
-                color: activeSources.has(src) ? 'var(--primary)' : 'var(--text-muted)',
-                cursor: 'pointer', transition: 'all 0.2s'
-              }}>
-              {src}
-            </button>
+      {isFetching && items.length === 0 && (
+        <div className="sx-skeleton-grid" aria-hidden="true">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="sx-skeleton" style={{ aspectRatio: i % 3 === 0 ? '3 / 4' : i % 3 === 1 ? '4 / 3' : '1 / 1' }} />
           ))}
-          {activeSources.size > 0 && (
-            <button onClick={() => (onSourcesChange ? onSourcesChange([]) : setLocalSources(new Set()))}
-              style={{ padding: '4px 12px', borderRadius: '50px', fontSize: '12px', fontWeight: 500, background: 'transparent', border: '1px solid transparent', color: 'var(--text-muted)', cursor: 'pointer' }}>
-              Clear
-            </button>
-          )}
         </div>
       )}
 
-      {/* Empty / error states */}
-      {!isFetching && displayed.length === 0 && (
-        <div style={{ textAlign: 'center', width: '100%', color: 'var(--text-muted)', padding: '60px 20px' }}>
-          {error?.code === 'no_providers'
-            ? `No ${type} providers are configured yet. Add provider API keys in your Vercel environment to enable ${type} search. (Openverse photos work without a key.)`
-            : error
-              ? (type === 'icon'
-                  ? `Couldn't reach the icon search service (${error.message || 'network error'}). Please try again.`
-                  : `Couldn't reach the search service. If you're running locally, use "npm run dev" or "vercel dev" so the /api routes are available.`)
-              : `No ${type} results for “${initialQuery}”. Try a broader term.`}
-        </div>
-      )}
-
-      {/* Grid */}
-      <div className="image-grid">
-        {displayed.map((item, idx) => (
-          <MediaCard
-            key={item.id}
-            item={item}
-            eager={idx < 16}
-            favorite={isFavorite(item.id)}
-            onToggleFavorite={() => toggleFavorite(toLegacy(item))}
-            onDownload={(e) => download(item, e)}
-            onOpen={() => setSelected(item)}
+      {!isFetching && error && displayed.length === 0 && (
+        isLibrary ? (
+          <div className="sx-state" role="alert">
+            <p className="sx-state-title">Search is not responding</p>
+            <p className="sx-state-text">
+              {error.code === 'no_providers'
+                ? `No ${type} sources are set up in this environment.`
+                : failedProviderNames.length
+                  ? `${listJoin(failedProviderNames)} did not return results. Your query and filters are saved.`
+                  : 'We could not reach the search service. Your query and filters are saved.'}
+            </p>
+            <button type="button" className="sx-btn sx-btn-secondary" onClick={retry}>Try again</button>
+          </div>
+        ) : (
+          <ErrorState
+            title="Could not load search results"
+            description={error.code === 'no_providers' ? `No ${type} providers are configured in this environment.` : error.message}
+            onRetry={retry}
           />
-        ))}
-      </div>
-
-      {isFetching && (
-        <div className="loader"><div className="spinner"></div><p>Searching providers…</p></div>
+        )
       )}
 
-      {!isFetching && hasMore && items.length > 0 && (
-        <div className="load-more-container" style={{ display: 'flex', justifyContent: 'center', marginTop: 40 }}>
-          <button className="btn-outline" onClick={() => setPage((p) => p + 1)}>Load more</button>
+      {!isFetching && !error && initialQuery && displayed.length === 0 && (
+        isLibrary ? (
+          <div className="sx-state">
+            <p className="sx-state-title">No {type === 'photo' ? 'photos' : type === 'video' ? 'videos' : 'icons'} found for "{initialQuery}"</p>
+            <p className="sx-state-text">
+              {activeFilterEntries.length > 0 ? 'Remove a filter or try a broader word.' : 'Try a broader word or another media type.'}
+            </p>
+            {activeFilterEntries.length > 0 && (
+              <button type="button" className="sx-btn sx-btn-secondary" onClick={onClearFilters}>Clear filters</button>
+            )}
+          </div>
+        ) : (
+          <EmptyState
+            title={`No ${type} results for "${initialQuery}"`}
+            description={activeFilterEntries.length > 0 ? 'Try removing one of the active filters.' : 'Try a broader keyword or switch to another media tab.'}
+            action={activeFilterEntries.length > 0 ? (
+              <Button variant="primary" size="sm" onClick={onClearFilters}>Clear all filters</Button>
+            ) : null}
+          />
+        )
+      )}
+
+      {displayed.length > 0 && (
+        <JustifiedGallery
+          items={displayed}
+          isFavorite={isFavorite}
+          onToggleFavorite={(item) => toggleFavorite(toLegacy(item))}
+          onDownload={downloadAsset}
+          onOpen={(item) => {
+            setDirectAsset(item);
+            onSelectAsset?.(item);
+          }}
+          desktopRowHeight={isLibrary ? 260 : 240}
+          tabletRowHeight={isLibrary ? 200 : 160}
+          gap={isLibrary ? 8 : 14}
+          mobileColumns={isLibrary ? 2 : 1}
+        />
+      )}
+
+      {displayed.length > 0 && hasMore && (
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 32, gap: 12, alignItems: 'center' }}>
+          <Button
+            variant="secondary"
+            size="md"
+            loading={isFetching}
+            loadingText="Loading…"
+            onClick={() => onPageChange?.(page + 1)}
+          >
+            Load more
+          </Button>
         </div>
       )}
 
-      <div ref={sentinelRef} style={{ height: 1 }} aria-hidden="true" />
+      {selectedAssetId && !activePreviewItem && directLoading && (
+        <Dialog open onClose={onCloseAsset} title="Loading asset preview">
+          <div style={{ padding: 32 }}>
+            <Skeleton height={360} />
+          </div>
+        </Dialog>
+      )}
 
-      {selected && <MediaModal item={selected} onClose={() => setSelected(null)} onDownload={(e) => download(selected, e)} onSelect={setSelected} />}
+      {activePreviewItem && (
+        <AssetPreviewDialog
+          item={activePreviewItem}
+          relatedPool={items}
+          favorite={isFavorite(activePreviewItem.id)}
+          onToggleFavorite={() => toggleFavorite(toLegacy(activePreviewItem))}
+          onDownload={(maxWidth, e) => downloadAsset(activePreviewItem, e, maxWidth)}
+          onSelectRelated={(nextItem) => {
+            setDirectAsset(nextItem);
+            onSelectAsset?.(nextItem);
+          }}
+          onClose={onCloseAsset}
+        />
+      )}
     </section>
   );
 }
 
-// A single result card: media + attribution (creator, source badge, license).
-function MediaCard({ item, eager = false, favorite, onToggleFavorite, onDownload, onOpen }) {
-  return (
-    <div className="image-card" onClick={onOpen} style={{ cursor: 'zoom-in' }}>
-      <div className={`image-card-media${item.type === 'icon' ? ' is-icon' : ''}`} style={{ position: 'relative' }}>
-        {item.type === 'video' ? (
-          <video
-            src={item.preview} poster={item.thumbnail || undefined}
-            muted loop playsInline preload="metadata"
-            onMouseOver={(e) => e.currentTarget.play().catch(() => {})}
-            onMouseOut={(e) => e.currentTarget.pause()}
-            style={{ width: '100%', display: 'block', borderRadius: 'inherit' }}
-          />
-        ) : (
-          <img
-            src={item.thumbnail || item.preview}
-            alt={item.title}
-            loading={eager ? 'eager' : 'lazy'}
-            style={{
-              width: '100%',
-              display: 'block',
-              ...(item.type !== 'icon' && item.width && item.height ? { aspectRatio: `${item.width} / ${item.height}`, objectFit: 'cover' } : {}),
-            }}
-          />
-        )}
+function AssetPreviewDialog({
+  item,
+  relatedPool,
+  favorite,
+  onToggleFavorite,
+  onDownload,
+  onSelectRelated,
+  onClose,
+}) {
+  const toast = useToast();
+  const [sizeChoice, setSizeChoice] = useState('original');
+  const [fetchedRelated, setFetchedRelated] = useState([]);
 
-        {/* Source badge */}
-        <span className="source-badge image-card-source-badge" style={badgeStyle}>
-          {item.sourceLogo && <img src={item.sourceLogo} alt="" width={13} height={13} style={{ borderRadius: 3 }} />}
-          {item.source}
-        </span>
-
-        {/* Quick actions */}
-        <div className="image-card-actions" style={actionsStyle}>
-          <button title={favorite ? 'Remove favorite' : 'Save'} onClick={(e) => { e.stopPropagation(); onToggleFavorite(); }} style={iconBtn}>
-            <Heart size={15} weight={favorite ? 'fill' : 'regular'} color={favorite ? '#ef4444' : 'currentColor'} />
-          </button>
-          <button title="Download" onClick={onDownload} style={iconBtn}><DownloadSimple size={15} /></button>
-          {item.originalUrl && (
-            <a title="Open at source" href={item.originalUrl} target="_blank" rel="noopener noreferrer nofollow"
-              onClick={(e) => e.stopPropagation()} style={iconBtn}><ArrowSquareOut size={15} /></a>
-          )}
-        </div>
-      </div>
-
-      {/* Attribution row */}
-      <div className="image-card-meta" style={{ padding: '10px 12px', fontSize: 13 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-          {item.creatorProfile ? (
-            <a href={item.creatorProfile} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()}
-              style={{ color: 'var(--text)', fontWeight: 600, textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {item.creator}
-            </a>
-          ) : (
-            <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.creator}</span>
-          )}
-        </div>
-        <a href={item.licenseUrl || '#'} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()}
-          style={{ color: 'var(--text-muted)', fontSize: 12, textDecoration: 'none' }}>
-          {item.license}{item.attributionRequired ? ' · attribution required' : ''}
-        </a>
-      </div>
-    </div>
+  const poolMatches = useMemo(
+    () => (relatedPool || []).filter((r) => String(r.id) !== String(item.id)).slice(0, 6),
+    [relatedPool, item.id]
   );
-}
 
-// Short keyword query for "related" media from the item's title/tags.
-function relatedQueryFor(item) {
-  const src = (item?.title || (item?.tags && item.tags[0]) || item?.source || 'nature');
-  const q = String(src).split(/[\s_,-]+/).filter(Boolean).slice(0, 3).join(' ');
-  return q || 'nature';
-}
-
-function MediaModal({ item, onClose, onDownload, onSelect }) {
-  const { isFavorite, toggleFavorite } = useContext(AppContext);
-  const [related, setRelated] = useState([]);
-  const [relatedLoading, setRelatedLoading] = useState(false);
-
-  // Fetch related media of the SAME type (image → images, video → videos).
   useEffect(() => {
-    if (!item?.id) return;
-    if (item.type === 'icon') { setRelated([]); return; } // icons have no "related" strip
+    if (poolMatches.length >= 3) return undefined;
     let alive = true;
-    setRelatedLoading(true);
-    searchMedia(relatedQueryFor(item), { type: item.type === 'video' ? 'video' : 'photo', perPage: 12 })
-      .then(({ results }) => { if (alive) setRelated((results || []).filter(r => String(r.id) !== String(item.id)).slice(0, 8)); })
-      .catch(() => { if (alive) setRelated([]); })
-      .finally(() => { if (alive) setRelatedLoading(false); });
+    const kw = String(item.title || item.source || 'architecture').split(/\s+/).slice(0, 2).join(' ');
+    searchMedia(kw, { type: item.type === 'video' ? 'video' : 'photo', perPage: 6 })
+      .then((res) => {
+        if (alive) setFetchedRelated((res?.results || []).filter((r) => String(r.id) !== String(item.id)).slice(0, 6));
+      })
+      .catch(() => { if (alive) setFetchedRelated([]); });
     return () => { alive = false; };
-  }, [item?.id, item?.type]);
+  }, [item.id, item.title, item.source, item.type, poolMatches.length]);
+
+  const related = poolMatches.length >= 3 ? poolMatches : fetchedRelated;
+  const maxWidth = sizeChoice === 'large' ? 1600 : sizeChoice === 'medium' ? 1000 : null;
+  const dimsText = item.width && item.height ? `${item.width} x ${item.height} px` : 'Original resolution';
 
   return (
-    <div className="modal-overlay active" onClick={onClose}>
-      <div className="modal-content image-modal-content" onClick={(e) => e.stopPropagation()}>
-        <button className="close-modal" onClick={onClose}><X /></button>
-        <div className={`modal-image-container${item.type === 'icon' ? ' is-icon' : ''}`}>
-        {item.type === 'video'
-          ? <video src={item.preview} poster={item.thumbnail || undefined} controls autoPlay loop style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-          : <img src={item.preview || item.thumbnail} alt={item.title} />}
+    <Dialog open onClose={onClose} labelledBy="asset-preview-title" maxWidth={1040}>
+      <div className="lt-preview-grid">
+        <div className="lt-preview-stage" style={item.type === 'icon' ? { backgroundColor: '#FFFFFF' } : undefined}>
+          {item.type === 'video' ? (
+            <video src={item.preview} poster={item.thumbnail || undefined} controls autoPlay loop />
+          ) : (
+            <img
+              src={item.preview || item.thumbnail}
+              alt={`${item.title || 'Stock asset'} by ${item.creator || 'Creator'}`}
+              width={item.width || 800}
+              height={item.height || 600}
+            />
+          )}
         </div>
-        <div className="modal-info" style={{ padding: '24px', flex: '0 0 340px', background: 'var(--bg-elevated)', borderLeft: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto' }}>
-          
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-            <div className="photographer" style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-              {item.sourceLogo && <img src={item.sourceLogo} alt={item.creator} style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--border)' }} />}
-              <div style={{ minWidth: 0 }}>
-                <h4 style={{ margin: '0 0 2px', fontSize: '1rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {item.creatorProfile
-                    ? <a href={item.creatorProfile} target="_blank" rel="noopener noreferrer nofollow" style={{color: 'inherit', textDecoration: 'none'}}>{item.creator}</a>
-                    : item.creator}
-                </h4>
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{item.source}</span>
-              </div>
-            </div>
 
-            <button
-              onClick={() => toggleFavorite(toLegacy(item))}
-              title="Add to Favorites"
-              aria-label="Add to Favorites"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', flexShrink: 0, borderRadius: '50%', background: isFavorite(item.id) ? 'var(--danger-soft)' : 'var(--bg-inset)', border: '1px solid var(--border)', color: isFavorite(item.id) ? 'var(--favorited)' : 'var(--text-muted)', cursor: 'pointer', transition: 'all 0.15s ease' }}
-            >
-              <Heart size={20} weight={isFavorite(item.id) ? 'fill' : 'regular'} />
-            </button>
+        <div className="lt-preview-sidebar">
+          <div>
+            <p className="lt-meta" style={{ margin: '0 0 6px' }}>{item.source}</p>
+            <h2 id="asset-preview-title" className="lt-h2">{item.title || 'Untitled Asset'}</h2>
+            <p className="lt-body-s" style={{ marginTop: 6, marginBottom: 0 }}>
+              Creator:{' '}
+              {item.creatorProfile ? (
+                <a href={item.creatorProfile} target="_blank" rel="noopener noreferrer nofollow" style={{ color: 'var(--accent-strong)' }}>
+                  {item.creator}
+                </a>
+              ) : (
+                <strong>{item.creator || 'Contributor'}</strong>
+              )}
+            </p>
           </div>
 
-          <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 600 }}>{item.title || 'Untitled Image'}</h3>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
-            <button className="btn-primary" onClick={onDownload} style={{ width: '100%', padding: '12px', borderRadius: 'var(--radius-sm)', display: 'flex', justifyContent: 'center', gap: '8px' }}>
-              <DownloadSimple size={18} weight="bold" /> Download Free
-            </button>
-            {item.type !== 'video' && (
-              <a href={`/studio?img=${encodeURIComponent(item.preview || item.thumbnail)}`}
-                 target="_blank" rel="noopener noreferrer" className="btn-outline"
-                 style={{ width: '100%', padding: '12px', borderRadius: 'var(--radius-sm)', display: 'flex', justifyContent: 'center', gap: '8px', textDecoration: 'none' }}>
-                <Palette weight="regular" size={18} /> Edit in Studio
+          <div style={{ borderTop: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)', paddingBlock: 12, display: 'grid', gap: 6, fontSize: '0.875rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <span className="lt-meta">License</span>
+              <a
+                href={item.licenseUrl || '/license'}
+                target={item.licenseUrl?.startsWith('http') ? '_blank' : undefined}
+                rel={item.licenseUrl?.startsWith('http') ? 'noopener noreferrer' : undefined}
+                style={{ color: 'var(--accent-strong)', textAlign: 'right' }}
+              >
+                {item.license || 'Free commercial license'}
               </a>
-            )}
-            <button className="btn-secondary" onClick={() => {
-              const url = item.originalUrl || item.preview || window.location.href;
-              navigator.clipboard.writeText(url);
-              toast('Link copied to clipboard!');
-            }} style={{ width: '100%', padding: '10px', borderRadius: 'var(--radius-sm)', display: 'flex', justifyContent: 'center', gap: '8px' }}>
-              <ShareNetwork size={18} /> Copy Asset Link
-            </button>
-          </div>
-
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '14px', background: 'var(--bg-inset)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}>
-            <div style={{ marginBottom: '8px', display: 'flex', justifyContent: 'space-between' }}>
-              <span>Resolution:</span> <strong>{item.width && item.height ? `${item.width} × ${item.height}` : 'Original'}</strong>
             </div>
-            <div style={{ marginBottom: '8px', display: 'flex', justifyContent: 'space-between' }}>
-              <span>License:</span> <strong>{item.license || 'Free'}</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Source:</span> 
-              <div style={{ display: 'flex', gap: '8px' }}>
-                {item.licenseUrl && <a href={item.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-muted)', textDecoration: 'underline' }}>License</a>}
-                {item.originalUrl && <a href={item.originalUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-muted)', textDecoration: 'underline' }}>Original</a>}
-              </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <span className="lt-meta">Dimensions</span>
+              <span className="lt-tabular" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>{dimsText}</span>
             </div>
           </div>
 
-          {/* Related media (same type) */}
-          <div className="related-strip">
-            <h5 className="related-title">Related {item.type === 'video' ? 'videos' : 'images'}</h5>
-            {relatedLoading ? (
-              <div className="related-grid">
-                {Array.from({ length: 6 }).map((_, i) => <div key={i} className="related-skeleton" />)}
-              </div>
-            ) : related.length > 0 ? (
-              <div className="related-grid">
+          {item.type === 'photo' && (
+            <div className="lt-field">
+              <label className="lt-label" htmlFor="preview-size-select">Download size</label>
+              <select
+                id="preview-size-select"
+                className="lt-select"
+                value={sizeChoice}
+                onChange={(e) => setSizeChoice(e.target.value)}
+              >
+                <option value="original">Original ({dimsText})</option>
+                <option value="large">Large (max 1600 px)</option>
+                <option value="medium">Medium (max 1000 px)</option>
+              </select>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <Button variant="primary" size="lg" onClick={(e) => onDownload(maxWidth, e)}>
+              <DownloadSimple size={18} aria-hidden="true" />
+              Download
+            </Button>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <Button variant="secondary" size="md" aria-pressed={favorite} onClick={onToggleFavorite}>
+                <Heart size={16} weight={favorite ? 'fill' : 'regular'} aria-hidden="true" />
+                {favorite ? 'Saved' : 'Save'}
+              </Button>
+
+              {item.type !== 'video' ? (
+                <Link
+                  to={`/studio?img=${encodeURIComponent(item.preview || item.thumbnail)}`}
+                  className="lt-btn lt-btn-secondary lt-btn-md"
+                >
+                  Edit in Studio
+                </Link>
+              ) : (
+                <a
+                  href={item.originalUrl || item.preview}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="lt-btn lt-btn-secondary lt-btn-md"
+                >
+                  <ArrowSquareOut size={16} aria-hidden="true" />
+                  Source
+                </a>
+              )}
+            </div>
+
+            <Button
+              variant="tertiary"
+              size="sm"
+              onClick={() => {
+                navigator.clipboard?.writeText(window.location.href).catch(() => {});
+                toast('Copied shareable preview link');
+              }}
+            >
+              <LinkSimple size={15} aria-hidden="true" />
+              Copy preview link
+            </Button>
+          </div>
+
+          {related.length > 0 && (
+            <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
+              <p className="lt-meta" style={{ margin: '0 0 8px' }}>Related results</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
                 {related.map((r) => (
-                  <button key={r.id} className="related-thumb" onClick={() => onSelect?.(r)} title={r.title || 'Open'}>
-                    <img src={r.thumbnail || r.preview} alt={r.title || ''} loading="lazy" />
-                    {r.type === 'video' && <span className="related-play">▶</span>}
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => onSelectRelated(r)}
+                    aria-label={`Preview ${r.title || 'related asset'}`}
+                    style={{ padding: 0, border: '1px solid var(--rule)', borderRadius: 2, overflow: 'hidden', background: 'var(--surface-sunken)', cursor: 'pointer', aspectRatio: '4 / 3' }}
+                  >
+                    <img
+                      src={r.thumbnail || r.preview}
+                      alt={r.title || 'Related asset'}
+                      loading="lazy"
+                      width={160}
+                      height={120}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    />
                   </button>
                 ))}
               </div>
-            ) : (
-              <p className="related-empty">No related {item.type === 'video' ? 'videos' : 'images'} found.</p>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }
-
-const badgeStyle = {
-  position: 'absolute', bottom: 8, left: 8, display: 'inline-flex', alignItems: 'center', gap: 5,
-  padding: '3px 8px', fontSize: 11, fontWeight: 600, background: 'rgba(17, 17, 24, 0.78)',
-  color: '#fff', borderRadius: 9999, backdropFilter: 'blur(6px)', border: '1px solid rgba(255, 255, 255, 0.16)',
-  maxWidth: 'calc(100% - 16px)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0,
-};
-const actionsStyle = { position: 'absolute', top: 8, right: 8, display: 'flex', gap: 5 };
-const iconBtn = {
-  display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30,
-  borderRadius: 8, border: '1px solid rgba(255, 255, 255, 0.2)', background: 'rgba(17, 17, 24, 0.8)',
-  color: '#fff', cursor: 'pointer', backdropFilter: 'blur(6px)', transition: 'transform 0.15s ease'
-};

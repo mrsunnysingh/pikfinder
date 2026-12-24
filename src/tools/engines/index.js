@@ -23,4 +23,7 @@ export const ENGINES = {
   color: lazy(() => import('./ColorEngine')),
   qr: lazy(() => import('./QrEngine')),
   ocr: lazy(() => import('./OcrEngine')),
+  'batch-processor': lazy(() => import('./BatchProcessorEngine')),
+  webkit: lazy(() => import('./WebKitEngine')),
+  'product-studio': lazy(() => import('./ProductStudioEngine')),
 };

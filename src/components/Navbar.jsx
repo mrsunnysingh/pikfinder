@@ -1,320 +1,490 @@
-import React, { useContext, useState, useEffect } from 'react';
+import { useContext, useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Heart, List, X, CaretDown, ArrowRight } from '@phosphor-icons/react';
-import Logo from './Logo';
-import { AppContext } from '../context/AppContext';
-import ThemeToggle from './ThemeToggle';
-import { SOCIAL_LINKS } from './Footer';
+import { MagnifyingGlass, List, X, CaretDown } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { PAYMENTS_ENABLED } from '../config/features';
+import Logo from './Logo';
+import ThemeToggle from './ThemeToggle';
+import { AppContext } from '../context/AppContext';
+import { Button, IconButton } from './ui/Button';
 
-const NAV_ITEMS = [
-  { to: '/search', label: 'Discover / Search' },
-  { to: '/tools', label: 'Free Tools' },
-  { to: '/community', label: 'Community' },
-  { to: '/blog', label: 'Blog' },
+const TOOLS_MENU = {
+  prepare: [
+    { label: 'Smart Batch Processor', desc: 'Bulk resize, compress, convert & ZIP', to: '/tools/smart-batch-processor' },
+    { label: 'PikFinder WebKit', desc: 'Responsive srcset, AVIF/WebP & favicons', to: '/tools/pikfinder-webkit' },
+    { label: 'Product Image Studio', desc: 'AI cutouts, white/custom bg & SKU export', to: '/tools/product-image-studio' },
+    { label: 'Compress Image', desc: 'Exact KB limits or quality slider', to: '/tools/compress-image' },
+    { label: 'Background Remover', desc: 'Cutouts inside your browser', to: '/tools/background-remover' },
+    { label: 'All Free Tools', desc: 'Browse complete image and PDF index', to: '/tools' },
+  ],
+  make: [
+    { label: 'PikFinder Studio', desc: 'Canvas design editor, PNG/SVG/PDF export', to: '/studio' },
+    { label: 'Templates', desc: 'Quotes, invoices, cards, certificates', to: '/templates' },
+    { label: 'Documents', desc: 'Batch documents from records or CSV', to: '/business-automation' },
+    { label: 'QR Code Generator', desc: 'Static print codes and managed dynamic links', to: '/tools/qr-code-generator' },
+  ],
+};
+
+const SOLUTIONS_MENU = {
+  business: [
+    { label: 'PikFinder for Zoho', desc: 'Turn Zoho CRM deals into branded quote PDFs', to: '/pikfinder-for-zoho' },
+    { label: 'Document Automation', desc: 'Batch invoices, certificates, and quotes from CSV', to: '/business-automation' },
+    { label: 'Templates', desc: 'Editable quote, invoice, and social layouts', to: '/templates' },
+  ],
+  ecosystem: [
+    { label: 'Developers API', desc: 'REST endpoints and API key management', to: '/developers' },
+    { label: 'Plugins & Figma', desc: 'Figma plugin, Google Workspace, and connectors', to: '/plugins' },
+    { label: 'MCP Hub', desc: 'Connect AI assistants to PikFinder search', to: '/mcp' },
+    { label: 'Blog', desc: 'Guides, tutorials, and product updates', to: '/blog' },
+    { label: 'Community', desc: 'Explore shared creator work', to: '/community' },
+  ],
+};
+
+const WORKSPACE_LINKS = [
+  { label: 'Dashboard', to: '/dashboard' },
+  { label: 'Studio', to: '/studio' },
+  { label: 'Documents', to: '/business' },
+  { label: 'Templates', to: '/templates' },
+  { label: 'My QR Codes', to: '/qr-codes' },
+  { label: 'Collections', to: '/collections' },
+  { label: 'Settings', to: '/settings' },
 ];
 
 export default function Navbar() {
   const { t, i18n } = useTranslation();
-  const { isLoggedIn, user, toggleAuthModal, logoutUser, favorites } = useContext(AppContext);
+  const { isLoggedIn, user, toggleAuthModal, logoutUser } = useContext(AppContext);
   const navigate = useNavigate();
   const location = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
 
-  // Close the mobile menu whenever the route changes.
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
+  const headerRef = useRef(null);
+  const toolsMenuRef = useRef(null);
+  const solutionsMenuRef = useRef(null);
+  const accountMenuRef = useRef(null);
+  const mobileSheetRef = useRef(null);
+  const mobileSearchInputRef = useRef(null);
 
-  // Lock body scroll while the mobile menu is open.
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [solutionsOpen, setSolutionsOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileQuery, setMobileQuery] = useState('');
+
+  const routeKey = `${location.pathname}${location.search}`;
+  const isSearchRoute = location.pathname === '/search';
+  const [lastRouteKey, setLastRouteKey] = useState(routeKey);
+  if (routeKey !== lastRouteKey) {
+    setLastRouteKey(routeKey);
+    if (toolsOpen) setToolsOpen(false);
+    if (solutionsOpen) setSolutionsOpen(false);
+    if (accountOpen) setAccountOpen(false);
+    if (mobileMenuOpen) setMobileMenuOpen(false);
+    if (mobileSearchOpen) setMobileSearchOpen(false);
+  }
+
   useEffect(() => {
-    if (menuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    const el = headerRef.current;
+    if (!el) return undefined;
+    const updateHeight = () => {
+      const h = el.offsetHeight;
+      if (h > 0) {
+        document.documentElement.style.setProperty('--header-h', `${h}px`);
+        document.documentElement.style.setProperty('--nav-height', `${h}px`);
+      }
+    };
+    updateHeight();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(updateHeight);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mobileSearchOpen]);
+
+  useEffect(() => {
+    const onPointerDown = (e) => {
+      if (toolsOpen && toolsMenuRef.current && !toolsMenuRef.current.contains(e.target)) {
+        setToolsOpen(false);
+      }
+      if (solutionsOpen && solutionsMenuRef.current && !solutionsMenuRef.current.contains(e.target)) {
+        setSolutionsOpen(false);
+      }
+      if (accountOpen && accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [toolsOpen, solutionsOpen, accountOpen]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusTimer = window.setTimeout(() => {
+      const sheet = mobileSheetRef.current;
+      const first = sheet?.querySelector('button, [href]');
+      first?.focus();
+    }, 20);
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && mobileSheetRef.current) {
+        const focusables = [...mobileSheetRef.current.querySelectorAll('a[href], button:not([disabled]), select:not([disabled])')];
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = '';
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
     };
-  }, [menuOpen]);
+  }, [mobileMenuOpen]);
 
-  // Support ESC keyboard interaction to close mobile drawer
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && menuOpen) {
-        setMenuOpen(false);
+    const onEsc = (e) => {
+      if (e.key === 'Escape') {
+        setToolsOpen(false);
+        setSolutionsOpen(false);
+        setAccountOpen(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [menuOpen]);
-
-  // Close menu if window resizes to desktop breakpoint to prevent permanent scroll lock
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024 && menuOpen) {
-        setMenuOpen(false);
+    const onResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileMenuOpen(false);
+        setMobileSearchOpen(false);
       }
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [menuOpen]);
+    window.addEventListener('keydown', onEsc);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onEsc);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+
+  const handleMobileSearchSubmit = (e) => {
+    e.preventDefault();
+    const term = mobileQuery.trim();
+    setMobileSearchOpen(false);
+    navigate(term ? `/search?q=${encodeURIComponent(term)}&type=photo` : '/search');
+  };
 
   return (
-    <header className="navbar" role="banner">
-      <div className="navbar-inner">
-        {/* Brand / Logo (Left) */}
-        <Link to="/" className="navbar-brand" aria-label="PikFinder Homepage">
-          <Logo size={32} />
+    <header ref={headerRef} className="site-header" role="banner">
+      <a href="#main-content" className="sr-only focus:not-sr-only" style={{ position: 'absolute', left: 12, top: 8, zIndex: 1000 }}>
+        Skip to main content
+      </a>
+
+      <div className="site-header-inner">
+        <Link to="/" className="site-brand" aria-label="PikFinder Home" translate="no">
+          <Logo size={28} animated={false} />
         </Link>
 
-        {/* Desktop Navigation Links (Center Group) */}
-        <nav className="navbar-nav" aria-label="Main Navigation">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) => `nav-link-item ${isActive ? 'active' : ''}`}
-            >
-              <span>{item.label}</span>
+        {/* Primary nav: Discover, Tools, Studio, Solutions */}
+        <nav className="site-nav" aria-label="Main navigation">
+          <div className="site-nav-item">
+            <NavLink to="/search" className={({ isActive }) => `site-nav-link ${isActive ? 'active' : ''}`}>
+              Discover
             </NavLink>
-          ))}
-        </nav>
-
-        {/* Desktop Header Actions (Right Group) */}
-        <div className="navbar-actions">
-          <ThemeToggle className="navbar-theme-btn" />
-
-          <div className="navbar-lang-wrapper" title="Change Language">
-            <select
-              value={i18n.resolvedLanguage?.split('-')[0] || 'en'}
-              onChange={(e) => i18n.changeLanguage(e.target.value)}
-              className="navbar-lang-select"
-              aria-label="Select language"
-            >
-              <option value="en">EN</option>
-              <option value="es">ES</option>
-              <option value="hi">HI</option>
-              <option value="de">DE</option>
-              <option value="pl">PL</option>
-              <option value="fr">FR</option>
-              <option value="it">IT</option>
-              <option value="ur">UR</option>
-              <option value="ro">RO</option>
-            </select>
-            <CaretDown size={11} weight="bold" className="navbar-lang-caret" />
           </div>
 
-          {!isLoggedIn ? (
-            <div className="navbar-auth-group">
-              <button
-                type="button"
-                className="navbar-btn-login"
-                onClick={() => toggleAuthModal('login')}
-              >
-                {t('nav.log_in')}
-              </button>
-              <button
-                type="button"
-                className="navbar-btn-signup"
-                onClick={() => toggleAuthModal('signup')}
-              >
-                <span>{t('nav.sign_up')}</span>
-                <ArrowRight size={14} weight="bold" />
-              </button>
-            </div>
-          ) : (
-            <div className="navbar-user-group">
-              <Link to="/dashboard" className="navbar-btn-dashboard">
-                <span>Dashboard</span>
-              </Link>
-              <button
-                type="button"
-                className="navbar-btn-fav"
-                title={t('nav.my_favorites')}
-                onClick={() => navigate('/favorites')}
-              >
-                <Heart weight="fill" size={17} />
-                {favorites.length > 0 && (
-                  <span className="fav-count-badge">{favorites.length}</span>
-                )}
-              </button>
-              <button
-                type="button"
-                className="avatar-circle"
-                title={user?.name ? `${user.name} (Open Dashboard)` : 'Open Dashboard'}
-                aria-label="Open Dashboard"
-                onClick={() => navigate('/dashboard')}
-              >
-                {user?.photoURL ? (
-                  <img src={user.photoURL} alt={user?.name || 'Profile'} />
-                ) : (
-                  user?.name ? user.name.charAt(0).toUpperCase() : 'U'
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Mobile controls (Shown under 1024px) */}
-        <div className="nav-mobile-controls">
-          {!isLoggedIn ? (
+          <div className="site-nav-item" ref={toolsMenuRef}>
             <button
               type="button"
-              className="navbar-mobile-btn-signup"
-              onClick={() => toggleAuthModal('signup')}
-            >
-              <span>{t('nav.sign_up')}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="avatar-circle avatar-circle-sm"
-              title={user?.name ? `${user.name} (Open Dashboard)` : 'Open Dashboard'}
-              aria-label="Open Dashboard"
-              onClick={() => navigate('/dashboard')}
-            >
-              {user?.photoURL ? (
-                <img src={user.photoURL} alt={user?.name || 'Profile'} />
-              ) : (
-                user?.name ? user.name.charAt(0).toUpperCase() : 'U'
-              )}
-            </button>
-          )}
-          <ThemeToggle className="navbar-theme-btn" />
-          <button
-            type="button"
-            className="nav-hamburger"
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            {menuOpen ? <X weight="bold" size={20} /> : <List weight="bold" size={20} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Drawer */}
-      <div
-        className={`mobile-menu ${menuOpen ? 'open' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Mobile Navigation"
-      >
-        <div className="mobile-menu-header">
-          <Link to="/" className="navbar-brand" onClick={() => setMenuOpen(false)}>
-            <Logo size={28} />
-          </Link>
-          <button
-            type="button"
-            className="mobile-menu-close"
-            aria-label="Close menu"
-            onClick={() => setMenuOpen(false)}
-          >
-            <X weight="bold" size={20} />
-          </button>
-        </div>
-
-        <div className="mobile-menu-links">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}
-              onClick={() => setMenuOpen(false)}
-            >
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </div>
-
-        <div className="mobile-menu-footer">
-          <div className="mobile-menu-lang">
-            <span className="mobile-lang-label">Language</span>
-            <div className="navbar-lang-wrapper full-width">
-              <select
-                value={i18n.resolvedLanguage?.split('-')[0] || 'en'}
-                onChange={(e) => i18n.changeLanguage(e.target.value)}
-                className="navbar-lang-select full-width"
-                aria-label="Select language"
-              >
-                <option value="en">English (EN)</option>
-                <option value="es">Español (ES)</option>
-                <option value="hi">हिन्दी (HI)</option>
-                <option value="de">Deutsch (DE)</option>
-                <option value="pl">Polski (PL)</option>
-                <option value="fr">Français (FR)</option>
-                <option value="it">Italiano (IT)</option>
-                <option value="ur">اردو (UR)</option>
-                <option value="ro">Română (RO)</option>
-              </select>
-              <CaretDown size={12} weight="bold" className="navbar-lang-caret" />
-            </div>
-          </div>
-
-          {!isLoggedIn ? (
-            <div className="mobile-auth">
-              <button
-                type="button"
-                className="btn-outline mobile-btn-login"
-                onClick={() => {
-                  setMenuOpen(false);
-                  toggleAuthModal('login');
-                }}
-              >
-                {t('nav.log_in')}
-              </button>
-              <button
-                type="button"
-                className="btn-primary mobile-btn-signup"
-                onClick={() => {
-                  setMenuOpen(false);
-                  toggleAuthModal('signup');
-                }}
-              >
-                <span>{t('nav.sign_up')}</span>
-                <ArrowRight size={15} weight="bold" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="btn-outline mobile-btn-logout"
+              className={`site-nav-link ${location.pathname.startsWith('/tools') ? 'active' : ''}`}
+              aria-expanded={toolsOpen}
+              aria-haspopup="true"
               onClick={() => {
-                setMenuOpen(false);
-                logoutUser();
+                setSolutionsOpen(false);
+                setToolsOpen((o) => !o);
               }}
             >
-              {t('nav.log_out')}
+              <span>Tools</span>
+              <CaretDown size={13} weight="bold" aria-hidden="true" />
             </button>
+
+            {toolsOpen && (
+              <div className="site-tools-popover" role="region" aria-label="Tools and workflows">
+                <div className="site-popover-col">
+                  <h3>Prepare files</h3>
+                  {TOOLS_MENU.prepare.map((item) => (
+                    <Link key={item.to} to={item.to} className="site-popover-link" onClick={() => setToolsOpen(false)}>
+                      {item.label}
+                      <span>{item.desc}</span>
+                    </Link>
+                  ))}
+                </div>
+                <div className="site-popover-col">
+                  <h3>Make</h3>
+                  {TOOLS_MENU.make.map((item) => (
+                    <Link key={item.to} to={item.to} className="site-popover-link" onClick={() => setToolsOpen(false)}>
+                      {item.label}
+                      <span>{item.desc}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="site-nav-item">
+            <NavLink to="/studio" className={({ isActive }) => `site-nav-link ${isActive ? 'active' : ''}`}>
+              Studio
+            </NavLink>
+          </div>
+
+          <div className="site-nav-item" ref={solutionsMenuRef}>
+            <button
+              type="button"
+              className={`site-nav-link ${['/pikfinder-for-zoho', '/developers', '/plugins', '/mcp', '/business-automation'].includes(location.pathname) ? 'active' : ''}`}
+              aria-expanded={solutionsOpen}
+              aria-haspopup="true"
+              onClick={() => {
+                setToolsOpen(false);
+                setSolutionsOpen((o) => !o);
+              }}
+            >
+              <span>Solutions</span>
+              <CaretDown size={13} weight="bold" aria-hidden="true" />
+            </button>
+
+            {solutionsOpen && (
+              <div className="site-tools-popover" role="region" aria-label="Solutions and ecosystem">
+                <div className="site-popover-col">
+                  <h3>Business &amp; Zoho</h3>
+                  {SOLUTIONS_MENU.business.map((item) => (
+                    <Link key={item.to} to={item.to} className="site-popover-link" onClick={() => setSolutionsOpen(false)}>
+                      {item.label}
+                      <span>{item.desc}</span>
+                    </Link>
+                  ))}
+                </div>
+                <div className="site-popover-col">
+                  <h3>Developers &amp; Resources</h3>
+                  {SOLUTIONS_MENU.ecosystem.map((item) => (
+                    <Link key={item.to} to={item.to} className="site-popover-link" onClick={() => setSolutionsOpen(false)}>
+                      {item.label}
+                      <span>{item.desc}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </nav>
+
+        <div className="site-header-actions">
+          <ThemeToggle />
+
+          <select
+            value={i18n.resolvedLanguage?.split('-')[0] || 'en'}
+            onChange={(e) => i18n.changeLanguage(e.target.value)}
+            className="site-lang-select"
+            aria-label="Language"
+          >
+            <option value="en">EN</option>
+            <option value="es">ES</option>
+            <option value="hi">HI</option>
+            <option value="de">DE</option>
+            <option value="pl">PL</option>
+            <option value="fr">FR</option>
+            <option value="it">IT</option>
+            <option value="ur">UR</option>
+            <option value="ro">RO</option>
+          </select>
+
+          {!isLoggedIn ? (
+            <>
+              <Button variant="tertiary" size="md" onClick={() => toggleAuthModal('login')}>
+                {t('nav.log_in', 'Log in')}
+              </Button>
+              <Button variant="primary" size="md" onClick={() => toggleAuthModal('signup')}>
+                Get started free
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link to="/dashboard" className="lt-btn lt-btn-secondary lt-btn-md">
+                Workspace
+              </Link>
+              <div className="site-avatar-wrap" ref={accountMenuRef}>
+                <button
+                  type="button"
+                  className="site-avatar-btn"
+                  aria-label="Account menu"
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setAccountOpen((o) => !o)}
+                >
+                  <span className="site-avatar-mark">
+                    {user?.photoURL ? (
+                      <img src={user.photoURL} alt={user.name || 'Account'} />
+                    ) : (
+                      (user?.name || 'U').charAt(0).toUpperCase()
+                    )}
+                  </span>
+                  <CaretDown size={13} aria-hidden="true" />
+                </button>
+
+                {accountOpen && (
+                  <div className="site-account-menu" role="menu">
+                    {WORKSPACE_LINKS.map((item) => (
+                      <Link key={item.to} to={item.to} role="menuitem" onClick={() => setAccountOpen(false)}>
+                        {item.label}
+                      </Link>
+                    ))}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      style={{ borderTop: '1px solid var(--rule)', marginTop: 4, paddingTop: 8, color: 'var(--danger)' }}
+                      onClick={() => {
+                        setAccountOpen(false);
+                        logoutUser();
+                      }}
+                    >
+                      Log out
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="site-mobile-actions">
+          {/* Search page has its own query bar; no duplicate trigger there. */}
+          {!isSearchRoute && (
+          <IconButton
+            label={mobileSearchOpen ? 'Close search' : 'Open search'}
+            aria-expanded={mobileSearchOpen}
+            onClick={() => {
+              setMobileSearchOpen((o) => {
+                const next = !o;
+                if (next) window.setTimeout(() => mobileSearchInputRef.current?.focus(), 40);
+                return next;
+              });
+            }}
+          >
+            {mobileSearchOpen ? <X size={18} aria-hidden="true" /> : <MagnifyingGlass size={18} aria-hidden="true" />}
+          </IconButton>
           )}
 
-          <div className="mobile-menu-social">
-            {SOCIAL_LINKS.map(({ label, href, Icon }) => (
-              <a
-                key={label}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={label}
-                aria-label={label}
-              >
-                <Icon size={20} />
-              </a>
-            ))}
-          </div>
+          <ThemeToggle />
+
+          <IconButton
+            label="Open navigation menu"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <List size={20} aria-hidden="true" />
+          </IconButton>
         </div>
       </div>
 
-      {menuOpen && (
+      {mobileSearchOpen && !isSearchRoute && (
+        <div className="site-mobile-searchbar">
+          <form onSubmit={handleMobileSearchSubmit} role="search" aria-label="Search stock media">
+            <label htmlFor="mobile-header-search" className="sr-only">Search photos, videos, or icons</label>
+            <input
+              ref={mobileSearchInputRef}
+              id="mobile-header-search"
+              type="search"
+              className="lt-input"
+              placeholder="Search photos, videos, icons…"
+              value={mobileQuery}
+              onChange={(e) => setMobileQuery(e.target.value)}
+            />
+            <Button type="submit" variant="primary" size="md">
+              Search
+            </Button>
+          </form>
+        </div>
+      )}
+
+      {mobileMenuOpen && (
         <div
-          className="mobile-menu-backdrop"
-          onClick={() => setMenuOpen(false)}
-          aria-hidden="true"
-        />
+          ref={mobileSheetRef}
+          className="site-mobile-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+        >
+          <div className="site-mobile-sheet-head">
+            <Link to="/" className="site-brand" onClick={() => setMobileMenuOpen(false)}>
+              <Logo size={26} animated={false} />
+            </Link>
+            <IconButton label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}>
+              <X size={20} aria-hidden="true" />
+            </IconButton>
+          </div>
+
+          <nav className="site-mobile-nav-list" aria-label="Primary mobile links">
+            <NavLink to="/search" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+              Discover
+            </NavLink>
+            <NavLink to="/tools" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+              Free Tools
+            </NavLink>
+            <NavLink to="/studio" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+              Studio
+            </NavLink>
+            <NavLink to="/pikfinder-for-zoho" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+              PikFinder for Zoho
+            </NavLink>
+          </nav>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 20 }}>
+            <Link to="/studio" className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>
+              Studio
+            </Link>
+            <Link to="/templates" className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>
+              Templates
+            </Link>
+            <Link to="/business-automation" className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>
+              Documents
+            </Link>
+            <Link to="/qr-codes" className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>
+              QR Codes
+            </Link>
+          </div>
+
+          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {!isLoggedIn ? (
+              <>
+                <Button variant="primary" size="lg" onClick={() => { setMobileMenuOpen(false); toggleAuthModal('signup'); }}>
+                  {t('nav.sign_up', 'Sign up')}
+                </Button>
+                <Button variant="secondary" size="lg" onClick={() => { setMobileMenuOpen(false); toggleAuthModal('login'); }}>
+                  {t('nav.log_in', 'Log in')}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link to="/dashboard" className="lt-btn lt-btn-primary lt-btn-lg" onClick={() => setMobileMenuOpen(false)}>
+                  Open Workspace
+                </Link>
+                <Link to="/settings" className="lt-btn lt-btn-secondary lt-btn-lg" onClick={() => setMobileMenuOpen(false)}>
+                  Settings
+                </Link>
+                <Button variant="destructive" size="md" onClick={() => { setMobileMenuOpen(false); logoutUser(); }}>
+                  Log out
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </header>
   );

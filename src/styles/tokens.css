@@ -1,0 +1,223 @@
+/* ==========================================================================
+   PikFinder Design Tokens ("Light Table" light + "Darkroom" dark)
+   Fonts, colors, scales, layout grid, focus ring, single popover shadow.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/newsreader-normal-400-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('/fonts/newsreader-italic-400-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/instrument-sans-normal-400-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-normal-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-normal-500.woff2') format('woff2');
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Light Theme Palette */
+  --canvas: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-sunken: #F7F8FA;
+  --ink: #111218;
+  --ink-muted: #576071;
+  --rule: #E5E7EB;
+  --rule-strong: #D1D5DB;
+  --header-glass: rgba(255, 255, 255, 0.85);
+
+  /* PikFinder Primary Violet Accent */
+  --accent: #7652F6;
+  --accent-strong: #6240DD;
+  --accent-btn: #6240DD;
+  --accent-hover: #5232C8;
+  --accent-tint: rgba(98, 64, 221, 0.08);
+  --on-accent: #FFFFFF;
+
+  /* Muted Semantics */
+  --success: #15803D;
+  --success-tint: rgba(21, 128, 61, 0.09);
+  --warning: #A16207;
+  --warning-tint: rgba(161, 98, 7, 0.09);
+  --danger: #DC2626;
+  --danger-tint: rgba(220, 38, 38, 0.09);
+
+  /* Soft Ambient Elevation */
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-stage: 0 24px 60px -12px rgba(0, 0, 0, 0.12), 0 4px 16px -4px rgba(0, 0, 0, 0.06);
+  --shadow-segmented: 0 1px 4px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-menu: 0 12px 36px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.05);
+
+  /* Typography */
+  --font-display: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  --font-ui: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type Scale */
+  --text-display-xl: clamp(2.75rem, 6vw, 5.5rem);
+  --text-display-l: clamp(2.25rem, 4.5vw, 3.5rem);
+  --text-h1: clamp(1.85rem, 3vw, 2.5rem);
+  --text-h2: clamp(1.375rem, 2.2vw, 1.75rem);
+  --text-h3: 1.25rem;
+  --text-body: 1rem;
+  --text-body-s: 0.875rem;
+  --text-meta: 0.75rem;
+
+  /* 4px Spacing Scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-24: 96px;
+  --s-32: 128px;
+
+  /* Layout & Grid */
+  --header-bar: 64px; /* fixed bar height; --header-h is measured at runtime */
+  --header-h: 64px;
+  --nav-height: var(--header-h);
+  --workspace-bar-h: 56px;
+  --container-max: 1280px;
+  --gutter: 24px;
+  --side-pad: clamp(16px, 4vw, 48px);
+  --measure: 68ch;
+
+  /* Radius (Apple-grade squircle & pill discipline) */
+  --r-img: 12px;
+  --r-ctrl: 10px;
+  --r-pill: 9999px;
+  --r-dialog: 18px;
+  --r-stage: 22px;
+
+  /* Motion (restrained 150ms - 250ms) */
+  --dur-fast: 160ms;
+  --dur-crossfade: 240ms;
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Compatibility mappings for existing legacy pages until Phase 4 rollout */
+  --bg: var(--canvas);
+  --bg-elevated: var(--surface);
+  --bg-inset: var(--surface-sunken);
+  --bg-glass: var(--surface);
+  --card-bg: var(--surface);
+  --text: var(--ink);
+  --text-color: var(--ink);
+  --text-secondary: var(--ink-muted);
+  --text-muted: var(--ink-muted);
+  --text-subtle: var(--ink-muted);
+  --border: var(--rule);
+  --border-color: var(--rule);
+  --border-strong: var(--rule-strong);
+  --primary: var(--accent-strong);
+  --primary-hover: var(--accent-hover);
+  --accent-soft: var(--accent-tint);
+  --accent-text: var(--accent-strong);
+  --favorited: var(--danger);
+  --danger-soft: var(--danger-tint);
+  --font-heading: var(--font-display);
+  --font-body: var(--font-ui);
+  --radius-sm: var(--r-ctrl);
+  --radius-md: 14px;
+  --radius-lg: var(--r-dialog);
+  --radius-xl: var(--r-stage);
+  --radius-pill: var(--r-pill);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-menu);
+  --shadow-lg: var(--shadow-stage);
+  --shadow-xl: var(--shadow-stage);
+  --focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-strong);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Dark Theme Palette */
+  --canvas: #0A0A0B;
+  --surface: #121214;
+  --surface-sunken: #19191D;
+  --ink: #F7F7F8;
+  --ink-muted: #ADADB8;
+  --rule: #29292F;
+  --rule-strong: #3A3A44;
+  --header-glass: rgba(10, 10, 11, 0.82);
+
+  --accent: #7652F6;
+  --accent-strong: #7652F6;
+  --accent-btn: #7652F6;
+  --accent-hover: #6440E5;
+  --accent-tint: rgba(118, 82, 246, 0.14);
+  --on-accent: #FFFFFF;
+
+  --success: #4ADE80;
+  --success-tint: rgba(74, 222, 128, 0.12);
+  --warning: #FBBF24;
+  --warning-tint: rgba(251, 191, 36, 0.12);
+  --danger: #F87171;
+  --danger-tint: rgba(248, 113, 113, 0.12);
+
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-stage: 0 28px 64px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-segmented: 0 1px 4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-menu: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --bg: var(--canvas);
+  --bg-elevated: var(--surface);
+  --bg-inset: var(--surface-sunken);
+  --bg-glass: var(--surface);
+  --card-bg: var(--surface);
+  --text: var(--ink);
+  --text-color: var(--ink);
+  --text-secondary: var(--ink-muted);
+  --text-muted: var(--ink-muted);
+  --text-subtle: var(--ink-muted);
+  --border: var(--rule);
+  --border-color: var(--rule);
+  --border-strong: var(--rule-strong);
+  --primary: var(--accent-btn);
+  --accent-text: var(--accent-strong);
+  --focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

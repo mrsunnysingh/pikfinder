@@ -10,17 +10,32 @@ export default function InstallPrompt() {
   useEffect(() => {
     if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return;
     if (window.navigator.standalone) return; // iOS installed
-    const onBIP = (e) => { e.preventDefault(); setDeferred(e); setShow(true); };
+    try { if (localStorage.getItem('pf_pwa_dismissed')) return; } catch { /* ignore */ }
+    const onBIP = (e) => {
+      e.preventDefault();
+      setDeferred(e);
+      if (window.scrollY > 1600) setShow(true);
+    };
+    const onScroll = () => {
+      if (window.scrollY > 1600 && deferred) setShow(true);
+    };
     const onInstalled = () => { setShow(false); setDeferred(null); };
     window.addEventListener('beforeinstallprompt', onBIP);
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('appinstalled', onInstalled);
     return () => {
       window.removeEventListener('beforeinstallprompt', onBIP);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('appinstalled', onInstalled);
     };
-  }, []);
+  }, [deferred]);
 
   if (!show) return null;
+
+  const dismiss = () => {
+    setShow(false);
+    try { localStorage.setItem('pf_pwa_dismissed', '1'); } catch { /* ignore */ }
+  };
 
   const install = async () => {
     if (!deferred) return;
@@ -38,7 +53,7 @@ export default function InstallPrompt() {
         <span>Add the app to your device - one tap away.</span>
       </div>
       <button className="pwa-install-btn" onClick={install}>Install</button>
-      <button className="pwa-install-x" onClick={() => setShow(false)} aria-label="Dismiss">×</button>
+      <button className="pwa-install-x" onClick={dismiss} aria-label="Dismiss">×</button>
     </div>
   );
 }

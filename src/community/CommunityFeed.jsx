@@ -159,6 +159,7 @@ export default function CommunityFeed() {
 
   return (
     <div className="pikcircle-feed-wrapper">
+      <h1 style={{ fontSize: '1.35rem', fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 12px', color: 'var(--text)' }}>Community</h1>
       {/* Feed Filter Header */}
       <div className="pikcircle-feed-header">
         <div className="pikcircle-feed-tabs-row">

@@ -5,8 +5,8 @@
 import React, { useEffect, useState } from 'react';
 import { useSeo } from '../hooks/useSeo';
 import ProviderStatus from '../components/ProviderStatus';
+import { SITE_URL } from '../tools/registry';
 
-const SITE_URL = 'https://pikfinder.com';
 const LABELS = { unsplash: 'Unsplash', pexels: 'Pexels', pixabay: 'Pixabay', openverse: 'Openverse', gemini: 'AI Search (Gemini)' };
 
 export default function Status() {

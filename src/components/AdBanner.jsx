@@ -1,13 +1,10 @@
 import React, { useEffect, useRef, useContext, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Crown, X } from '@phosphor-icons/react';
+import { useLocation } from 'react-router-dom';
+import { Heart, X } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
+import { ADSENSE_CLIENT, isAdAllowedRoute } from '../config/adPolicy';
 
-/**
- * AdSense publisher client ID matches the script loaded in index.html.
- * If you rotate the client, update this constant + the script tag in index.html.
- */
-export const ADSENSE_CLIENT = 'ca-pub-7308342607638280';
+export { ADSENSE_CLIENT };
 
 /**
  * A single AdSense unit. Slots are configured in your AdSense dashboard;
@@ -23,16 +20,24 @@ export default function AdBanner({
   className = '',
   style,
   premiumFallback = true,
+  isEmpty = false,
+  disabled = false,
 }) {
   const insRef = useRef(null);
-  const { user } = useContext(AppContext);
+  const { pathname } = useLocation();
+  const { user, isAuthModalOpen, activeModal } = useContext(AppContext);
   const [dismissed, setDismissed] = useState(false);
 
-  // Premium users don't see ads.
+  // Premium users and disallowed routes (raw stock grids, empty states, auth, workspaces, 404) never show ads.
   const isPremium = user?.isPremium === true;
+  const routeAllowed = isAdAllowedRoute(pathname, {
+    isEmpty,
+    isAuthOpen: Boolean(isAuthModalOpen || activeModal),
+    disabled,
+  });
 
   useEffect(() => {
-    if (isPremium || dismissed || !slot) return;
+    if (isPremium || dismissed || !slot || !routeAllowed) return;
     try {
       // AdSense stores its command queue on window.adsbygoogle. Pushing an
       // empty config asks it to activate whichever <ins> elements haven't
@@ -41,11 +46,11 @@ export default function AdBanner({
     } catch (err) {
       console.warn('AdSense push failed:', err?.message || err);
     }
-  }, [slot, isPremium, dismissed]);
+  }, [slot, isPremium, dismissed, routeAllowed]);
 
-  if (isPremium || dismissed) return null;
+  if (isPremium || dismissed || !routeAllowed) return null;
 
-  // No slot yet: show the upgrade prompt instead of a broken ad slot.
+  // No slot yet: show a support card instead of a broken ad slot or paid upgrade.
   if (!slot) {
     if (!premiumFallback) return null;
     return (
@@ -53,10 +58,12 @@ export default function AdBanner({
         <button className="ad-dismiss" onClick={() => setDismissed(true)} aria-label="Dismiss">
           <X size={16} weight="bold" />
         </button>
-        <Crown size={28} weight="fill" className="ad-premium-icon" />
-        <h4>Go ad-free with PikFinder Premium</h4>
-        <p>Support the tools you love - remove ads, unlock priority tool queues, and get exclusive wallpaper packs.</p>
-        <Link to="/products" className="btn-primary">See premium plans</Link>
+        <Heart size={28} weight="fill" className="ad-premium-icon" />
+        <h4>PikFinder is 100% Free for Creators</h4>
+        <p>Every tool, template, and stock search runs free with no watermarks or paywalls. If PikFinder saves you time, consider supporting the project.</p>
+        <a href="https://paypal.me/sunnysinghrajput615" target="_blank" rel="noopener noreferrer" className="btn-primary">
+          Support PikFinder ♥
+        </a>
       </div>
     );
   }

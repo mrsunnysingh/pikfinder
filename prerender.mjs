@@ -43,6 +43,9 @@ const { renderTemplate } = await import(
 const { sceneToSvg } = await import(
   pathToFileURL(join(ROOT, 'src/lib/render/sceneToSvg.node.js')).href
 );
+const { isAdAllowedRoute } = await import(
+  pathToFileURL(join(ROOT, 'src/config/adPolicy.js')).href
+);
 
 function tplPreview(t) {
   const data = {};
@@ -58,6 +61,19 @@ if (!existsSync(join(DIST, 'index.html'))) {
 // Capture the clean Vite-built shell BEFORE overwriting dist/index.html.
 const baseTemplate = readFileSync(join(DIST, 'index.html'), 'utf8');
 
+function stripAdSenseScript(html) {
+  return html.replace(/\s*<script[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/gi, '');
+}
+
+// Un-prerendered fallback SPA shell strictly for dynamic-parameter routes (e.g. /community/post/:postId).
+{
+  const spaShell = stripAdSenseScript(baseTemplate).replace(
+    '</head>',
+    '  <meta name="robots" content="noindex, nofollow" />\n  </head>'
+  );
+  writeFileSync(join(DIST, '_spa.html'), spaShell);
+}
+
 const esc = (s = '') =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -68,11 +84,8 @@ function shellHeader() {
       <div class="navbar-inner">
         <a href="/" class="navbar-brand" aria-label="PikFinder Homepage"><strong>PikFinder</strong></a>
         <nav class="navbar-nav" aria-label="Main Navigation">
-          <a href="/" class="nav-link-item">Discover</a>
+          <a href="/search" class="nav-link-item">Discover / Search</a>
           <a href="/tools" class="nav-link-item">Free Tools</a>
-          <a href="/templates" class="nav-link-item">Templates</a>
-          <a href="/studio" class="nav-link-item">Studio</a>
-          <a href="/business-automation" class="nav-link-item">Documents</a>
           <a href="/community" class="nav-link-item">Community</a>
           <a href="/blog" class="nav-link-item">Blog</a>
         </nav>
@@ -172,8 +185,12 @@ function headTags({ title, description, path }) {
   ].join('\n    ');
 }
 
-function renderPage({ title, description, path, ld = '', body = '', replaceHead = true }) {
+function renderPage({ title, description, path, ld = '', body = '', replaceHead = true, noindex = false }) {
   let html = baseTemplate;
+  if (!isAdAllowedRoute(path)) {
+    html = stripAdSenseScript(html);
+  }
+  const robotsMeta = noindex ? '<meta name="robots" content="noindex, nofollow" />\n    ' : '';
   if (replaceHead) {
     html = html.replace(/<title>[\s\S]*?<\/title>/, '');
     html = html.replace(/<meta\s+name="description"[^>]*>/g, '');
@@ -182,10 +199,10 @@ function renderPage({ title, description, path, ld = '', body = '', replaceHead 
     html = html.replace(/<meta\s+name="twitter:(card|title|description)"[^>]*>/g, '');
     html = html.replace(
       '</head>',
-      `    ${headTags({ title, description, path })}\n    ${ld}\n  </head>`
+      `    ${robotsMeta}${headTags({ title, description, path })}\n    ${ld}\n  </head>`
     );
-  } else if (ld) {
-    html = html.replace('</head>', `    ${ld}\n  </head>`);
+  } else if (ld || robotsMeta) {
+    html = html.replace('</head>', `    ${robotsMeta}${ld}\n  </head>`);
   }
   if (body) {
     html = html.replace(
@@ -678,21 +695,67 @@ const RICH_PAGES = [
       </div>`,
   },
   { slug: 'business-automation', title: 'Document Automation for Zoho: Certificates & Invoices | PikFinder', description: 'Design a certificate, invoice, letter or ID card once, then auto-generate a personalised copy for every customer from Zoho CRM & Creator or a spreadsheet in one click.', body: `<header class="page-header"><h1>Turn your data into finished documents</h1><p>Design once, then generate personalized certificates, invoices, letters, and ID cards for every record from Zoho CRM, Creator, or a spreadsheet. Export crisp PDF or PNG files in one click.</p></header><div class="legal-container"><p>Browse our <a href="/templates">Templates</a> or launch the <a href="/business">Document Generator</a> to connect data fields and export bulk PDFs.</p></div>` },
+  { slug: 'pikfinder-for-zoho', title: 'PikFinder for Zoho — Turn a Zoho Deal Into a Branded Quote', description: 'Walk through the Deal to Branded Quote PDF demo for Zoho teams and request a paid pilot built with Zoho Writer.', body: `<header class="page-header"><h1>Turn a Zoho deal into a branded quote.</h1><p>Preview a sample Deal to Quote Preview to Save to CRM flow using dummy data, then request a paid pilot via our contact form.</p><p><a href="/contact?topic=zoho-pilot" class="btn-primary">Request a paid pilot</a></p></header>` },
+  { slug: 'business/help', title: 'Document Generator Help & Guide | PikFinder', description: 'How to generate certificates, invoices, cards and banners in PikFinder - fill templates by hand or auto-fill and bulk-generate from Zoho CRM and Creator.', body: `<header class="page-header"><h1>Document Generator Help &amp; Guide</h1><p>Turn your business data into finished certificates, invoices, business cards, and banners in seconds—fill manually or bulk-generate from Zoho CRM and Creator.</p></header><div class="legal-container"><h2>Quick Start</h2><ol><li>Pick a certificate, invoice, business card, or flyer template inside the <a href="/business">Document Generator</a>.</li><li>Fill the template fields by hand or map columns from a Zoho module or CSV spreadsheet.</li><li>Export crisp PNG, SVG, or print-ready PDF files with zero watermarks.</li></ol><p>Need help? Visit <a href="/contact">Contact Support</a> or browse <a href="/templates">all templates</a>.</p></div>` },
+  { slug: 'search', noindex: true, title: 'Search Free Images, Videos & Icons | PikFinder', description: 'Search millions of free, copyright-safe images, videos, and icons across Unsplash, Pexels, Pixabay, Openverse, Wikimedia Commons, and Iconify with clear licensing.', body: `<header class="page-header"><h1>Search free stock media</h1><p>Search photos, videos, and SVG icons across trusted open-license libraries with clear attribution and license details.</p><form action="/search" method="GET" style="margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><input type="search" name="q" placeholder="Search photos, videos, icons…" aria-label="Search media" style="padding:10px 14px;border:1px solid #d4d4d8;border-radius:8px;min-width:260px"/><button type="submit" class="btn-primary">Search</button></form></header>` },
+  { slug: 'studio', title: 'Creator Studio: Free Online Graphic & Photo Editor | PikFinder', description: 'Design social graphics, edit photos, customize templates, and export PNG, SVG, or PDF right in your browser without watermarks.', body: `<header class="page-header"><h1>PikFinder Creator Studio</h1><p>Design graphics, customize templates, edit photos, and export crisp PNG, SVG, or PDF directly in your browser with zero watermarks.</p></header>` },
+  { slug: 'community', title: 'PikCircle Community: Share Designs & Templates | PikFinder', description: 'Explore creative work, design breakdowns, and shared resources from the PikFinder community.', body: `<header class="page-header"><h1>PikCircle Community</h1><p>Explore design breakdowns, templates, and photography shared by creators.</p></header>` },
+  { slug: 'community/explore', title: 'Explore Community Posts | PikFinder', description: 'Discover trending community uploads, UI concepts, and shared creative resources.', body: `<header class="page-header"><h1>Explore PikCircle</h1><p>Discover creative posts, templates, and photography from contributors.</p></header>` },
+  { slug: 'community/saved', noindex: true, title: 'Saved Community Posts | PikFinder', description: 'View posts you saved on PikCircle.', body: `<header class="page-header"><h1>Saved Posts</h1><p>Sign in to view your bookmarked PikCircle community posts.</p></header>` },
+  { slug: 'community/create', noindex: true, title: 'Share a Post on PikCircle | PikFinder', description: 'Publish artwork, photography, or design resources on PikCircle.', body: `<header class="page-header"><h1>Create a Community Post</h1><p>Sign in to publish work, add tags, and share resources with PikCircle.</p></header>` },
+  { slug: 'community/notifications', noindex: true, title: 'Community Notifications | PikFinder', description: 'Activity and comment notifications on PikCircle.', body: `<header class="page-header"><h1>Notifications</h1><p>Sign in to view likes, replies, and follower updates.</p></header>` },
+  { slug: 'favorites', noindex: true, title: 'Your Favorites | PikFinder', description: 'Saved stock images, videos, and icons in your PikFinder account.', body: `<header class="page-header"><h1>Your Favorites</h1><p>Sign in to access your saved media across devices.</p></header>` },
+  { slug: 'settings', noindex: true, title: 'Account Settings | PikFinder', description: 'Manage theme, language, and profile preferences.', body: `<header class="page-header"><h1>Account Settings</h1><p>Manage appearance, preferences, and account details.</p></header>` },
+  { slug: 'profile', noindex: true, title: 'Your Profile | PikFinder', description: 'Update your PikFinder display name and avatar.', body: `<header class="page-header"><h1>Your Profile</h1><p>Sign in to manage your PikFinder profile.</p></header>` },
+  { slug: 'dashboard', noindex: true, title: 'Workspace Dashboard | PikFinder', description: 'Your PikFinder workspace, saved searches, downloads, and Studio shortcuts.', body: `<header class="page-header"><h1>PikFinder Workspace</h1><p>Sign in to view saved searches, collections, and download history.</p></header>` },
+  { slug: 'dashboard/search', noindex: true, title: 'Workspace Search | PikFinder', description: 'Search stock media inside your PikFinder workspace.', body: `<header class="page-header"><h1>Workspace Search</h1><p>Search stock photos, videos, and icons inside your workspace.</p></header>` },
+  { slug: 'analytics', noindex: true, title: 'Analytics | PikFinder', description: 'Internal PikFinder analytics view.', body: `<header class="page-header"><h1>Analytics</h1><p>Internal summary available to signed-in workspace administrators.</p></header>` },
+  { slug: 'qr-codes', noindex: true, title: 'My QR Codes | PikFinder', description: 'Create, edit destinations, pause, and download dynamic QR codes in PikFinder.', body: `<header class="page-header"><h1>My QR Codes</h1><p>Sign in to manage dynamic PikFinder QR codes and edit destinations without reprinting.</p></header>` },
+  { slug: 'status', title: 'API & Provider Status | PikFinder', description: 'Live health status of the PikFinder search API and media providers.', body: `<header class="page-header"><h1>API Status</h1><p>Live status of PikFinder search endpoints and upstream media sources.</p></header>` },
+  { slug: 'tools/gradient-generator', title: 'Gradient Generator — Free CSS Linear & Radial Gradients | PikFinder', description: 'Create smooth CSS and SVG gradients online free with angle and color-stop controls.', body: `<header class="page-header"><h1>Gradient Generator</h1><p>Create linear, radial, and conic CSS gradients and export clean CSS or SVG in one click.</p></header>` },
   { slug: 'pdf-editor', title: 'Free Online PDF Editor: Edit, Annotate & Export | PikFinder', description: 'Edit PDFs free in your browser: add text and images, annotate, fill forms, rotate pages, and export a clean PDF or PNG. No signup, files stay on your device.', body: `<header class="page-header"><h1>Free online PDF editor</h1><p>Add text, images, signatures, and annotations to any PDF, fill forms, and export directly in your browser with zero watermarks and complete file privacy.</p></header><div class="legal-container"><p>Need to compress or convert PDFs too? Try <a href="/tools/compress-pdf">Compress PDF</a>, <a href="/tools/pdf-to-jpg">PDF to JPG</a>, and <a href="/tools/image-to-pdf">Image to PDF</a>.</p></div>` },
   { slug: 'business', title: 'Document Generator: Create Documents from Your Data | PikFinder', description: 'Pick a template, add your details, and export a finished certificate, invoice or card in seconds, or connect Zoho to auto-fill from your records.', body: `<header class="page-header"><h1>Document Generator</h1><p>Pick a template, map your columns or CRM fields, and generate finished certificates, invoices, or ID cards in seconds.</p></header>` },
   { slug: 'collections', title: 'Curated Collections: Free Media Sets for Every Project | PikFinder', description: 'Hand-picked, ready-to-use collections of free stock photos and assets for websites, presentations, social media and marketing.', body: `<header class="page-header"><h1>Curated collections</h1><p>Hand-picked, ready-to-use stock media sets organized for websites, pitch decks, and marketing campaigns.</p></header>` },
   { slug: 'backgrounds', title: 'Free Background Generator: Gradients, Patterns & Mesh | PikFinder', description: 'Create beautiful backgrounds free: gradients, mesh, patterns and solid colors. Export in HD for websites, slides and social posts.', body: `<header class="page-header"><h1>Free background generator</h1><p>Generate smooth gradients, mesh textures, and geometric patterns in HD for websites, slides, and thumbnails with no signup needed.</p></header>` },
   { slug: 'gradient', title: 'Free Gradient Generator: CSS & Image Export | PikFinder', description: 'Build smooth CSS gradients and export them as CSS code or high-resolution images for free.', body: `<header class="page-header"><h1>Free gradient generator</h1><p>Design smooth CSS and SVG gradients and export high-resolution PNG or production CSS code for free.</p></header>` },
-  { slug: 'products', title: 'Products: Studio, Document Generator, PDF Editor & Tools | PikFinder', description: 'Everything PikFinder offers: free multi-source media search, Creator Studio, Document Generator, PDF editor and dozens of free image tools in one place.', body: `<header class="page-header"><h1>Everything in one creator platform</h1><p>Free media search, Creator Studio, Document Generator, PDF editor, and 50+ browser-based image tools—all free for creators.</p></header>` },
+  { slug: 'products', noindex: true, title: 'Products: Studio, Document Generator, PDF Editor & Tools | PikFinder', description: 'Everything PikFinder offers: free multi-source media search, Creator Studio, Document Generator, PDF editor and dozens of free image tools in one place.', body: `<header class="page-header"><h1>Everything in one creator platform</h1><p>Free media search, Creator Studio, Document Generator, PDF editor, and 50+ browser-based image tools—all free for creators.</p></header>` },
   { slug: 'help', title: 'Help Center | PikFinder', description: 'Guides and answers for using PikFinder: search, Studio, Document Generator, PDF editor and free tools.', body: `<header class="page-header"><h1>Help Center</h1><p>Answers and practical guides for getting the most out of PikFinder media search, Creator Studio, templates, and browser tools.</p></header><div class="legal-container"><p>Check our <a href="/blog">Blog Tutorials</a>, <a href="/licenses">License Center</a>, or <a href="/contact">Contact Support</a>.</p></div>` },
-  { slug: 'mcp', title: 'Model Context Protocol (MCP) Server | PikFinder', description: 'Connect Claude Desktop, Cursor, Antigravity and AI agents to 100M+ royalty-free stock assets via official Model Context Protocol.', body: `<header class="page-header"><h1>PikFinder Model Context Protocol (MCP)</h1><p>Connect 100M+ royalty-free creative assets directly to AI coding assistants and agents.</p></header>` },
-  { slug: 'plugins', title: 'Plugins & Integrations Directory | PikFinder', description: 'Download and install PikFinder plugins for Figma, Google Docs, Chrome, Zoho CRM and AI desktop tools.', body: `<header class="page-header"><h1>Plugins &amp; Integrations Directory</h1><p>Access millions of stock assets directly inside Figma, Google Docs, Chrome, and Zoho CRM.</p></header>` },
-  { slug: 'developers', title: 'Developer REST API & Interactive Explorer | PikFinder', description: 'Search royalty-free stock imagery, retrieve image metadata and citations, and generate creative QR assets with PikFinder REST API.', body: `<header class="page-header"><h1>PikFinder Developer REST API</h1><p>Production-ready REST API endpoints for multi-provider media discovery, attribution, and creative automation.</p></header>` },
+  { slug: 'mcp', title: 'Model Context Protocol (MCP) Server | PikFinder', description: 'Connect Claude Desktop, Cursor, Antigravity and AI agents to 100M+ royalty-free stock assets via official Model Context Protocol.', body: `<header class="page-header"><h1>PikFinder Model Context Protocol (MCP)</h1><p>Connect royalty-free creative assets directly to AI coding assistants and agents.</p></header>` },
+  { slug: 'plugins', title: 'Plugins & Integrations Directory | PikFinder', description: 'Download and install PikFinder plugins for Figma, Google Docs, Chrome, Zoho CRM and AI desktop tools.', body: `<header class="page-header"><h1>Plugins &amp; Integrations Directory</h1><p>Access stock assets directly inside Figma, Chrome, and Zoho CRM.</p></header>` },
+  { slug: 'developers', title: 'Developer REST API & Interactive Explorer | PikFinder', description: 'Search royalty-free stock imagery, retrieve image metadata and citations, and generate creative QR assets with PikFinder REST API.', body: `<header class="page-header"><h1>PikFinder Developer REST API</h1><p>REST API endpoints for multi-provider media discovery, attribution, and creative automation.</p></header>` },
 ];
 
 for (const p of RICH_PAGES) {
   const path = `/${p.slug}`;
-  writePage(path, renderPage({ title: p.title, description: p.description, path, body: p.body }));
+  writePage(path, renderPage({ title: p.title, description: p.description, path, body: p.body, noindex: !!p.noindex }));
+  count++;
+}
+
+// Genuine HTTP 404 static error document for Vercel / static hosts
+{
+  const body404 = `
+    <section class="notfound">
+      <div class="nf-code">404</div>
+      <h1>This page took a wrong turn</h1>
+      <p>The link may be broken, or the page may have moved. Search free stock media or jump back to the homepage.</p>
+      <form class="nf-search" action="/search" method="GET">
+        <input name="q" placeholder="Search free photos, videos, templates…" aria-label="Search PikFinder" />
+        <button type="submit" class="btn-primary">Search</button>
+      </form>
+      <div class="nf-actions">
+        <a href="/" class="btn-primary">Go to homepage</a>
+        <a href="/tools" class="btn-outline">Free tools</a>
+        <a href="/templates" class="btn-outline">Browse templates</a>
+      </div>
+    </section>`;
+  const html404 = renderPage({
+    title: 'Page not found (404) - PikFinder',
+    description: 'That page does not exist or has moved.',
+    path: '/404',
+    body: body404,
+    noindex: true,
+  });
+  writeFileSync(join(DIST, '404.html'), html404);
   count++;
 }
 
@@ -740,82 +803,65 @@ for (const post of blogPosts) {
   const recentPosts = blogPosts.slice(0, 12);
 
   const homeBody = `
-    <header class="hero premium-hero">
-      <div class="hero-content hero-copy-centered">
-        <div class="hero-pill-badge">Visual Discovery &amp; Creative Workspace</div>
-        <h1 class="hero-title-big">Find the visuals behind <span class="text-gradient">your next great idea.</span></h1>
-        <p class="hero-subtitle">Search 100M+ royalty-free stock photos, 4K videos, and open-source SVG icons across Unsplash, Pexels, Pixabay, Openverse, Wikimedia Commons, and Iconify—then edit, convert, and design right in your browser with zero watermarks.</p>
-        <div class="hero-cta-links">
-          <a href="/search" class="btn-primary">Search Free Stock Media</a>
-          <a href="/tools" class="btn-outline">Explore ${TOOLS.length}+ Free Tools</a>
-          <a href="/studio" class="btn-outline">Open Creator Studio</a>
-        </div>
+    <header class="hero">
+      <div class="hero-content">
+        <h1>Find it. Make it yours.</h1>
+        <p class="hero-subtitle">Search free stock photos, videos, and icons with clear licenses—then remove backgrounds, compress files, and customize templates in your browser.</p>
+        <form class="hero-search-form" action="/search" method="GET">
+          <input type="search" name="q" placeholder="Search photos, videos, or icons…" aria-label="Search stock media" />
+          <button type="submit" class="btn-primary">Search</button>
+        </form>
+        <a href="/tools" class="hero-secondary-link">Browse ${TOOLS.length}+ Free Tools</a>
       </div>
     </header>
 
-    <section class="home-tools-spotlight" aria-label="Featured Creative Tools">
-      <div class="home-tools-header">
-        <div>
-          <span class="section-eyebrow">Zero Installs · 100% Client-Side</span>
-          <h2>Essential Creative Tools</h2>
-          <p>Process, convert, compress, and refine visuals right in your browser with complete privacy—files never leave your device.</p>
-        </div>
-        <a href="/tools" class="btn-outline">Explore all ${TOOLS.length}+ tools →</a>
+    <section class="home-demos" aria-label="Product demonstrations">
+      <div class="demo-row">
+        <h2>Background Remover</h2>
+        <p>Isolate subjects directly in your browser using local WebAssembly—no server uploads or watermarks.</p>
+        <a href="/tools/background-remover" class="btn-outline">Open Background Remover</a>
       </div>
-      <div class="tools-spotlight-grid">
-        ${featuredTools.map((t) => `
-          <a href="${t.href}" class="tool-spotlight-card">
-            <h3>${esc(t.name)}</h3>
-            <p>${esc(t.desc)}</p>
-            <span class="tool-spotlight-action">Launch tool →</span>
-          </a>`).join('')}
+      <div class="demo-row">
+        <h2>Image Compressor</h2>
+        <p>Compress JPG, PNG, and WebP photos cleanly to exact KB targets for web performance and upload forms.</p>
+        <a href="/tools/compress-image" class="btn-outline">Open Image Compressor</a>
       </div>
-    </section>
-
-    <section class="home-onboarding-steps" aria-label="How PikFinder Works">
-      <div class="section-header" style="text-align:center;max-width:700px;margin:0 auto">
-        <span class="section-eyebrow">Creative Workflow</span>
-        <h2>Built for the speed of modern creative work</h2>
-        <p>Everything you need from initial inspiration to finished client delivery, unified in one free platform.</p>
+      <div class="demo-row">
+        <h2>Editable Templates &amp; Studio</h2>
+        <p>Start from certificates, invoices, business cards, and social layouts and export clean PDF or PNG files.</p>
+        <a href="/templates" class="btn-outline">Browse Templates</a>
       </div>
-      <div class="onboarding-steps-grid">
-        <div class="onboarding-step-card">
-          <span class="step-num">01</span>
-          <h3>Discover Inspiration</h3>
-          <p>Search copyright-safe images, videos, and vector icons across trusted providers with clear commercial licenses and instant attribution links.</p>
-        </div>
-        <div class="onboarding-step-card">
-          <span class="step-num">02</span>
-          <h3>Process &amp; Refine</h3>
-          <p>Remove backgrounds with local AI, compress photos to exact KB limits, convert HEIC/AVIF/WebP/PNG/JPG, strip EXIF GPS data, or design in Creator Studio.</p>
-        </div>
-        <div class="onboarding-step-card">
-          <span class="step-num">03</span>
-          <h3>Generate Documents &amp; Share</h3>
-          <p>Customize print-ready certificates, invoices, resumes, flyers, and business cards—or bulk-generate personalized PDFs from spreadsheets and Zoho CRM.</p>
-        </div>
+      <div class="demo-row">
+        <h2>Static &amp; Dynamic QR Codes</h2>
+        <p>A static code is fixed; a dynamic code can point somewhere new without reprinting it.</p>
+        <a href="/tools/qr-code-generator" class="btn-primary">Create a QR code</a>
+      </div>
+      <div class="demo-row">
+        <h2>For Zoho teams</h2>
+        <p>Turn a Zoho deal into a branded quote. Explore the interactive deal-to-PDF pilot walkthrough.</p>
+        <a href="/pikfinder-for-zoho" class="btn-outline">Explore PikFinder for Zoho</a>
       </div>
     </section>
 
     <section class="home-generators" aria-label="Free generators and makers">
       <div class="section-header">
         <h2>Free Generators &amp; Makers</h2>
-        <p>Create certificates, invoices, flyers, resumes, and ID cards in minutes—100% free with no signup needed.</p>
+        <p>Create certificates, invoices, flyers, resumes, and ID cards—free with no signup required.</p>
       </div>
       <div class="home-gen-grid">
         ${GENERATORS.map((g) => `<a href="/${g.slug}" class="home-gen-chip">${esc(g.name)}</a>`).join('')}
-        <a href="/templates" class="home-gen-chip home-gen-all">Browse all templates →</a>
+        <a href="/templates" class="home-gen-chip home-gen-all">Browse all templates</a>
       </div>
     </section>
 
     <section class="home-features-section" aria-label="Creator Guides & Licensing Resources">
       <div class="section-header">
-        <h2>Creator Guides, Licensing &amp; Design Tutorials</h2>
-        <p>Learn how to use free stock photos commercially, choose accessible color palettes, optimize Core Web Vitals images, and prepare print-ready PDFs.</p>
+        <h2>Creator Guides &amp; Licensing</h2>
+        <p>Practical guides on commercial stock usage, Creative Commons licenses, color palettes, and image optimization.</p>
       </div>
       <div class="home-gen-grid">
         ${recentPosts.map((p) => `<a href="/blog/${p.slug}" class="home-gen-chip">${esc(p.title)}</a>`).join('')}
-        <a href="/blog" class="home-gen-chip home-gen-all">Read all ${blogPosts.length} articles →</a>
+        <a href="/blog" class="home-gen-chip home-gen-all">Read all ${blogPosts.length} articles</a>
       </div>
     </section>`;
 
@@ -840,6 +886,7 @@ for (const post of blogPosts) {
     { loc: '/', priority: '1.0', changefreq: 'daily' },
     { loc: '/tools', priority: '0.9', changefreq: 'weekly' },
     { loc: '/business-automation', priority: '0.9', changefreq: 'weekly' },
+    { loc: '/pikfinder-for-zoho', priority: '0.8', changefreq: 'weekly' },
     { loc: '/pdf-editor', priority: '0.9', changefreq: 'weekly' },
     { loc: '/business', priority: '0.8', changefreq: 'weekly' },
     { loc: '/business/help', priority: '0.6', changefreq: 'monthly' },
@@ -847,9 +894,10 @@ for (const post of blogPosts) {
     { loc: '/blog', priority: '0.8', changefreq: 'weekly' },
     { loc: '/collections', priority: '0.8', changefreq: 'weekly' },
     { loc: '/about', priority: '0.7', changefreq: 'monthly' },
+    { loc: '/studio', priority: '0.8', changefreq: 'weekly' },
+    { loc: '/community', priority: '0.7', changefreq: 'daily' },
     { loc: '/backgrounds', priority: '0.7', changefreq: 'weekly' },
     { loc: '/gradient', priority: '0.7', changefreq: 'monthly' },
-    { loc: '/products', priority: '0.6', changefreq: 'monthly' },
     { loc: '/mcp', priority: '0.6', changefreq: 'monthly' },
     { loc: '/plugins', priority: '0.6', changefreq: 'monthly' },
     { loc: '/developers', priority: '0.6', changefreq: 'monthly' },

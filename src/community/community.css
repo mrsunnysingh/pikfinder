@@ -4,8 +4,8 @@
    ============================================================ */
 
 .pikcircle-root {
-  min-height: calc(100vh - var(--nav-height, 80px));
-  padding-top: calc(var(--nav-height, 80px) + 20px);
+  min-height: calc(100vh - var(--nav-height, 64px));
+  padding-top: 24px;
   padding-bottom: 60px;
   background-color: var(--bg);
   color: var(--text);
@@ -45,7 +45,7 @@
   }
   .pikcircle-root {
     padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
-    padding-top: calc(var(--nav-height, 80px) + 12px);
+    padding-top: 14px;
   }
   .pikcircle-mobile-nav-bar {
     display: flex !important;

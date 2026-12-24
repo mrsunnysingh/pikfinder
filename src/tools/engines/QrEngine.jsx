@@ -1,7 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback, useContext, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { AppContext } from '../../context/AppContext';
 import { saveBlob } from '../ToolShell';
 import { useToast } from '../../components/Toast';
+import {
+  buildShortQrUrl,
+  createDynamicQrCode,
+  updateDynamicQrCode,
+  isValidPublicHttpsUrl,
+} from '../../lib/qrApi';
 import {
   QrCode,
   Link as LinkIcon,
@@ -125,6 +132,13 @@ export default function QrEngine() {
   const [copiedStatus, setCopiedStatus] = useState(false);
   const [generating, setGenerating] = useState(false);
 
+  // Static vs Dynamic QR state
+  const [qrMode, setQrMode] = useState('static'); // 'static' | 'dynamic'
+  const [dynName, setDynName] = useState('');
+  const [dynDest, setDynDest] = useState('https://');
+  const [activeDynCode, setActiveDynCode] = useState(null);
+  const [dynSaving, setDynSaving] = useState(false);
+
   // Hidden/Canvas Refs
   const canvasRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -136,8 +150,8 @@ export default function QrEngine() {
     }
   }, [logoMode]);
 
-  // Compute final QR content string from data inputs
-  const computedPayload = useMemo(() => {
+  // Compute static QR payload string from data inputs
+  const staticPayload = useMemo(() => {
     switch (dataType) {
       case 'url': {
         let full = urlData.url.trim();
@@ -235,6 +249,57 @@ export default function QrEngine() {
         return 'https://pikfinder.com';
     }
   }, [dataType, urlData, textData, wifiData, vcardData, emailData, phoneData, smsData, waData, locData, eventData, cryptoData, socialData]);
+
+  const computedPayload = useMemo(() => {
+    if (qrMode === 'dynamic' && activeDynCode?.slug) {
+      return buildShortQrUrl(activeDynCode.slug);
+    }
+    return staticPayload;
+  }, [qrMode, activeDynCode, staticPayload]);
+
+  const handleCreateDynamic = async (e) => {
+    e.preventDefault();
+    if (!isLoggedIn) {
+      toggleAuthModal('login');
+      return;
+    }
+    if (!isValidPublicHttpsUrl(dynDest)) {
+      toast('Enter a valid public HTTPS URL (for example, https://example.com).', 'error');
+      return;
+    }
+    setDynSaving(true);
+    try {
+      const code = await createDynamicQrCode({ name: dynName || 'My Dynamic QR', destination: dynDest });
+      setActiveDynCode(code);
+      toast(`Dynamic QR created at /q/${code.slug}`, 'success');
+    } catch (err) {
+      toast(err.message || 'Could not create dynamic QR code.', 'error');
+    } finally {
+      setDynSaving(false);
+    }
+  };
+
+  const handleUpdateDynamicDest = async () => {
+    if (!activeDynCode?.slug) return;
+    if (!isValidPublicHttpsUrl(dynDest)) {
+      toast('Enter a valid public HTTPS URL.', 'error');
+      return;
+    }
+    setDynSaving(true);
+    try {
+      const updated = await updateDynamicQrCode({
+        slug: activeDynCode.slug,
+        name: dynName || activeDynCode.name,
+        destination: dynDest,
+      });
+      setActiveDynCode(updated);
+      toast('Destination updated — downloaded QR stays valid.', 'success');
+    } catch (err) {
+      toast(err.message || 'Could not update dynamic QR destination.', 'error');
+    } finally {
+      setDynSaving(false);
+    }
+  };
 
   // Auth Guard Helper: If user is not logged in and attempts any customisation, trigger signup modal
   const requireAuthForCustomization = useCallback((actionDescription = 'customize your QR code') => {
@@ -700,9 +765,8 @@ export default function QrEngine() {
     }, 'image/png');
   };
 
-  // 2. Export Vector SVG
+  // 2. Export Vector SVG (works without sign-in for Static QR)
   const handleDownloadSvg = async () => {
-    if (!requireAuthForCustomization('export scalable Vector SVG')) return;
     try {
       const QRCode = (await import('qrcode')).default;
       const opts = {
@@ -720,9 +784,8 @@ export default function QrEngine() {
     }
   };
 
-  // 3. Export Print-Ready PDF
+  // 3. Export Print-Ready PDF (works without sign-in for Static QR)
   const handleDownloadPdf = async () => {
-    if (!requireAuthForCustomization('export Print-Ready PDF with crop guides')) return;
     try {
       const { PDFDocument, rgb } = await import('pdf-lib');
       const pdfDoc = await PDFDocument.create();
@@ -798,6 +861,91 @@ export default function QrEngine() {
       <div className="qr-studio-grid">
         {/* ============ LEFT COLUMN: CONFIGURATION ============ */}
         <div className="qr-controls-card">
+          {/* Static vs Dynamic QR Mode Toggle */}
+          <div className="qr-mode-bar" role="group" aria-label="QR Code Mode">
+            <button
+              type="button"
+              className={`qr-mode-pill ${qrMode === 'static' ? 'active' : ''}`}
+              onClick={() => setQrMode('static')}
+              aria-pressed={qrMode === 'static'}
+            >
+              Static QR (No sign-in)
+            </button>
+            <button
+              type="button"
+              className={`qr-mode-pill ${qrMode === 'dynamic' ? 'active' : ''}`}
+              onClick={() => setQrMode('dynamic')}
+              aria-pressed={qrMode === 'dynamic'}
+            >
+              Dynamic QR (Editable link)
+            </button>
+            {isLoggedIn && (
+              <Link to="/qr-codes" className="qr-manage-link">
+                My QR Codes →
+              </Link>
+            )}
+          </div>
+
+          {qrMode === 'dynamic' ? (
+            <div className="qr-dynamic-panel">
+              {!isLoggedIn ? (
+                <div className="qr-dynamic-signin">
+                  <h4>Dynamic QR requires sign-in</h4>
+                  <p>Dynamic QR codes encode a short `/q/` link on PikFinder so you can update the HTTPS destination or pause the code later without reprinting. Static QR stays free with no sign-in.</p>
+                  <button type="button" className="btn-primary" onClick={() => toggleAuthModal('login')}>
+                    Sign in to create Dynamic QR
+                  </button>
+                </div>
+              ) : (
+                <form className="qr-dynamic-form" onSubmit={handleCreateDynamic}>
+                  <label className="qr-dyn-field">
+                    <span>Name</span>
+                    <input
+                      type="text"
+                      placeholder="Packaging Flyer"
+                      value={dynName}
+                      onChange={(e) => setDynName(e.target.value)}
+                      maxLength={80}
+                    />
+                  </label>
+                  <label className="qr-dyn-field">
+                    <span>Destination URL (HTTPS only)</span>
+                    <input
+                      type="url"
+                      required
+                      placeholder="https://example.com/landing"
+                      value={dynDest}
+                      onChange={(e) => setDynDest(e.target.value)}
+                    />
+                  </label>
+                  <div className="qr-dyn-actions">
+                    {!activeDynCode ? (
+                      <button type="submit" className="btn-primary" disabled={dynSaving}>
+                        {dynSaving ? 'Creating…' : 'Create Dynamic QR Link'}
+                      </button>
+                    ) : (
+                      <>
+                        <button type="button" className="btn-primary" disabled={dynSaving} onClick={handleUpdateDynamicDest}>
+                          {dynSaving ? 'Saving…' : 'Update Destination'}
+                        </button>
+                        <button type="button" className="btn-outline" onClick={() => { setActiveDynCode(null); setDynName(''); setDynDest('https://'); }}>
+                          New Dynamic Code
+                        </button>
+                      </>
+                    )}
+                    <Link to="/qr-codes" className="btn-outline">Manage My QR Codes</Link>
+                  </div>
+                  {activeDynCode && (
+                    <div className="qr-dyn-active-box">
+                      <div>Short URL encoded in QR: <code>{buildShortQrUrl(activeDynCode.slug)}</code></div>
+                      <div>Current target: <strong>{activeDynCode.destination}</strong></div>
+                    </div>
+                  )}
+                </form>
+              )}
+            </div>
+          ) : (
+            <>
           {/* Main Top Selector: Content Type vs Customise Tabs */}
           <div className="qr-section-header">
             <h3>1. Select QR Data Type</h3>
@@ -1294,6 +1442,8 @@ export default function QrEngine() {
               </div>
             )}
           </div>
+            </>
+          )}
 
           {/* ============ STEP 2: CUSTOMIZE STUDIO TABS ============ */}
           <div className="qr-section-header" style={{ marginTop: '28px' }}>
@@ -1813,7 +1963,6 @@ export default function QrEngine() {
               >
                 <Shapes size={16} />
                 <span>Vector SVG</span>
-                {!isLoggedIn && <LockKey size={12} />}
               </button>
 
               <button
@@ -1824,7 +1973,6 @@ export default function QrEngine() {
               >
                 <FilePdf size={16} />
                 <span>Print PDF</span>
-                {!isLoggedIn && <LockKey size={12} />}
               </button>
 
               <button

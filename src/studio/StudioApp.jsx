@@ -20,7 +20,8 @@ import {
   Sparkle, ArrowsOut, X as XIcon, FloppyDisk
 } from '@phosphor-icons/react';
 import { Reorder } from 'framer-motion';
-import StudioMark from '../components/StudioMark';
+import Logo from '../components/Logo';
+import ThemeToggle from '../components/ThemeToggle';
 import { canvasToBlob } from '../tools/engines/canvas-utils';
 import { PRESETS, getPreset } from './presets';
 import { TEMPLATES, TEMPLATE_CATEGORIES } from './templates';
@@ -2669,7 +2670,7 @@ export default function StudioApp() {
       <header className="studio-topbar">
         <div className="studio-topbar-left">
           <Link to="/" className="studio-back" title="Exit Studio" aria-label="Exit Studio"><CaretLeft size={18} weight="bold" /></Link>
-          <span className="studio-logo-mark" aria-hidden="true"><StudioMark size={28} /></span>
+          <Link to="/" className="studio-logo-mark" title="PikFinder Home" aria-label="PikFinder Home"><Logo size={28} showText={false} /></Link>
           <span className="studio-wordmark">PikFinder <span className="dim">Studio</span></span>
           <span className="studio-topbar-div" />
           <input
@@ -2713,6 +2714,7 @@ export default function StudioApp() {
           <span className="studio-save-status" title={dirty ? 'Unsaved changes' : 'All changes captured'}>
             {dirty ? <><span className="save-dot" /> Unsaved</> : <><CheckCircle size={14} weight="fill" /> Saved</>}
           </span>
+          <ThemeToggle className="studio-btn-icon studio-theme-btn" />
           {zohoMode && (
             <button className="btn-primary" onClick={saveToZoho} disabled={zohoSaving} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 10, marginRight: 8, background: 'linear-gradient(135deg,#8b5cf6,#ec4899)' }} title="Send this image back to the Zoho record">
               <Upload size={16} /> {zohoSaving ? 'Sending…' : 'Save to Zoho'}

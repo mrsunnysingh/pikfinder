@@ -56,6 +56,8 @@ const GradientToolPage = lazy(() => import('./pages/GradientToolPage'));
 const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
 const Search = lazy(() => import('./pages/Search'));
+const MyQrCodes = lazy(() => import('./pages/MyQrCodes'));
+const PikfinderForZoho = lazy(() => import('./pages/PikfinderForZoho'));
 const Admin = lazy(() => import('./pages/Admin'));
 const McpHub = lazy(() => import('./pages/McpHub'));
 const PluginsDirectory = lazy(() => import('./pages/PluginsDirectory'));
@@ -97,7 +99,7 @@ function App() {
         <Route element={
           <>
             <Navbar />
-            <main>
+            <main className="site-main">
               <Outlet />
             </main>
             <Footer />
@@ -128,6 +130,7 @@ function App() {
           <Route path="/qr-code" element={<Navigate to="/tools/qr-code-generator" replace />} />
           <Route path="/qr-code-generator" element={<Navigate to="/tools/qr-code-generator" replace />} />
           <Route path="/qr" element={<Navigate to="/tools/qr-code-generator" replace />} />
+          <Route path="/qr-codes" element={<MyQrCodes />} />
           <Route path="/support" element={<Navigate to="/contact" replace />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/admin" element={<Admin />} />
@@ -137,6 +140,8 @@ function App() {
           <Route path="/blog/:slug" element={<BlogPost />} />
           <Route path="/about" element={<About />} />
           <Route path="/business-automation" element={<BusinessLanding />} />
+          <Route path="/pikfinder-for-zoho" element={<PikfinderForZoho />} />
+          <Route path="/for-zoho" element={<Navigate to="/pikfinder-for-zoho" replace />} />
           <Route path="/business" element={<BusinessHub />} />
           <Route path="/business/help" element={<BusinessHelp />} />
           <Route path="/pdf-editor" element={<PdfEditor />} />

@@ -33,7 +33,7 @@ function toLegacy(item) {
   };
 }
 
-export default function Gallery({ initialQuery = 'mountains', type: propType, filters = {}, showHeader = true }) {
+export default function Gallery({ initialQuery = 'mountains', type: propType, filters = {}, showHeader = true, selectedSources = [], onSourcesChange }) {
   const { toggleFavorite, isFavorite, logDownload } = useContext(AppContext);
   const toast = useToast();
 
@@ -44,7 +44,8 @@ export default function Gallery({ initialQuery = 'mountains', type: propType, fi
   const [isFetching, setIsFetching] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState(null);            // { message, code }
-  const [activeSources, setActiveSources] = useState(new Set()); // empty = all
+  const [localSources, setLocalSources] = useState(new Set());
+  const activeSources = onSourcesChange ? new Set(selectedSources) : localSources;
   const [selected, setSelected] = useState(null);
 
   const fetchPage = useCallback(async (baseQuery, mediaType, pageNum, filterOpts) => {
@@ -91,7 +92,7 @@ export default function Gallery({ initialQuery = 'mountains', type: propType, fi
     setPage(1);
     setItems([]);
     setHasMore(true);
-    setActiveSources(new Set());
+    if (!onSourcesChange) setLocalSources(new Set());
     fetchPage(initialQuery, type, 1, filters);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery, type, JSON.stringify(filters)]);
@@ -114,11 +115,10 @@ export default function Gallery({ initialQuery = 'mountains', type: propType, fi
   }, [items]);
 
   const toggleSource = (src) => {
-    setActiveSources((prev) => {
-      const next = new Set(prev);
-      next.has(src) ? next.delete(src) : next.add(src);
-      return next;
-    });
+    const next = new Set(activeSources);
+    next.has(src) ? next.delete(src) : next.add(src);
+    if (onSourcesChange) onSourcesChange([...next]);
+    else setLocalSources(next);
   };
 
   // Infinite scroll (auto-load a few pages, then require a click).
@@ -157,7 +157,7 @@ export default function Gallery({ initialQuery = 'mountains', type: propType, fi
   };
 
   return (
-    <main className="gallery-container">
+    <section className="gallery-container" aria-label="Search results">
       {showHeader && (
         <div className="gallery-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', paddingBottom: '16px', borderBottom: '1px solid var(--border)' }}>
           <h2 id="galleryTitle" style={{ fontSize: '1.5rem', fontWeight: '700' }}>{initialQuery ? `Results for “${initialQuery}”` : 'Discover'}</h2>
@@ -181,7 +181,7 @@ export default function Gallery({ initialQuery = 'mountains', type: propType, fi
             </button>
           ))}
           {activeSources.size > 0 && (
-            <button onClick={() => setActiveSources(new Set())}
+            <button onClick={() => (onSourcesChange ? onSourcesChange([]) : setLocalSources(new Set()))}
               style={{ padding: '4px 12px', borderRadius: '50px', fontSize: '12px', fontWeight: 500, background: 'transparent', border: '1px solid transparent', color: 'var(--text-muted)', cursor: 'pointer' }}>
               Clear
             </button>
@@ -204,10 +204,11 @@ export default function Gallery({ initialQuery = 'mountains', type: propType, fi
 
       {/* Grid */}
       <div className="image-grid">
-        {displayed.map((item) => (
+        {displayed.map((item, idx) => (
           <MediaCard
             key={item.id}
             item={item}
+            eager={idx < 16}
             favorite={isFavorite(item.id)}
             onToggleFavorite={() => toggleFavorite(toLegacy(item))}
             onDownload={(e) => download(item, e)}
@@ -229,12 +230,12 @@ export default function Gallery({ initialQuery = 'mountains', type: propType, fi
       <div ref={sentinelRef} style={{ height: 1 }} aria-hidden="true" />
 
       {selected && <MediaModal item={selected} onClose={() => setSelected(null)} onDownload={(e) => download(selected, e)} onSelect={setSelected} />}
-    </main>
+    </section>
   );
 }
 
 // A single result card: media + attribution (creator, source badge, license).
-function MediaCard({ item, favorite, onToggleFavorite, onDownload, onOpen }) {
+function MediaCard({ item, eager = false, favorite, onToggleFavorite, onDownload, onOpen }) {
   return (
     <div className="image-card" onClick={onOpen} style={{ cursor: 'zoom-in' }}>
       <div className={`image-card-media${item.type === 'icon' ? ' is-icon' : ''}`} style={{ position: 'relative' }}>
@@ -247,24 +248,33 @@ function MediaCard({ item, favorite, onToggleFavorite, onDownload, onOpen }) {
             style={{ width: '100%', display: 'block', borderRadius: 'inherit' }}
           />
         ) : (
-          <img src={item.thumbnail || item.preview} alt={item.title} loading="lazy" style={{ width: '100%', display: 'block' }} />
+          <img
+            src={item.thumbnail || item.preview}
+            alt={item.title}
+            loading={eager ? 'eager' : 'lazy'}
+            style={{
+              width: '100%',
+              display: 'block',
+              ...(item.type !== 'icon' && item.width && item.height ? { aspectRatio: `${item.width} / ${item.height}`, objectFit: 'cover' } : {}),
+            }}
+          />
         )}
 
         {/* Source badge */}
-        <span className="source-badge" style={badgeStyle}>
-          {item.sourceLogo && <img src={item.sourceLogo} alt="" width={14} height={14} style={{ borderRadius: 3 }} />}
+        <span className="source-badge image-card-source-badge" style={badgeStyle}>
+          {item.sourceLogo && <img src={item.sourceLogo} alt="" width={13} height={13} style={{ borderRadius: 3 }} />}
           {item.source}
         </span>
 
-        {/* Hover actions */}
+        {/* Quick actions */}
         <div className="image-card-actions" style={actionsStyle}>
           <button title={favorite ? 'Remove favorite' : 'Save'} onClick={(e) => { e.stopPropagation(); onToggleFavorite(); }} style={iconBtn}>
-            <Heart size={18} weight={favorite ? 'fill' : 'regular'} color={favorite ? '#ef4444' : 'currentColor'} />
+            <Heart size={15} weight={favorite ? 'fill' : 'regular'} color={favorite ? '#ef4444' : 'currentColor'} />
           </button>
-          <button title="Download" onClick={onDownload} style={iconBtn}><DownloadSimple size={18} /></button>
+          <button title="Download" onClick={onDownload} style={iconBtn}><DownloadSimple size={15} /></button>
           {item.originalUrl && (
             <a title="Open at source" href={item.originalUrl} target="_blank" rel="noopener noreferrer nofollow"
-              onClick={(e) => e.stopPropagation()} style={iconBtn}><ArrowSquareOut size={18} /></a>
+              onClick={(e) => e.stopPropagation()} style={iconBtn}><ArrowSquareOut size={15} /></a>
           )}
         </div>
       </div>
@@ -414,13 +424,14 @@ function MediaModal({ item, onClose, onDownload, onSelect }) {
 }
 
 const badgeStyle = {
-  position: 'absolute', top: 12, left: 12, display: 'flex', alignItems: 'center', gap: 6,
-  padding: '4px 10px', fontSize: 11, fontWeight: 600, background: 'rgba(21, 21, 33, 0.78)',
-  color: '#fff', borderRadius: 9999, backdropFilter: 'blur(8px)', border: '1px solid rgba(255, 255, 255, 0.2)'
+  position: 'absolute', bottom: 8, left: 8, display: 'inline-flex', alignItems: 'center', gap: 5,
+  padding: '3px 8px', fontSize: 11, fontWeight: 600, background: 'rgba(17, 17, 24, 0.78)',
+  color: '#fff', borderRadius: 9999, backdropFilter: 'blur(6px)', border: '1px solid rgba(255, 255, 255, 0.16)',
+  maxWidth: 'calc(100% - 16px)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0,
 };
-const actionsStyle = { position: 'absolute', top: 12, right: 12, display: 'flex', gap: 6 };
+const actionsStyle = { position: 'absolute', top: 8, right: 8, display: 'flex', gap: 5 };
 const iconBtn = {
-  display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36,
-  borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.2)', background: 'rgba(21, 21, 33, 0.8)',
-  color: '#fff', cursor: 'pointer', backdropFilter: 'blur(8px)', transition: 'transform 0.15s ease'
+  display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30,
+  borderRadius: 8, border: '1px solid rgba(255, 255, 255, 0.2)', background: 'rgba(17, 17, 24, 0.8)',
+  color: '#fff', cursor: 'pointer', backdropFilter: 'blur(6px)', transition: 'transform 0.15s ease'
 };

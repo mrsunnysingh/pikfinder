@@ -1,12 +1,17 @@
-import React, { useContext, useState, useMemo, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { AppContext } from '../context/AppContext';
-import GetStarted from '../components/GetStarted';
+import { listMyQrCodes } from '../lib/qrApi';
+import { loadCustom } from '../business/customTemplates';
 import {
-  MagnifyingGlass, Heart, FolderSimple, DownloadSimple, ClockCounterClockwise,
-  ArrowRight, PaintBrush, FolderPlus, UploadSimple, Wrench, Sparkle, TrendUp,
-  Leaf, Briefcase, Cpu, UsersThree, Palette, PawPrint, Buildings, ForkKnife,
-  AirplaneTilt, Barbell, Stack, GraduationCap,
+  MagnifyingGlass,
+  Wrench,
+  PaintBrush,
+  QrCode,
+  FolderSimple,
+  Heart,
+  ClockCounterClockwise,
+  ArrowRight,
 } from '@phosphor-icons/react';
 
 function greeting() {
@@ -16,222 +21,309 @@ function greeting() {
   return 'Good evening';
 }
 
-const POPULAR = ['Business', 'Nature', 'Background', 'Technology', 'People'];
-
-const CATEGORIES = [
-  { label: 'Nature', count: '1.2M+', icon: Leaf, q: 'nature landscape' },
-  { label: 'Business', count: '856K+', icon: Briefcase, q: 'business office' },
-  { label: 'Technology', count: '623K+', icon: Cpu, q: 'technology' },
-  { label: 'People', count: '934K+', icon: UsersThree, q: 'people portrait' },
-  { label: 'Abstract', count: '512K+', icon: Palette, q: 'abstract' },
-  { label: 'Animals', count: '342K+', icon: PawPrint, q: 'animals wildlife' },
-  { label: 'Architecture', count: '421K+', icon: Buildings, q: 'architecture' },
-  { label: 'Food', count: '289K+', icon: ForkKnife, q: 'food' },
-  { label: 'Travel', count: '678K+', icon: AirplaneTilt, q: 'travel' },
-  { label: 'Sports', count: '267K+', icon: Barbell, q: 'sports fitness' },
-  { label: 'Textures', count: '381K+', icon: Stack, q: 'texture pattern' },
-  { label: 'Education', count: '195K+', icon: GraduationCap, q: 'education' },
-];
-
-// Curated fallback when the user has little/no search history yet.
-const TRENDING_DEFAULT = [
-  { label: 'Summer beach', note: 'Popular', q: 'summer beach' },
-  { label: 'Abstract gradient', note: 'Popular', q: 'abstract gradient' },
-  { label: 'Business meeting', note: 'Popular', q: 'business meeting' },
-  { label: 'Minimal background', note: 'Popular', q: 'minimal background' },
-  { label: 'Work from home', note: 'Popular', q: 'work from home' },
-];
-
 export default function DashboardHome() {
-  const { user, favorites, searchHistory, downloadHistory } = useContext(AppContext);
+  const { isLoggedIn, user, favorites, searchHistory, downloadHistory } = useContext(AppContext);
   const navigate = useNavigate();
-  const location = useLocation();
   const [term, setTerm] = useState('');
+  const [qrCodes, setQrCodes] = useState([]);
+  const [qrLoaded, setQrLoaded] = useState(false);
 
-  const favList = Array.isArray(favorites) ? favorites : [];
-  const searchList = Array.isArray(searchHistory) ? searchHistory : [];
-  const downList = Array.isArray(downloadHistory) ? downloadHistory : [];
+  const favList = Array.isArray(favorites) ? favorites.filter(Boolean) : [];
+  const searchList = Array.isArray(searchHistory) ? searchHistory.filter(Boolean) : [];
+  const downList = Array.isArray(downloadHistory) ? downloadHistory.filter(Boolean) : [];
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isLoggedIn) {
+      setQrCodes([]);
+      setQrLoaded(false);
+      return;
+    }
+    listMyQrCodes()
+      .then((list) => {
+        if (!cancelled) {
+          setQrCodes(Array.isArray(list) ? list : []);
+          setQrLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setQrLoaded(true);
+      });
+    return () => { cancelled = true; };
+  }, [isLoggedIn]);
 
   const firstName = useMemo(() => String(user?.name || 'there').split(' ')[0], [user]);
 
-  useEffect(() => {
-    if (!location.hash) return;
-    try {
-      const el = document.querySelector(location.hash);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch { /* ignore invalid selector */ }
-  }, [location.hash]);
-
   const goSearch = (q) => {
     const query = String(q ?? term ?? '').trim();
-    if (!query) return;
-    navigate(`/search?q=${encodeURIComponent(query)}`);
+    navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
   };
 
-  const quickActions = [
-    { label: 'Start searching', sub: 'Find the perfect asset', icon: MagnifyingGlass, onClick: () => navigate('/search') },
-    { label: 'Open Studio', sub: 'Create something new', icon: PaintBrush, onClick: () => navigate('/studio') },
-    { label: 'Create collection', sub: 'Organize your assets', icon: FolderPlus, onClick: () => navigate('/collections?create=1') },
-    { label: 'Upload files', sub: 'Add your own assets', icon: UploadSimple, onClick: () => navigate('/studio') },
-  ];
+  // Ordered by actual per-user signals when available, falling back cleanly to core priority:
+  // Search, Free Tools, Studio, My QR Codes, Saved Collections.
+  const coreActions = useMemo(() => {
+    const items = [
+      {
+        id: 'search',
+        label: 'Discover / Search',
+        desc: 'Stock photos, videos, and icons',
+        to: '/search',
+        icon: MagnifyingGlass,
+        score: searchList.length,
+      },
+      {
+        id: 'tools',
+        label: 'Free Tools',
+        desc: 'Compress, cut out backgrounds, edit PDFs',
+        to: '/tools',
+        icon: Wrench,
+        score: 0,
+      },
+      {
+        id: 'studio',
+        label: 'Studio',
+        desc: 'Design templates and export graphics',
+        to: '/studio',
+        icon: PaintBrush,
+        score: 0,
+      },
+      {
+        id: 'qr',
+        label: 'My QR Codes',
+        desc: qrCodes.length ? `${qrCodes.length} dynamic links` : 'Editable short QR codes',
+        to: '/qr-codes',
+        icon: QrCode,
+        score: qrCodes.length,
+      },
+      {
+        id: 'collections',
+        label: 'Saved & Collections',
+        desc: favList.length ? `${favList.length} saved favorites` : 'Organize your saved assets',
+        to: '/collections',
+        icon: FolderSimple,
+        score: favList.length,
+      },
+    ];
+    // Preserve core priority order by default; boost sections with active personal usage above zero.
+    return [...items].sort((a, b) => {
+      if ((a.score > 0 || b.score > 0) && b.score !== a.score) {
+        return b.score - a.score;
+      }
+      return 0;
+    });
+  }, [searchList.length, qrCodes.length, favList.length]);
 
-  const stats = [
-    { label: 'Saved images', value: favList.length, icon: Heart, color: '#f43f5e', onClick: () => navigate('/favorites') },
-    { label: 'Collections', value: 24, icon: FolderSimple, color: '#8b5cf6', onClick: () => navigate('/collections') },
-    { label: 'Downloads', value: downList.length, icon: DownloadSimple, color: '#3b82f6', onClick: () => navigate('/dashboard#downloads') },
-    { label: 'Searches', value: searchList.length, icon: ClockCounterClockwise, color: '#10b981', onClick: () => navigate('/dashboard#ai-search-history') },
-    { label: 'Tools used', value: 12, icon: Wrench, color: '#f59e0b', onClick: () => navigate('/tools') },
-  ];
+  const recentFavorites = favList.slice(-4).reverse();
 
-  const recentAssets = favList.filter(Boolean).slice(-5).reverse();
-
-  // Trending is dynamic: built from the user's real recent searches, with a
-  // curated fallback so the panel is never empty.
-  const trending = useMemo(() => {
-    const seen = new Set();
-    const fromHistory = [];
-    for (const q of searchList) {
-      const key = String(q || '').trim().toLowerCase();
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
-      fromHistory.push({ label: String(q).trim(), note: 'Recent search', q: String(q).trim() });
-      if (fromHistory.length >= 5) break;
+  // Real saved designs / Studio session draft stored locally (no fake items)
+  const recentProjects = useMemo(() => {
+    const out = [];
+    try {
+      const rawSession = localStorage.getItem('pikfinder-studio-autosave-v1');
+      if (rawSession) {
+        const parsed = JSON.parse(rawSession);
+        if (parsed && Array.isArray(parsed.layers) && parsed.layers.length > 0) {
+          out.push({
+            id: 'session-draft',
+            name: parsed.projectName || 'Studio session draft',
+            meta: `${parsed.layers.length} layers`,
+            to: '/studio',
+          });
+        }
+      }
+    } catch { /* ignore */ }
+    for (const tpl of loadCustom().slice(0, 4)) {
+      out.push({
+        id: tpl.id,
+        name: tpl.name || 'Saved template',
+        meta: tpl.category || 'Custom template',
+        to: `/studio?custom=${encodeURIComponent(tpl.id)}`,
+      });
     }
-    if (fromHistory.length >= 3) return fromHistory;
-    const extra = TRENDING_DEFAULT.filter((d) => !seen.has(d.q.toLowerCase()));
-    return [...fromHistory, ...extra].slice(0, 5);
+    return out.slice(0, 4);
+  }, []);
+  const recentSearches = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const q of searchList) {
+      const cleaned = String(q || '').trim();
+      const key = cleaned.toLowerCase();
+      if (!cleaned || seen.has(key)) continue;
+      seen.add(key);
+      out.push(cleaned);
+      if (out.length >= 6) break;
+    }
+    return out;
   }, [searchList]);
 
   return (
-    <div className="dash-grid">
-      <div className="dash-main">
-        {/* Welcome hero */}
-        <section className="dash-welcome">
-          <div className="dash-welcome-copy">
-            <h1>{greeting()}, {firstName} <span className="wave">👋</span></h1>
-            <p>What will you design today?</p>
-            <form className="dash-welcome-search" onSubmit={(e) => { e.preventDefault(); goSearch(); }}>
-              <MagnifyingGlass />
-              <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search for photos, videos, vectors, illustrations…" />
-              <button type="submit" className="btn-primary">Search</button>
-            </form>
-            <div className="dash-popular">
-              <span>Popular:</span>
-              {POPULAR.map((p) => (
-                <button key={p} className="dash-pop-tag" onClick={() => goSearch(p)}>{p}</button>
-              ))}
-            </div>
-          </div>
-          <div className="dash-welcome-glow" aria-hidden="true" />
-        </section>
+    <div className="dash-clean">
+      {/* Focused Workspace Header (single primary CTA: Open Studio) */}
+      <section className="dash-head-bar">
+        <div>
+          <h1>{greeting()}, {firstName}</h1>
+          <p>Jump back into your workspace, tools, or saved assets.</p>
+        </div>
+        <Link to="/studio" className="btn-primary dash-primary-cta">
+          Open Studio <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      </section>
 
-        <GetStarted />
+      {/* Search Strip */}
+      <form className="dash-search-row" onSubmit={(e) => { e.preventDefault(); goSearch(); }}>
+        <MagnifyingGlass size={18} aria-hidden="true" />
+        <input
+          type="search"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          placeholder="Search stock photos, videos, or icons…"
+          aria-label="Search PikFinder workspace"
+        />
+        <button type="submit" className="btn-outline dash-compact-btn">
+          Search
+        </button>
+      </form>
 
-        {/* Quick actions */}
-        <section className="dash-section">
-          <h2 className="dash-h2">Quick actions</h2>
-          <div className="dash-quick-grid">
-            {quickActions.map(({ label, sub, icon: Icon, onClick }) => (
-              <button key={label} className="dash-quick-card" onClick={onClick}>
-                <span className="dash-quick-icon"><Icon weight="bold" /></span>
-                <span className="dash-quick-text">
-                  <strong>{label}</strong>
-                  <span>{sub}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Stats */}
-        <section className="dash-stats">
-          {stats.map(({ label, value, icon: Icon, color, onClick }) => (
-            <button key={label} className="dash-stat" onClick={onClick}>
-              <span className="dash-stat-icon" style={{ color, background: `${color}1f` }}><Icon weight="fill" /></span>
-              <span className="dash-stat-value">{value}</span>
-              <span className="dash-stat-label">{label}</span>
-            </button>
+      {/* Priority Tools & Workspaces (ordered by actual user usage + core workflow) */}
+      <section className="dash-section" aria-labelledby="dash-core-heading">
+        <div className="dash-section-head">
+          <h2 id="dash-core-heading" className="dash-h2">Workspace</h2>
+        </div>
+        <div className="dash-core-list">
+          {coreActions.map(({ id, label, desc, to, icon: Icon }) => (
+            <Link key={id} to={to} className="dash-core-item">
+              <span className="dash-core-icon"><Icon size={18} aria-hidden="true" /></span>
+              <span className="dash-core-copy">
+                <strong>{label}</strong>
+                <span>{desc}</span>
+              </span>
+              <ArrowRight size={15} className="dash-core-arrow" aria-hidden="true" />
+            </Link>
           ))}
-        </section>
+        </div>
+      </section>
 
-        {/* Recent assets */}
-        <section className="dash-section" id="downloads">
+      {/* Real Activity Counters (only actual stored user state — zero invented stats) */}
+      <section className="dash-metrics-strip" aria-label="Account summary">
+        <Link to="/favorites" className="dash-metric-pill">
+          <Heart size={15} aria-hidden="true" />
+          <span>Favorites: <strong>{favList.length}</strong></span>
+        </Link>
+        <Link to="/qr-codes" className="dash-metric-pill">
+          <QrCode size={15} aria-hidden="true" />
+          <span>Dynamic QR Codes: <strong>{qrCodes.length}</strong></span>
+        </Link>
+        <Link to="/search" className="dash-metric-pill">
+          <ClockCounterClockwise size={15} aria-hidden="true" />
+          <span>Searches: <strong>{searchList.length}</strong></span>
+        </Link>
+        <div className="dash-metric-pill">
+          <span>Downloads recorded: <strong>{downList.length}</strong></span>
+        </div>
+      </section>
+
+      <div className="dash-two-col">
+        {/* Recent Projects (Studio & Saved Templates) */}
+        <section className="dash-panel" aria-labelledby="dash-projects-heading">
           <div className="dash-section-head">
-            <h2 className="dash-h2">Recent assets</h2>
-            <button className="dash-viewall" onClick={() => navigate('/favorites')}>View all</button>
+            <h2 id="dash-projects-heading" className="dash-h2">Recent Projects</h2>
+            <Link to="/studio" className="dash-link-btn">Open Studio</Link>
           </div>
-          {recentAssets.length > 0 ? (
-            <div className="dash-assets">
-              {recentAssets.map((p, idx) => {
-                const imgUrl = p?.urls?.regular || p?.urls?.full || p?.urls?.small || p?.url || p?.src || (typeof p === 'string' ? p : '');
-                const title = p?.alt_description || p?.title || p?.description || 'Saved asset';
-                return (
-                  <button key={p?.id || idx} className="dash-asset" onClick={() => navigate('/favorites')}>
-                    {imgUrl && <img src={imgUrl} alt={title} loading="lazy" />}
-                    <span className="dash-asset-title">{title}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {recentProjects.length > 0 ? (
+            <ul className="dash-qr-list">
+              {recentProjects.map((proj) => (
+                <li key={proj.id} className="dash-qr-row">
+                  <div className="dash-qr-meta">
+                    <strong>{proj.name}</strong>
+                    <span>{proj.meta}</span>
+                  </div>
+                  <Link to={proj.to} className="btn-outline dash-compact-btn">Resume</Link>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <div className="empty-state">
-              <Heart size={28} />
-              <p>Assets you save will appear here.</p>
-              <button className="btn-primary" onClick={() => navigate('/search')}>Start exploring</button>
+            <div className="dash-empty-box">
+              <p>Projects and saved templates you create in Studio will appear here.</p>
+              <Link to="/studio" className="btn-outline dash-compact-btn">New design</Link>
             </div>
           )}
         </section>
 
-        {/* Browse categories */}
-        <section className="dash-section">
+        {/* Saved Favorites */}
+        <section className="dash-panel" aria-labelledby="dash-fav-heading">
           <div className="dash-section-head">
-            <h2 className="dash-h2">Browse categories</h2>
-            <button className="dash-viewall" onClick={() => navigate('/collections')}>View all</button>
+            <h2 id="dash-fav-heading" className="dash-h2">Saved Favorites</h2>
+            <Link to="/favorites" className="dash-link-btn">View all</Link>
           </div>
-          <div className="dash-cat-grid">
-            {CATEGORIES.map(({ label, count, icon: Icon, q }) => (
-              <button key={label} className="dash-cat" onClick={() => goSearch(q)}>
-                <span className="dash-cat-icon"><Icon weight="duotone" /></span>
-                <span className="dash-cat-text">
-                  <strong>{label}</strong>
-                  <span>{count} assets</span>
-                </span>
+          {recentFavorites.length > 0 ? (
+            <div className="dash-assets">
+              {recentFavorites.map((p, idx) => {
+                const imgUrl = p?.urls?.regular || p?.urls?.small || p?.url || p?.src || (typeof p === 'string' ? p : '');
+                const title = p?.alt_description || p?.title || p?.description || 'Saved asset';
+                return (
+                  <Link key={p?.id || idx} to="/favorites" className="dash-asset">
+                    {imgUrl && <img src={imgUrl} alt={title} loading="lazy" />}
+                    <span className="dash-asset-title">{title}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="dash-empty-box">
+              <p>No saved assets yet. Save photos, icons, or videos while searching to find them here.</p>
+              <Link to="/search" className="btn-outline dash-compact-btn">Browse media</Link>
+            </div>
+          )}
+        </section>
+
+        {/* My Dynamic QR Codes */}
+        <section className="dash-panel" aria-labelledby="dash-qr-heading">
+          <div className="dash-section-head">
+            <h2 id="dash-qr-heading" className="dash-h2">My QR Codes</h2>
+            <Link to="/qr-codes" className="dash-link-btn">Manage</Link>
+          </div>
+          {qrCodes.length > 0 ? (
+            <ul className="dash-qr-list">
+              {qrCodes.slice(0, 4).map((q) => (
+                <li key={q.slug} className="dash-qr-row">
+                  <div className="dash-qr-meta">
+                    <strong>{q.name}</strong>
+                    <span>{q.destination}</span>
+                  </div>
+                  <Link to="/qr-codes" className="dash-link-btn">/q/{q.slug}</Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="dash-empty-box">
+              <p>
+                {!isLoggedIn
+                  ? 'Sign in to create editable dynamic QR codes whose destination can change without reprinting.'
+                  : qrLoaded
+                    ? 'You have not created any dynamic QR codes yet.'
+                    : 'Checking your QR codes…'}
+              </p>
+              <Link to={isLoggedIn ? '/qr-codes' : '/tools/qr-code-generator'} className="btn-outline dash-compact-btn">
+                Create QR code
+              </Link>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Recent Searches (only if real searches exist) */}
+      {recentSearches.length > 0 && (
+        <section className="dash-section" aria-labelledby="dash-recent-search">
+          <h2 id="dash-recent-search" className="dash-h2">Recent searches</h2>
+          <div className="dash-recent-chips">
+            {recentSearches.map((q) => (
+              <button key={q} type="button" className="dash-compact-btn btn-outline" onClick={() => goSearch(q)}>
+                {q}
               </button>
             ))}
           </div>
         </section>
-
-      </div>
-
-      {/* Right rail */}
-      <aside className="dash-rail">
-        <div className="rail-card protip">
-          <div className="protip-head"><Sparkle weight="fill" /> Pro tip</div>
-          <p>Use AI Search to find exactly what you need.</p>
-          <button className="btn-primary" onClick={() => navigate('/search')}>Try AI Search</button>
-        </div>
-
-        <div className="rail-card">
-          <div className="rail-head">
-            <h3><TrendUp weight="bold" /> Trending now</h3>
-            <button className="dash-viewall" onClick={() => navigate('/search?q=trending')}>View all</button>
-          </div>
-          <ul className="trend-list">
-            {trending.map((t, i) => (
-              <li key={t.label}>
-                <button className="trend-item" onClick={() => goSearch(t.q)}>
-                  <span className={`trend-rank ${i < 3 ? 'top' : ''}`}>{i + 1}</span>
-                  <span className="trend-text">
-                    <strong>{t.label}</strong>
-                    <span>{t.note}</span>
-                  </span>
-                  <ArrowRight className="trend-arrow" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </aside>
+      )}
     </div>
   );
 }

@@ -10,8 +10,8 @@ import React, { useEffect, useState } from 'react';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useSeo } from '../hooks/useSeo';
+import { SITE_URL } from '../tools/registry';
 
-const SITE_URL = 'https://pikfinder.com';
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function fetchBucket(bucket, max = 300) {

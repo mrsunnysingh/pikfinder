@@ -5,8 +5,7 @@
 import React from 'react';
 import { useSeo } from '../hooks/useSeo';
 import GradientGenerator from './GradientGenerator';
-
-const SITE_URL = 'https://pikfinder.com';
+import { SITE_URL } from '../tools/registry';
 
 export default function GradientToolPage() {
   useSeo({

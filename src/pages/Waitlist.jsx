@@ -12,8 +12,8 @@ import { submitLeadToCrm } from '../lib/crmLead';
 import { trackWaitlist } from '../lib/analytics';
 import { FOUNDING } from '../config/features';
 import { SUPPORT_EMAIL } from '../config/socialLinks';
+import { SITE_URL } from '../tools/registry';
 
-const SITE_URL = 'https://pikfinder.com';
 const WAITLIST_ENDPOINT = import.meta.env.VITE_WAITLIST_ENDPOINT; // optional Apps Script
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

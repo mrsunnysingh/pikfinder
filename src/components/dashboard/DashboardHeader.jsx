@@ -1,6 +1,6 @@
 import React, { useContext, useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MagnifyingGlass, Bell, Plus, FolderPlus, PaintBrush, ClockCounterClockwise, List, Sparkle, FileText, Crown, HandWaving } from '@phosphor-icons/react';
+import { MagnifyingGlass, Bell, ClockCounterClockwise, List, Sparkle, FileText, Crown, HandWaving } from '@phosphor-icons/react';
 import { AppContext } from '../../context/AppContext';
 import ProfileDropdown from './ProfileDropdown';
 import ThemeToggle from '../ThemeToggle';
@@ -14,10 +14,8 @@ export default function DashboardHeader({ onMenu = () => {} }) {
   const [term, setTerm] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
-  const [isQuickOpen, setIsQuickOpen] = useState(false);
   const dropdownRef = useRef(null);
   const notifRef = useRef(null);
-  const quickRef = useRef(null);
 
   const notifications = useMemo(() => buildNotifications(user, searchHistory), [user, searchHistory]);
   const [readIds, setReadIds] = useState(() => getReadIds());
@@ -31,15 +29,13 @@ export default function DashboardHeader({ onMenu = () => {} }) {
     });
   };
 
-  // Close any open popover when clicking outside it.
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) setIsDropdownOpen(false);
       if (notifRef.current && !notifRef.current.contains(event.target)) setIsNotifOpen(false);
-      if (quickRef.current && !quickRef.current.contains(event.target)) setIsQuickOpen(false);
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   const submitSearch = (e) => {
@@ -48,12 +44,6 @@ export default function DashboardHeader({ onMenu = () => {} }) {
     navigate(`/search?q=${encodeURIComponent(term.trim())}`);
   };
 
-  const quickActions = [
-    { label: 'Start a search', icon: MagnifyingGlass, onClick: () => navigate('/search') },
-    { label: 'Open Studio', icon: PaintBrush, onClick: () => navigate('/studio') },
-    { label: 'Create a collection', icon: FolderPlus, onClick: () => navigate('/collections?create=1') },
-  ];
-
   return (
     <header className="dashboard-header">
       <button type="button" className="dashboard-menu-btn" onClick={onMenu} aria-label="Open menu">
@@ -61,41 +51,18 @@ export default function DashboardHeader({ onMenu = () => {} }) {
       </button>
       <div className="header-left">
         <form className="dashboard-header-search" onSubmit={submitSearch}>
-          <MagnifyingGlass />
+          <MagnifyingGlass aria-hidden="true" />
           <input
-            type="text"
+            type="search"
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Search PikFinder..."
+            aria-label="Search PikFinder"
           />
         </form>
       </div>
 
       <div className="header-right">
-        <div className="profile-menu-container" ref={quickRef}>
-          <button
-            type="button"
-            className="quick-actions-trigger"
-            onClick={() => setIsQuickOpen((v) => !v)}
-          >
-            <Plus weight="bold" /> <span className="qa-label">Quick actions</span>
-          </button>
-          {isQuickOpen && (
-            <div className="header-popover">
-              <div className="header-popover-title">Quick actions</div>
-              {quickActions.map(({ label, icon: Icon, onClick }) => (
-                <div
-                  key={label}
-                  className="header-popover-item"
-                  onClick={() => { onClick(); setIsQuickOpen(false); }}
-                >
-                  <Icon /> {label}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
         <div className="profile-menu-container" ref={notifRef}>
           <button
             type="button"
@@ -134,13 +101,14 @@ export default function DashboardHeader({ onMenu = () => {} }) {
         <ThemeToggle />
 
         <div className="profile-menu-container" ref={dropdownRef}>
-          <div
+          <button
+            type="button"
             className="avatar-circle"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            style={{ cursor: 'pointer' }}
+            aria-label="Open account menu"
           >
             {user?.photoURL ? <img src={user.photoURL} alt="" /> : (user?.name ? user.name.charAt(0).toUpperCase() : 'U')}
-          </div>
+          </button>
 
           {isDropdownOpen && <ProfileDropdown onClose={() => setIsDropdownOpen(false)} />}
         </div>

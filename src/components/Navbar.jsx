@@ -9,14 +9,10 @@ import { useTranslation } from 'react-i18next';
 import { PAYMENTS_ENABLED } from '../config/features';
 
 const NAV_ITEMS = [
-  { to: '/', labelKey: 'nav.discover', fallback: 'Discover', end: true },
-  { to: '/tools', labelKey: 'nav.free_tools', fallback: 'Free Tools' },
-  { to: '/templates', labelKey: 'nav.templates', fallback: 'Templates' },
-  { to: '/studio', labelKey: 'nav.studio', fallback: 'Studio', badge: 'Beta' },
-  { to: '/business-automation', labelKey: 'nav.documents', fallback: 'Documents', badge: 'New' },
-  { to: '/community', labelKey: 'nav.community', fallback: 'Community' },
-  { to: '/blog', labelKey: 'nav.blog', fallback: 'Blog' },
-  ...(PAYMENTS_ENABLED ? [{ to: '/products', labelKey: 'nav.pricing', fallback: 'Pricing' }] : []),
+  { to: '/search', label: 'Discover / Search' },
+  { to: '/tools', label: 'Free Tools' },
+  { to: '/community', label: 'Community' },
+  { to: '/blog', label: 'Blog' },
 ];
 
 export default function Navbar() {
@@ -82,8 +78,7 @@ export default function Navbar() {
               end={item.end}
               className={({ isActive }) => `nav-link-item ${isActive ? 'active' : ''}`}
             >
-              <span>{t(item.labelKey, item.fallback)}</span>
-              {item.badge && <span className="nav-badge">{item.badge}</span>}
+              <span>{item.label}</span>
             </NavLink>
           ))}
         </nav>
@@ -146,18 +141,19 @@ export default function Navbar() {
                   <span className="fav-count-badge">{favorites.length}</span>
                 )}
               </button>
-              <div
+              <button
+                type="button"
                 className="avatar-circle"
-                title={user?.name ? `${user.name} (Click to open Dashboard)` : 'User'}
+                title={user?.name ? `${user.name} (Open Dashboard)` : 'Open Dashboard'}
+                aria-label="Open Dashboard"
                 onClick={() => navigate('/dashboard')}
-                style={{ cursor: 'pointer' }}
               >
                 {user?.photoURL ? (
-                  <img src={user.photoURL} alt="" />
+                  <img src={user.photoURL} alt={user?.name || 'Profile'} />
                 ) : (
                   user?.name ? user.name.charAt(0).toUpperCase() : 'U'
                 )}
-              </div>
+              </button>
             </div>
           )}
         </div>
@@ -173,18 +169,19 @@ export default function Navbar() {
               <span>{t('nav.sign_up')}</span>
             </button>
           ) : (
-            <div
+            <button
+              type="button"
               className="avatar-circle avatar-circle-sm"
-              title={user?.name ? `${user.name} (Click to open Dashboard)` : 'User'}
+              title={user?.name ? `${user.name} (Open Dashboard)` : 'Open Dashboard'}
+              aria-label="Open Dashboard"
               onClick={() => navigate('/dashboard')}
-              style={{ cursor: 'pointer' }}
             >
               {user?.photoURL ? (
-                <img src={user.photoURL} alt="" />
+                <img src={user.photoURL} alt={user?.name || 'Profile'} />
               ) : (
                 user?.name ? user.name.charAt(0).toUpperCase() : 'U'
               )}
-            </div>
+            </button>
           )}
           <ThemeToggle className="navbar-theme-btn" />
           <button
@@ -229,30 +226,9 @@ export default function Navbar() {
               className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}
               onClick={() => setMenuOpen(false)}
             >
-              <span>{t(item.labelKey, item.fallback)}</span>
-              {item.badge && <span className="nav-badge">{item.badge}</span>}
+              <span>{item.label}</span>
             </NavLink>
           ))}
-          <div className="mobile-menu-divider" />
-          <NavLink
-            to="/about"
-            className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}
-            onClick={() => setMenuOpen(false)}
-          >
-            <span>{t('nav.about_us')}</span>
-          </NavLink>
-          {isLoggedIn && (
-            <NavLink
-              to="/favorites"
-              className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}
-              onClick={() => setMenuOpen(false)}
-            >
-              <span>{t('nav.my_favorites')}</span>
-              {favorites.length > 0 && (
-                <span className="fav-count-badge static">{favorites.length}</span>
-              )}
-            </NavLink>
-          )}
         </div>
 
         <div className="mobile-menu-footer">

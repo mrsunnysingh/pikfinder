@@ -70,7 +70,7 @@ const SORTS = [
   { value: 'downloads', label: 'Most Downloaded' },
 ];
 
-export default function SearchFilters({ filters, setFilters, type, setType, title }) {
+export default function SearchFilters({ filters, setFilters, type, setType, title, hideTitle = false }) {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [viewMode, setViewMode] = useState('masonry');
   const resolvedTitle = title || (type === 'icon' ? 'Finder Icons & 3D' : type === 'video' ? 'Finder Videos' : 'Finder Images');
@@ -100,7 +100,7 @@ export default function SearchFilters({ filters, setFilters, type, setType, titl
     <div className="magnific-filters-container">
       {/* Top Header Row with Title and Sorting */}
       <div className="magnific-filters-header">
-        <h2 className="magnific-filters-title">{resolvedTitle}</h2>
+        {!hideTitle ? <h2 className="magnific-filters-title">{resolvedTitle}</h2> : <span />}
 
         <div className="magnific-filters-right">
           {/* Sort Dropdown */}

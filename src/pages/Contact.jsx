@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
-import { Bug, Star, Lightbulb, Sparkle, ChatCircle } from '@phosphor-icons/react';
+import { Bug, Star, Lightbulb, Sparkle, ChatCircle, Buildings } from '@phosphor-icons/react';
 import { useToast } from '../components/Toast';
 import { SOCIAL_LINKS } from '../components/Footer';
 import { SUPPORT_EMAIL } from '../config/socialLinks';
@@ -14,6 +15,7 @@ const CATEGORIES = [
   { value: 'Review', label: 'Review', icon: Star },
   { value: 'Suggestion', label: 'Suggestion', icon: Lightbulb },
   { value: 'Feature Request', label: 'Feature request', icon: Sparkle },
+  { value: 'Zoho Pilot', label: 'Zoho Paid Pilot', icon: Buildings },
   { value: 'General', label: 'General', icon: ChatCircle },
 ];
 
@@ -28,10 +30,19 @@ export default function Contact() {
     canonical: `${SITE_URL}/contact`,
   });
 
+  const [searchParams] = useSearchParams();
+  const isPilotTopic = searchParams.get('topic') === 'zoho-pilot';
   const toast = useToast();
   const [status, setStatus] = useState(null); // null | 'ok' | 'error'
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', category: 'Bug', message: '' });
+  const [form, setForm] = useState(() => ({
+    name: '',
+    email: '',
+    category: isPilotTopic ? 'Zoho Pilot' : 'Bug',
+    message: isPilotTopic
+      ? 'Requesting a paid pilot for PikFinder for Zoho (Deal to Branded Quote PDF via Zoho Writer).\n\nTeam size:\nCurrent Zoho plan:'
+      : '',
+  }));
   const [errors, setErrors] = useState({});
   const honeypot = useRef('');    // bots fill hidden fields; humans don't
   const mountedAt = useRef(0);    // near-instant submits are usually bots

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { LinkedinLogo, XLogo, FacebookLogo, InstagramLogo, YoutubeLogo, PinterestLogo } from '@phosphor-icons/react';
+import { LinkedinLogo, XLogo, FacebookLogo, InstagramLogo, YoutubeLogo, PinterestLogo, Heart } from '@phosphor-icons/react';
 import Logo from './Logo';
 import { SOCIAL_LIST } from '../config/socialLinks';
 import { PAYMENTS_ENABLED } from '../config/features';
@@ -88,7 +88,7 @@ export default function Footer() {
           terms before use. PikFinder cannot guarantee any media is free of copyright, trademark, or other rights.
         </p>
         <p>&copy; 2026 PikFinder. All rights reserved.</p>
-        <p className="footer-love">Made with <span className="footer-heart" role="img" aria-label="love">💜</span> for creators, in India</p>
+        <p className="footer-love">Made with <Heart size={14} weight="regular" className="footer-heart" aria-label="love" /> for creators, in India</p>
       </div>
     </footer>
   );

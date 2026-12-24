@@ -6,9 +6,9 @@ import React, { Suspense, lazy } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSeo } from '../hooks/useSeo';
 import { PRESET_SEO } from '../studio/presets';
+import { SITE_URL } from '../tools/registry';
 
 const StudioApp = lazy(() => import('../studio/StudioApp'));
-const SITE_URL = 'https://pikfinder.com';
 
 export default function Studio() {
   const [params] = useSearchParams();

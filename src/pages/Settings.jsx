@@ -10,7 +10,7 @@ const AVATAR_STYLES = ['thumbs', 'bottts', 'avataaars', 'notionists', 'shapes', 
 
 function Toggle({ checked, onChange }) {
   return (
-    <button className={`switch ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)} role="switch" aria-checked={checked}>
+    <button type="button" className={`switch ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)} role="switch" aria-checked={checked}>
       <span className="switch-knob" />
     </button>
   );
@@ -102,7 +102,7 @@ export default function Settings() {
 
   return (
     <div className="settings-page">
-      <header className="page-header" style={{ padding: '40px 0 24px' }}>
+      <header className="page-header settings-header">
         <h1>Settings</h1>
         <p>Manage your profile, preferences, and account.</p>
       </header>

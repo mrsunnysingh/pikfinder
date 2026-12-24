@@ -1,12 +1,27 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/qr", "destination": "/tools/qr-code-generator", "permanent": true },
+    { "source": "/qr-code", "destination": "/tools/qr-code-generator", "permanent": true },
+    { "source": "/qr-code-generator", "destination": "/tools/qr-code-generator", "permanent": true },
+    { "source": "/support", "destination": "/contact", "permanent": true },
+    { "source": "/integrations", "destination": "/plugins", "permanent": true },
+    { "source": "/api-docs", "destination": "/developers", "permanent": true },
+    { "source": "/for-zoho", "destination": "/pikfinder-for-zoho", "permanent": true },
+    { "source": "/pricing", "destination": "/", "permanent": false },
+    { "source": "/waitlist", "destination": "/", "permanent": false },
+    { "source": "/billing", "destination": "/", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/api/ai-bg", "destination": "/api/ai/bg" },
     { "source": "/api/ai-search", "destination": "/api/ai/search" },
     { "source": "/api/gemini", "destination": "/api/ai/gemini" },
     { "source": "/api/templates", "destination": "/api/template/list" },
-    { "source": "/((?!api/|crm-widget/|ads\\.txt|robots\\.txt|sitemap\\.xml).*)", "destination": "/index.html" }
+    { "source": "/community/post/:postId", "destination": "/_spa.html" },
+    { "source": "/community/profile/:username", "destination": "/_spa.html" },
+    { "source": "/q/:slug/report", "destination": "/api/qr?action=report-page&slug=:slug" },
+    { "source": "/q/:slug", "destination": "/api/qr?action=redirect&slug=:slug" }
   ],
   "functions": {
     "api/**/*.js": { "maxDuration": 15 }

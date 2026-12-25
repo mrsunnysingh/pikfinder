@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
 import {
+  getAdditionalUserInfo,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
@@ -37,6 +38,7 @@ export const AppProvider = ({ children }) => {
   const [searchHistory, setSearchHistory] = useState([]);
   const [downloadHistory, setDownloadHistory] = useState([]);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [signupSource,setSignupSource]=useState('site');
   const [authMode, setAuthMode] = useState('signup');
   const [activeModal, setActiveModal] = useState(null); // 'create' | 'desktop' | 'mobile' | 'mcp' | 'plugins' | 'api' | 'visual_search' | 'ai_prompts'
 
@@ -171,7 +173,8 @@ export const AppProvider = ({ children }) => {
     return () => unsubscribe();
   }, []);
 
-  const toggleAuthModal = (mode = 'login') => {
+  const toggleAuthModal = (mode = 'login', source = 'site') => {
+    if(!isAuthModalOpen) setSignupSource(['home_workspace','tool_directory','pricing'].includes(source)?source:'site');
     setAuthMode(mode);
     setIsAuthModalOpen(!isAuthModalOpen);
   };
@@ -189,9 +192,14 @@ export const AppProvider = ({ children }) => {
     toast('Logged in successfully');
   };
 
+  function reportSignup(method) {
+    try { window.gtag?.('event','sign_up',{method,signup_source:signupSource}); } catch { /* Analytics must not block sign-in. */ }
+  }
+
   const signupUser = async (name, email, password) => {
     if (!isFirebaseConfigured) { toast('Auth is disabled - add Firebase keys to .env', 'error'); NO_FIREBASE(); }
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    reportSignup('email');
     await updateProfile(userCredential.user, { displayName: name });
     // Seed the Firestore profile so the dashboard has data immediately.
     await ensureUserDoc({ ...userCredential.user, displayName: name });
@@ -212,6 +220,7 @@ export const AppProvider = ({ children }) => {
   const googleLogin = async () => {
     if (!isFirebaseConfigured) { toast('Auth is disabled - add Firebase keys to .env', 'error'); NO_FIREBASE(); }
     const result = await signInWithPopup(auth, googleProvider);
+    if(getAdditionalUserInfo(result)?.isNewUser) reportSignup('google');
     await ensureUserDoc(result.user);
     setIsAuthModalOpen(false);
     toast('Signed in with Google');
@@ -353,7 +362,7 @@ export const AppProvider = ({ children }) => {
       favorites, toggleFavorite, isFavorite,
       searchHistory, logSearch,
       downloadHistory, logDownload,
-      isAuthModalOpen, setIsAuthModalOpen, toggleAuthModal,
+      isAuthModalOpen, setIsAuthModalOpen, toggleAuthModal, signupSource,
       authMode, setAuthMode,
       activeModal, openModal, closeModal,
       theme, toggleTheme, updateUserProfile, saveExtras, claimUsername, deleteAccount

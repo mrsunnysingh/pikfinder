@@ -1,4 +1,4 @@
-import { useContext, useState, useEffect } from 'react';
+import { useContext, useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { X, EnvelopeSimple, CheckCircle, ArrowLeft, User, LockKey, Eye, EyeSlash } from '@phosphor-icons/react';
 import '../styles/authPanel.css';
@@ -6,7 +6,7 @@ import Logo from './Logo';
 import { AppContext } from '../context/AppContext';
 
 export default function AuthModal() {
-  const { toggleAuthModal, authMode, setAuthMode, loginUser, signupUser, googleLogin, resetPassword, resendVerification } = useContext(AppContext);
+  const { toggleAuthModal, signupSource, authMode, setAuthMode, loginUser, signupUser, googleLogin, resetPassword, resendVerification } = useContext(AppContext);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [resetSent, setResetSent] = useState(false);
@@ -26,6 +26,19 @@ export default function AuthModal() {
   }, [toggleAuthModal]);
 
   const isLogin = authMode === 'login';
+  const signupSteps = useRef(new Set());
+  function recordStep(step,method){
+    const key=step+method;
+    if(signupSteps.current.has(key))return;
+    signupSteps.current.add(key);
+    try{window.gtag?.('event',step,{signup_source:signupSource,...(method?{method}:{})});}catch{ /* Optional analytics */ }
+  }
+  useEffect(()=>{
+    if(authMode==='signup' && !signupSteps.current.has('signup_view')){
+      signupSteps.current.add('signup_view');
+      try{window.gtag?.('event','signup_view',{signup_source:signupSource});}catch{ /* Optional analytics */ }
+    }
+  },[authMode,signupSource]);
   const isReset = authMode === 'reset';
 
   const getErrorMessage = (errorCode) => {
@@ -67,6 +80,7 @@ export default function AuthModal() {
           setLoading(false);
           return;
         }
+        recordStep('signup_start','email');
         await signupUser(formData.name || 'User', formData.email, formData.password);
         setVerifyEmail(formData.email);
       }
@@ -99,6 +113,7 @@ export default function AuthModal() {
     setLoading(true);
     setError(null);
     try {
+      if(authMode==='signup')recordStep('signup_start','google');
       await googleLogin();
     } catch (err) {
       const code = err?.code || err?.message || '';

@@ -5,7 +5,8 @@ import { AppContext } from './context/AppContext';
 // Shell - always needed, kept in the main bundle.
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import AuthModal from './components/AuthModal';
+const AuthModal = lazy(() => import('./components/AuthModal'));
+const AccessPlans = lazy(() => import('./pages/AccessPlans'));
 import ScrollToTop from './components/ScrollToTop';
 import ErrorBoundary from './components/ErrorBoundary';
 import { PAYMENTS_ENABLED } from './config/features';
@@ -116,9 +117,9 @@ function App() {
           <Route path="/licenses" element={<Licenses />} />
           <Route path="/dmca" element={<Dmca />} />
           <Route path="/status" element={<Status />} />
-          <Route path="/billing" element={PAYMENTS_ENABLED ? <Billing /> : <Navigate to="/" replace />} />
-          <Route path="/pricing" element={<Navigate to={PAYMENTS_ENABLED ? "/billing" : "/"} replace />} />
-          <Route path="/waitlist" element={<Navigate to={PAYMENTS_ENABLED ? "/billing" : "/"} replace />} />
+          <Route path="/billing" element={PAYMENTS_ENABLED ? <Billing /> : <Navigate to="/pricing" replace />} />
+          <Route path="/pricing" element={PAYMENTS_ENABLED ? <Navigate to="/billing" replace /> : <AccessPlans />} />
+          <Route path="/waitlist" element={<Navigate to="/pricing" replace />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/products" element={<Products />} />
           <Route path="/backgrounds" element={<BackgroundGenerator />} />
@@ -175,7 +176,7 @@ function App() {
       </ErrorBoundary>
 
       {/* Global Modals */}
-      {isAuthModalOpen && <AuthModal />}
+      {isAuthModalOpen && <Suspense fallback={<div role="status" className="route-suspense">Opening account...</div>}><AuthModal /></Suspense>}
       <EcosystemModals />
       <InstallPrompt />
     </>

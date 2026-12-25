@@ -1,19 +1,21 @@
 import '../styles/toolDesk.css';
-import React, { useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MagnifyingGlass, ArrowRight } from '@phosphor-icons/react';
 import { CATEGORIES, TOOLS, toolPath, SITE_URL } from '../tools/registry';
 import { useSeo } from '../hooks/useSeo';
+import { AppContext } from '../context/AppContext';
 import AdBanner from '../components/AdBanner';
 
 export default function FreeTools() {
+  const {isLoggedIn,toggleAuthModal}=useContext(AppContext);
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
   useSeo({
-    title: 'Free Image Tools: Compress, Resize, Convert & Edit | PikFinder',
-    description: `${TOOLS.length}+ free online image tools: compress to exact KB sizes, resize, crop, convert formats, remove backgrounds, make PDFs, and more. No signup, files never leave your browser.`,
+    title: 'Free Image & PDF Tools | Compress, Resize & Convert | PikFinder',
+    description: 'Find tools to compress photos to a specific file size, resize images, convert JPG and WebP files, edit PDFs and prepare image batches for your website.',
     canonical: `${SITE_URL}/tools`,
   });
 
@@ -120,18 +122,14 @@ export default function FreeTools() {
           </React.Fragment>
         ))}
 
+        <aside className="tool-next">
+          <div><strong>Working on a client project?</strong><p>Group your reference photos in collections and keep your favorite assets together.</p></div>
+          {isLoggedIn ? <Link to="/collections">Open collections</Link> : <button type="button" onClick={()=>toggleAuthModal('signup','tool_directory')}>Create a free account</button>}
+        </aside>
         <section className="tool-seo-section tool-guide-copy" style={{ maxWidth: '860px', margin: '48px auto 0' }}>
-          <h2>Why Creators Trust PikFinder’s Browser-Based Toolkit</h2>
-          <p>
-            Most online image utilities ask you to upload personal photos, ID documents, or confidential client artwork onto remote servers just to compress a JPEG, convert an iPhone HEIC shot, or strip GPS metadata. PikFinder takes a privacy-first approach: every compressor, resizer, format converter, OCR text scanner, QR generator, PDF utility, and AI background remover runs 100% locally inside your web browser using HTML5 Canvas and WebAssembly.
-          </p>
-          <p>
-            Because files never leave your device, processing starts immediately with zero upload queues, zero bandwidth limits, and complete peace of mind for passports, signatures, invoices, and unreleased brand graphics. You never hit surprise export paywalls, forced account registrations, or ugly corner watermarks.
-          </p>
-          <p>
-            Need to meet strict upload requirements on exam portals, banking KYC systems, or CMS dashboards? Use our exact-target tools like Compress Image to 20KB, Compress Image to 50KB, Compress Image to 1MB, or Increase Image Size when forms enforce minimum byte rules. Preparing assets for faster websites and better Core Web Vitals? Convert heavy PNGs and JPGs into lightweight WebP or AVIF, extract brand colors with the Palette Extractor, or design complete graphics inside Creator Studio.
-          </p>
-        </section>
+          <h2>Choose a tool for your file</h2>
+          <p>For forms with an upload limit, start with Compress Image and choose a target size. For a website, resize to the display width before converting to WebP.</p>
+          <p>For a folder of product photos, use Smart Batch Processor to apply the same settings and download a size report. Check the processing details on each tool before using sensitive files.</p></section>
       </main>
     </div>
   );

@@ -108,7 +108,8 @@ function shellFooter() {
         <div class="footer-links">
           <div class="link-group">
             <h4>Platform</h4>
-            <a href="/">Discover</a>
+            <a href="/search">Discover</a>
+            <a href="/pricing">Plans and pricing</a>
             <a href="/community">PikCircle Community</a>
             <a href="/collections">Collections</a>
             <a href="/studio">Creator Studio</a>
@@ -384,13 +385,27 @@ for (const tool of TOOLS) {
 
 // ---- Tools hub ----
 {
+  const path='/pricing';
+  const title='PikFinder pricing | Free tools and Zoho pilots';
+  const description='Compare free creative tools, a personal workspace and a paid Zoho integration pilot.';
+  const body='<section class="tool-page"><h1>PikFinder pricing</h1><h2>Quick tasks</h2><p>Use <a href="/tools">free image tools</a> without an account.</p><h2>Personal workspace</h2><p>Create a free account to save favorites and organize collections.</p><h2>Zoho integration</h2><p>Paid pilots are quoted by scope. <a href="/contact?topic=zoho-pilot">Request a quote</a>.</p></section>';
+  writePage(path,renderPage({title,description,path,body}));
+  count++;
+}
+{
   const path = '/tools';
-  const title = `${TOOLS.length}+ Free Image & PDF Tools — No Signup | PikFinder`;
-  const description =
-    'Free browser-based tools: compress images to exact KB targets, resize, crop, convert formats (JPG, PNG, WebP, AVIF, HEIC), remove backgrounds, edit PDFs, extract text, and more. Your files never leave your device.';
+  const title = 'Free Image & PDF Tools | Compress, Resize & Convert | PikFinder';
+  const description = 'Find tools to compress photos to a specific file size, resize images, convert JPG and WebP files, edit PDFs and prepare image batches for your website.';
+  const listed = CATEGORIES.flatMap(cat=>TOOLS.filter(t=>t.category===cat.id));
+  const schema = {
+    '@context':'https://schema.org','@type':'ItemList',name:'Free image tools',
+    numberOfItems:listed.length,
+    itemListElement:listed.map((t,i)=>({'@type':'ListItem',position:i+1,name:t.name,url:new URL(t.route||'/tools/'+t.slug,SITE_URL).href}))
+  };
+  const ld = '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>';
   const body = `
     <div class="tool-page">
-      <header class="tool-page-header"><h1>Free Creator Tools</h1><p>${esc(description)}</p></header>
+      <header class="tool-page-header"><h1>Free image tools</h1><p>${esc(description)}</p></header>
       ${CATEGORIES.map((cat) => {
         const tools = TOOLS.filter((t) => t.category === cat.id);
         if (!tools.length) return '';
@@ -402,13 +417,11 @@ for (const tool of TOOLS) {
           .join('')}</div></section>`;
       }).join('')}
       <section class="tool-seo-section tool-guide-copy">
-        <h2>Why Creators Trust PikFinder’s Browser-Based Toolkit</h2>
-        <p>Most online image utilities ask you to upload personal photos, ID documents, or confidential client artwork onto remote servers just to compress a JPEG, convert an iPhone HEIC shot, or strip GPS metadata. PikFinder takes a privacy-first approach: every compressor, resizer, format converter, OCR text scanner, QR generator, PDF utility, and AI background remover runs 100% locally inside your web browser using HTML5 Canvas and WebAssembly.</p>
-        <p>Because files never leave your device, processing starts immediately with zero upload queues, zero bandwidth limits, and complete peace of mind for passports, signatures, invoices, and unreleased brand graphics. You never hit surprise export paywalls, forced account registrations, or corner watermarks.</p>
-        <p>Need to meet strict upload requirements on exam portals, banking KYC systems, or CMS dashboards? Use our exact-target tools like Compress Image to 20KB, Compress Image to 50KB, Compress Image to 1MB, or Increase Image Size when forms enforce minimum byte rules. Preparing assets for faster websites and better Core Web Vitals? Convert heavy PNGs and JPGs into lightweight WebP or AVIF, extract brand colors with Palette Extractor, or design complete graphics inside Creator Studio.</p>
-      </section>
+        <h2>Choose a tool for your file</h2>
+          <p>For forms with an upload limit, start with Compress Image and choose a target size. For a website, resize to the display width before converting to WebP.</p>
+          <p>For a folder of product photos, use Smart Batch Processor to apply the same settings and download a size report. Check the processing details on each tool before using sensitive files.</p></section>
     </div>`;
-  writePage(path, renderPage({ title, description, path, body }));
+  writePage(path, renderPage({ title, description, path, ld, body }));
   count++;
 }
 

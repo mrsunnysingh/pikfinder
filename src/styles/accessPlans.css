@@ -1,0 +1,28 @@
+.access-plans{width:min(1120px,92%);margin:clamp(32px,6vw,80px) auto 96px;color:var(--text)}
+.access-plans header{max-width:790px;margin-bottom:36px}
+.access-plans header small{letter-spacing:.18em;font-size:11px;font-weight:650;color:var(--text-muted)}
+.access-plans header h1{font-size:clamp(34px,5vw,64px);line-height:1.06;letter-spacing:-.055em;margin:16px 0}
+.access-plans p{line-height:1.6;color:var(--text-muted);margin:0}
+.access-plans header p{max-width:610px;font-size:17px}
+.access-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.access-option{display:flex;flex-direction:column;padding:clamp(20px,2.3vw,32px);border-radius:22px;border:1px solid var(--border);background:var(--bg-elevated)}
+.access-option h2,.access-option li,.access-option :is(a,button){display:flex;align-items:center;gap:10px;color:inherit}
+.access-option h2{font-size:18px;letter-spacing:-.025em}
+.access-option strong{font-size:clamp(31px,3vw,40px);letter-spacing:-.045em;margin:32px 0 4px}
+.access-option p,.access-option li{font-size:14px}
+.access-option ul{border-top:1px solid var(--border);padding:22px 0 0;list-style:none;margin:23px 0 26px}
+.access-option li{align-items:start;line-height:1.5;margin-bottom:12px}
+.access-option svg{flex:none}
+.access-option li svg{margin-top:2px}
+.access-option :is(a,button){margin-top:auto;width:100%;border:1px solid var(--border-strong);border-radius:13px;padding:14px 16px;justify-content:space-between;background:none;font-weight:600;font-size:14px}
+.access-account{background:#163c32;color:#fff;--border:#ffffff38}
+.access-account p{color:#c6ddd1}
+.access-account :is(a,button){background:#d8f6b6;color:#123224;border-color:transparent}
+.access-option :is(a,button):hover{box-shadow:0 0 0 2px #76ab90}
+.access-faq{max-width:800px;margin:52px auto}
+.access-faq h2{font-size:26px;letter-spacing:-.03em;margin-bottom:12px}
+.access-faq details{border-bottom:1px solid var(--border);padding:18px 0}
+.access-faq summary{cursor:pointer;font-weight:600}
+.access-faq p{margin-top:12px}
+.access-faq a{text-decoration:underline}
+@media(max-width:860px){.access-grid{grid-template-columns:1fr}.access-option strong{margin-top:16px}.access-option ul{margin:16px 0;padding-top:16px}.access-plans{max-width:580px}}

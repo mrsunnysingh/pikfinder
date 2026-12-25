@@ -32,7 +32,7 @@ export default function Footer() {
         <div className="footer-links">
           <div className="link-group">
             <h4>Platform</h4>
-            <Link to="/">Discover</Link>
+            <Link to="/search">Discover</Link>
             <Link to="/community">PikCircle Community</Link>
             <Link to="/collections">Collections</Link>
             <Link to="/studio">Creator Studio</Link>
@@ -40,7 +40,7 @@ export default function Footer() {
             <Link to="/pdf-editor">PDF Editor</Link>
             <Link to="/tools">Free Tools</Link>
             <a href="https://www.figma.com/community/plugin/1663285303127319860" target="_blank" rel="noopener noreferrer">Figma Plugin ↗</a>
-            {PAYMENTS_ENABLED && <Link to="/billing">Creator Pro</Link>}
+            <Link to="/pricing">{PAYMENTS_ENABLED ? "Creator Pro" : "Plans and pricing"}</Link>
           </div>
           <div className="link-group">
             <h4>Popular Tools</h4>

@@ -129,10 +129,11 @@ export default function Home() {
 function DiscoveryHome() {
   const navigate = useNavigate();
   const showToast = useToast();
-  const { isFavorite, toggleFavorite } = useContext(AppContext);
+  const { isFavorite, toggleFavorite, isLoggedIn, toggleAuthModal } = useContext(AppContext);
 
   const [query, setQuery] = useState('');
   const [mediaType, setMediaType] = useState('photo');
+  const [projectsOpened,setProjectsOpened]=useState(false);
   const [libraryItems, setLibraryItems] = useState([]);
   const [libraryLoading, setLibraryLoading] = useState(true);
   const [libraryError, setLibraryError] = useState('');
@@ -275,6 +276,11 @@ function DiscoveryHome() {
                   </button>
                 ))}
               </div>
+            <div className="pf-workspace-entry">
+                {isLoggedIn ? <Link to="/dashboard">Return to your workspace <ArrowUpRight size={16}/></Link> :
+                <><button type="button" onClick={()=>toggleAuthModal('signup','home_workspace')}>Create a free account <ArrowUpRight size={16}/></button>
+                <span>Save favorites and organize client collections.</span></>}
+              </div>
             </div>
 
             <QuickExport />
@@ -291,9 +297,9 @@ function DiscoveryHome() {
             <span>Try a workflow</span>
             {Object.entries(solutions).map(([id,team])=><Link key={id} to={'/?solution='+id}>{team.label} <ArrowUpRight size={14}/></Link>)}
           </nav>
-          <details className="pf-project-drawer">
+          <details className="pf-project-drawer" onToggle={e=>{if(e.currentTarget.open)setProjectsOpened(true)}}>
           <summary>Client projects <span>Logos, watermarks &amp; saved export settings</span></summary>
-          <ClientProjects/>
+          {projectsOpened && <ClientProjects/>}
         </details>
       </div>
       {/* Section 2: In the library now (Justified contact sheet) */}

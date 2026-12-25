@@ -1,0 +1,41 @@
+.admin-page.admin-page{max-width:1260px;padding:clamp(24px,4vw,54px) 4% 80px;color:var(--ink)}
+.admin-page .owner-tag{display:block;font:600 11px var(--font-mono,monospace);color:var(--accent-strong);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px}
+.admin-page .admin-head h1{font-size:clamp(32px,4vw,48px);letter-spacing:-.05em;line-height:1.1}
+.admin-page .admin-sub{color:var(--ink-muted);margin-top:8px}
+.admin-page .admin-tabs{display:flex;flex-wrap:wrap;gap:4px;border:none;background:var(--surface-sunken);padding:5px;border-radius:14px;width:fit-content;max-width:100%;margin:24px 0}
+.admin-page .admin-tab{min-height:42px;border:0;border-radius:10px;padding:8px 16px;color:var(--ink-muted);margin:0}
+.admin-page .admin-tab.active{color:var(--ink);background:var(--surface);box-shadow:0 2px 6px #15142a14}
+.admin-page .admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:26px}
+.admin-page .admin-kpi,.owner-revenue{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:20px;border-radius:18px;min-height:136px;color:var(--ink);text-align:left;overflow-wrap:anywhere}
+.admin-page .admin-kpi,.admin-page .admin-card{box-shadow:none;background:var(--surface);border:1px solid var(--rule)}
+.admin-page .admin-kpi:hover{background:var(--accent-tint);border-color:var(--accent-strong)}
+.admin-page .admin-kpi-icon{margin:0;color:var(--accent-strong)}
+.admin-page .admin-kpi-value,.owner-revenue strong{font-size:clamp(26px,2.5vw,36px);font-weight:600;letter-spacing:-.04em;line-height:1.15;font-variant-numeric:tabular-nums}
+.admin-page .admin-kpi-label,.owner-revenue span{margin:0;font-size:14px;color:var(--ink-muted)}
+.owner-revenue{background:radial-gradient(ellipse at top right,#8869fe,transparent 70%),#39238d;color:white}
+.owner-revenue span{color:#eeeaff}
+.admin-page .admin-grid{gap:18px}
+.admin-page .admin-card{min-width:0;border-radius:18px;padding:22px}
+.admin-page .admin-card h3{font-size:19px;letter-spacing:-.035em}
+.admin-page .admin-table th{background:var(--surface-sunken);color:var(--ink-muted);font-size:12px}
+.admin-page .admin-table td{padding-block:14px}
+.admin-page .admin-table tbody tr:hover{background:var(--accent-tint)}
+.admin-page .admin-modal-overlay{z-index:1500;background:#14112970;backdrop-filter:blur(5px)}
+.admin-page .admin-modal,.admin-page .admin-denied{background:var(--surface);color:var(--ink);border-color:var(--rule);border-radius:22px}
+.admin-page .admin-modal-head{flex-wrap:wrap;gap:12px}
+.owner-search{display:flex;align-items:center;gap:12px;padding:14px 20px}
+.owner-search input{border:1px solid var(--rule);border-radius:10px;background:var(--canvas);color:var(--ink);padding:12px;min-width:0;flex:1}
+.admin-page .admin-denied{padding:42px 26px;text-align:center;box-shadow:0 14px 60px #28125d0c;border-top:4px solid var(--accent)}
+.admin-page .admin-denied>svg{margin:12px auto;color:var(--accent-strong)}
+.admin-page .admin-denied p{color:var(--ink-muted);line-height:1.6;margin:12px auto 24px;max-width:38ch}
+@media(max-width:800px){
+.admin-page .admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-page .admin-kpi,.owner-revenue{padding:14px;min-height:122px}
+.admin-page .admin-grid{grid-template-columns:100%}
+.admin-page .admin-card{padding:16px}
+.admin-page .admin-tab{font-size:13px;padding:6px 9px}
+.admin-page .admin-tabs{width:100%}
+.admin-page .admin-tab{flex:1;justify-content:center;white-space:nowrap}
+.admin-page .admin-tab svg{display:none}
+.admin-page .admin-kpi-label,.owner-revenue span{font-size:13px}
+}

@@ -1,3 +1,5 @@
+
+import { analyzePhoto, placeImage } from './photoAssist';
 import React, { useEffect, useRef, useState, useCallback, useContext } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { AppContext } from '../context/AppContext';
@@ -392,7 +394,7 @@ function TemplateThumb({ tmpl, onClick, locked = false }) {
           style={{ aspectRatio: `${dims.w} / ${dims.h}` }}
           dangerouslySetInnerHTML={{ __html: svg }}
         />
-        <span className={`studio-tpl-badge ${isPro ? 'pro' : 'free'}`}>{isPro ? 'Pro' : 'Free'}</span>
+        {!tmpl.featured && <span className={`studio-tpl-badge ${isPro ? 'pro' : 'free'}`}>{isPro ? 'Pro' : 'Free'}</span>}
         {locked && <span className="studio-tpl-lock" aria-hidden="true"><Lock size={13} weight="fill" /></span>}
         <span className="studio-tpl-quick"><span className="studio-tpl-use">{locked ? <><Lock size={12} weight="bold" /> Unlock</> : <><Plus size={13} weight="bold" /> Use</>}</span></span>
       </span>
@@ -458,6 +460,11 @@ export default function StudioApp() {
   const [aiOpen, setAiOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiStatus, setAiStatus] = useState('');        // transient status / hint line
+  const [assistSmall,setAssistSmall]=useState(false);
+  const canGenerate = false;
+  const [generating,setGenerating] = useState(false);
+  const [palette,setPalette] = useState(null);
+
   const clipboard = useRef(null); // copy/paste buffer for layer(s)
 
   // -- Freehand drawing (pen / brush / pencil / eraser)
@@ -1656,9 +1663,11 @@ export default function StudioApp() {
     }
     setPresetId(tmpl.presetId);
     if (tmpl.custom) setCustom(tmpl.custom);
-    setBgWithHistory(tmpl.bg);
+    setBg(tmpl.bg);
     const mapped = tmpl.layers.map(l => ({ ...l, id: uid() }));
-    setLayersWithHistory(mapped);
+    setLayers(mapped);
+    saveHistory(mapped,tmpl.bg);
+    setZoom(1);
     setSelectedId(null);
     // Hydrate photo layers so image backgrounds actually render - and route remote
     // photos through the proxy so the design stays exportable (untainted canvas).
@@ -2459,65 +2468,71 @@ export default function StudioApp() {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
-        setLayersWithHistory(layers.map(x => x.id === id ? { ...x, src: dataUrl, el: img, filter: 'none' } : x));
+        if(!layersRef.current.some(x=>x.id===id && x.el===sel.el)){
+          setBgBusy(null);setAiStatus('Photo changed. Select it and try again.');return;
+        }
+        setLayersWithHistory(prev=>prev.map(x=>x.id===id ? {...x,src:dataUrl,el:img} : x));
+        setAiStatus(kind==='blur'?'Background blurred.':'Cutout ready. The canvas background is still visible.');
         setBgBusy(null);
       };
-      img.onerror = () => setBgBusy(null);
+      img.onerror = () => {setBgBusy(null);setAiStatus('Photo could not be decoded. Try another photo.')};
       img.src = dataUrl;
     } catch (e) {
       console.error(e);
       setBgBusy(null);
-      alert('Background processing failed. Try a clearer subject, or a smaller image.');
+      setAiOpen(true);setAiStatus('Could not isolate the subject. Check your connection and retry with a clearer photo.');
     }
   };
 
-  // --- AI prompt bar actions ---
-  // Generate a background image from the prompt via /api/ai-bg (gated behind
-  // OPENAI_API_KEY server-side). Blob is same-origin, so it stays export-safe.
   const generateAiBackground = async () => {
-    const prompt = aiPrompt.trim();
-    if (!prompt) { setAiStatus('Describe the background you want first.'); return; }
-    if (aiStatus === 'Generating…') return;
-    setAiStatus('Generating…');
-    try {
-      const size = dims.w === dims.h ? '1024x1024' : dims.w > dims.h ? '1536x1024' : '1024x1536';
-      const r = await fetch('/api/ai-bg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, size }) });
-      const ct = r.headers.get('content-type') || '';
-      if (!r.ok || !ct.includes('image')) {
-        const data = await r.json().catch(() => ({}));
-        setAiStatus(data.detail || 'AI backgrounds aren’t available right now.');
+    const prompt=aiPrompt.trim();
+    if(!prompt||!canGenerate||generating||bgBusy)return;
+    setGenerating(true);
+    setAiStatus('Generating background...');
+    try{
+      const size=dims.w===dims.h?'1024x1024':dims.w>dims.h?'1536x1024':'1024x1536';
+      const response=await fetch('/api/ai-bg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,size}),signal:AbortSignal.timeout(95000)});
+      if(!response.ok||!response.headers.get('content-type')?.startsWith('image/')){
+        
+        setAiStatus(response.status===429?'Too many requests. Please try again in a minute.':'Generation unavailable. Your design has not changed.');
         return;
       }
-      const url = URL.createObjectURL(await r.blob());
-      const img = new Image();
-      img.onload = () => {
-        const layer = {
-          id: uid(), type: 'image', el: img, src: url, name: 'AI background', opacity: 1,
-          x: 0, y: 0, w: dims.w, h: dims.h,
-          adjust: { brightness: 100, contrast: 100, saturation: 100, blur: 0 },
-          imgStyle: { rotate: 0, flipH: false, flipV: false, radius: 0, shadow: 0 },
-        };
-        setLayersWithHistory(prev => [layer, ...prev]); // drop behind everything
-        setAiStatus(''); setAiPrompt('');
-      };
-      img.onerror = () => setAiStatus('Couldn’t load the generated image.');
-      img.src = url;
-    } catch {
-      setAiStatus('AI background failed - please try again.');
-    }
+      const src=await fileToDataUrl(await response.blob());
+      const el=new Image();
+      el.src=src;
+      await el.decode();
+      const layer={id:uid(),type:'image',el,src,name:'AI background',opacity:1,
+        ...placeImage(el.naturalWidth,el.naturalHeight,dims,true),
+        adjust:{brightness:100,contrast:100,saturation:100,blur:0},
+        imgStyle:{rotate:0,flipH:false,flipV:false,radius:0,shadow:0}};
+      setLayersWithHistory(prev=>[layer,...prev]);
+      setAiPrompt('');
+      setAiStatus('Added behind your layers. Remove the foreground photo background to reveal it.');
+    }catch{setAiStatus('Generation failed. Please retry.')}
+    finally{setGenerating(false)}
   };
-  // Route the AI chips. Generate uses /api/ai-bg (live once OPENAI_API_KEY is set;
-  // shows a clear setup message otherwise). Remove/Blur run locally. The rest are
-  // still coming soon.
-  const runAiAction = (id) => {
-    if (id === 'generate') return generateAiBackground();
-    if (id === 'remove' || id === 'blur') {
-      if (sel?.type !== 'image') { setAiStatus('Select an image first, then run this.'); return; }
-      setAiStatus(''); applyBg(id); return;
+
+  function runAiAction(action){
+    if(!sel?.el||sel.type!=='image'||bgBusy||generating)return;
+    setAiStatus('');
+    if(action==='remove'||action==='blur'){applyBg(action);return}
+    if(action==='palette'||action==='enhance'){
+      try{
+        const result=analyzePhoto(sel.el);
+        if(action==='palette'){
+          setPalette({source:sel.el,colors:result.colors});
+          setAiStatus('Choose a color to copy its HEX value.');
+        }else{
+          setLayersWithHistory(prev=>prev.map(l=>l.id===sel.id?{...l,adjust:{...l.adjust,...result.adjust}}:l));
+          setAiStatus('Lighting and color adjusted. Use Undo to revert.');
+        }
+      }catch{setAiStatus('Cannot read this photo. Try uploading the original file.')}
+      return;
     }
-    const names = { expand: 'Expand image', eraser: 'Magic eraser', upscale: 'Image upscaler', palette: 'Palette generator' };
-    setAiStatus(`${names[id] || 'That tool'} is coming soon ✨`);
-  };
+    const placement=placeImage(sel.w,sel.h,dims,action==='fill');
+    setLayersWithHistory(prev=>prev.map(l=>l.id===sel.id?{...l,...placement}:l));
+    setAiStatus(action==='fill'?'Photo fills the canvas. Edges may be cropped.':'Entire photo fits inside the canvas.');
+  }
 
   // Deep link: /studio?img=…&bg=remove|blur (from the Zoho widget) auto-runs the
   // background op once the image has loaded, so the user just clicks Save to Zoho.
@@ -2878,7 +2893,7 @@ export default function StudioApp() {
         {/* Sidebar Navigation */}
         <aside className="studio-sidebar">
           <div className="studio-sidebar-main">
-            <button className="studio-tab studio-tab-ai" title="AI Studio" onClick={() => {setMPane('canvas');setAiOpen(true)}}>
+            <button className="studio-tab studio-tab-ai" aria-pressed={aiOpen} title="AI Studio" onClick={() => {setMPane('canvas');setMoveMenuOpen(false);setAssistSmall(false);setAiOpen(true)}}>
               <Sparkle size={22} weight="fill" /><span>AI Studio</span>
             </button>
             <span className="studio-tab-sep" />
@@ -2888,8 +2903,6 @@ export default function StudioApp() {
               { id: 'images', label: 'Photos', Icon: ImageIcon },
               { id: 'elements', label: 'Elements', Icon: Shapes },
               { id: 'text', label: 'Text', Icon: TextT },
-              { id: 'icons', label: 'Icons', Icon: Star, go: 'elements' },
-              { id: 'shapes', label: 'Shapes', Icon: Square, go: 'elements' },
               { id: 'draw', label: 'Draw', Icon: PenNib },
               { id: 'backgrounds', label: 'Background', Icon: PaintBucket },
               { id: 'brandkit', label: 'Brand Kit', Icon: Drop },
@@ -2928,7 +2941,7 @@ export default function StudioApp() {
               <div className="studio-tpl-panel">
                 <div className="studio-tpl-search">
                   <MagnifyingGlass size={16} />
-                  <input value={tplQuery} onChange={e => setTplQuery(e.target.value)} placeholder="Search templates..." aria-label="Search templates" />
+                  <input value={tplQuery} onChange={e => {setTplQuery(e.target.value);setTplGroup(null)}} placeholder="Search by style or purpose" aria-label="Search templates" />
                 </div>
                 <div className="studio-tpl-cats">
                   {TEMPLATE_CATEGORIES.map(c => (
@@ -2940,7 +2953,7 @@ export default function StudioApp() {
                   const q = tplQuery.trim().toLowerCase();
                   let list = TEMPLATES.filter(t =>
                     (tplCat === 'all' || t.cat === tplCat) &&
-                    (!q || t.name.toLowerCase().includes(q) || t.group.toLowerCase().includes(q))
+                    (!q || t.name.toLowerCase().includes(q) || t.group.toLowerCase().includes(q) || t.layers.some(l=>l.type==='text' && l.text.toLowerCase().includes(q)))
                   );
                   if (tplGroup) list = list.filter(t => t.group === tplGroup);
                   if (list.length === 0) return <div className="studio-empty"><MagicWand size={24} /><p>No templates found.</p></div>;
@@ -2961,10 +2974,10 @@ export default function StudioApp() {
                     <div key={g} className="studio-tpl-section">
                       <div className="studio-tpl-section-head">
                         <span>{g}</span>
-                        {groups[g].length > 4 && <button className="studio-tpl-seeall" onClick={() => setTplGroup(g)}>See all</button>}
+                        {groups[g].length > (g==='Studio picks'?8:4) && <button className="studio-tpl-seeall" onClick={() => setTplGroup(g)}>See all</button>}
                       </div>
                       <div className="studio-tpl-grid">
-                        {groups[g].slice(0, 4).map((t, i) => <TemplateThumb key={i} tmpl={t} locked={STUDIO_PREMIUM_GATING && !!t.premium && !isPremium} onClick={() => loadTemplate(t)} />)}
+                        {groups[g].slice(0, g==='Studio picks'?8:4).map((t, i) => <TemplateThumb key={i} tmpl={t} locked={STUDIO_PREMIUM_GATING && !!t.premium && !isPremium} onClick={() => {loadTemplate(t);setMPane("canvas")}} />)}
                       </div>
                     </div>
                   ));
@@ -3190,6 +3203,7 @@ export default function StudioApp() {
             <span className="studio-vruler-corner" />
           </>}
 
+          <div className="desk-dimensions" aria-hidden="true">{dims.w} x {dims.h} px <span/> {Math.round(fitScale*zoom*100)}%</div>
           {/* Brush-size cursor ring (freehand tools) */}
           {brushRing && (
             <div className="studio-brush-ring" style={{ left: brushRing.x, top: brushRing.y, width: brushRing.d, height: brushRing.d, borderColor: drawTool === 'eraser' ? '#ef4444' : drawColor }} />
@@ -3197,39 +3211,40 @@ export default function StudioApp() {
 
           {/* AI prompt bar (Cursor-style) - floats above the dock */}
           {aiOpen && (
-            <div className="studio-ai-bar" onPointerDown={(e) => e.stopPropagation()}>
-              <div className="studio-ai-row">
-                <span className="studio-ai-spark" aria-hidden="true"><Sparkle size={17} weight="fill" /></span>
-                <input
-                  className="studio-ai-input"
-                  autoFocus
-                  value={aiPrompt}
-                  onChange={(e) => { setAiPrompt(e.target.value); if (aiStatus) setAiStatus(''); }}
-                  onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') generateAiBackground(); if (e.key === 'Escape') setAiOpen(false); }}
-                  placeholder="Describe a background to generate…"
-                  aria-label="AI prompt"
-                />
-                <button className="studio-ai-send" onClick={generateAiBackground} disabled={aiStatus === 'Generating…'} aria-label="Generate">
-                  {aiStatus === 'Generating…' ? <span className="studio-ai-spin" /> : <ArrowUp size={17} weight="bold" />}
-                </button>
-                <button className="studio-ai-close" onClick={() => setAiOpen(false)} aria-label="Close AI"><XIcon size={15} /></button>
-              </div>
-              <div className="studio-ai-chips">
-                {[
-                  { id: 'generate', label: 'Generate background', Icon: MagicWand, live: true },
-                  { id: 'remove', label: 'Remove background', Icon: Eraser, live: true },
-                  { id: 'blur', label: 'Blur background', Icon: Drop, live: true },
-                  { id: 'expand', label: 'Expand image', Icon: ArrowsOut, live: false },
-                  { id: 'eraser', label: 'Magic eraser', Icon: PaintBrush, live: false },
-                  { id: 'upscale', label: 'Upscale', Icon: ArrowsOutCardinal, live: false },
-                ].map(({ id, label, Icon, live }) => (
-                  <button key={id} className={`studio-ai-chip ${live ? '' : 'soon'}`} onClick={() => runAiAction(id)}>
-                    <Icon size={14} weight="duotone" /> {label}{live ? '' : <span className="studio-ai-soon">Soon</span>}
-                  </button>
-                ))}
-              </div>
-              {aiStatus && <div className="studio-ai-status">{aiStatus}</div>}
-            </div>
+            <section className={assistSmall?"assist-panel assist-small":"assist-panel"} aria-label="AI Studio" onPointerDown={e=>e.stopPropagation()} onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape')setAiOpen(false)}}>
+              <header><strong><Sparkle weight="fill" size={19}/> AI Studio</strong><button aria-label={assistSmall?'Expand photo tools':'Minimize photo tools'} aria-expanded={!assistSmall} onClick={()=>setAssistSmall(v=>!v)}><CaretDown size={17}/></button><button aria-label="Close AI Studio" onClick={()=>setAiOpen(false)}><XIcon size={17}/></button></header>
+              {sel?.type==='image' && sel.el ? <>
+                <p>Photo tools / Edits run on this device</p>
+                <div className="assist-grid">
+                  {[
+                    ['remove','Remove background',Eraser],['blur','Blur background',Drop],
+                    ['enhance','Auto enhance',MagicWand],['palette','Extract colors',PaintBucket],
+                    ['fit','Fit photo',ArrowsOut],['fill','Fill canvas',Square]
+                  ].map(([key,label,Icon])=><button key={key} disabled={!!bgBusy||generating} onClick={()=>runAiAction(key)}><Icon size={17}/>{label}</button>)}
+                </div>
+                {aiStatus.startsWith('Cutout ready') && <button className="assist-layer" onClick={()=>{setExportCfg(c=>({...c,format:'image/png',transparent:true}));setAiOpen(false);setExportOpen(true)}}><DownloadSimple/>Export transparent PNG</button>}
+                {palette?.source===sel.el && <div className="assist-colors">
+                  {palette.colors.map(color=><button key={color} aria-label={'Copy '+color} onClick={async()=>{
+                    try{await navigator.clipboard.writeText(color);setAiStatus('Copied '+color)}
+                    catch{setAiStatus(color)}
+                  }}><span style={{backgroundColor:color}}/>{color}</button>)}
+                </div>}
+              </> : <>
+                <p>Select a photo layer to edit its background, adjust lighting or extract colors.</p>
+                <div className="assist-grid">
+                  <button onClick={()=>startFileRef.current?.click()}><Upload/>Upload photo</button>
+                  <button onClick={()=>{setActiveTab('images');setFocusMode(false);setMPane('tools');setAiOpen(false)}}><ImageIcon/>Stock photos</button>
+                </div>
+                {!layers.length && <button className="assist-layer" onClick={()=>{setAiStatus('');loadImage('/demos/amber.jpg')}}><img src="/demos/amber.jpg" alt=""/>Try with a sample product</button>}
+                {layers.filter(l=>l.type==='image'&&l.el&&!l.hidden).map((l,i)=><button className="assist-layer" key={l.id} onClick={()=>{setSelectedId(l.id);setAiStatus('')}}><ImageIcon/>{l.name||'Photo '+(i+1)}</button>)}
+              </>}
+              {canGenerate && <form onSubmit={e=>{e.preventDefault();generateAiBackground()}}>
+                <label htmlFor="assist-prompt">Generate background</label>
+                <div><input id="assist-prompt" placeholder="Describe a background" maxLength={800} value={aiPrompt} disabled={generating} onChange={e=>setAiPrompt(e.target.value)}/>
+                <button aria-label="Generate background" disabled={!aiPrompt.trim()||generating||!!bgBusy}><ArrowUp/></button></div>
+              </form>}
+              {(aiStatus||bgBusy)&&<p role="status">{bgBusy||aiStatus}</p>}
+            </section>
           )}
 
           {/* Vector edit-mode contextual toolbar (appears above the main dock) */}
@@ -3263,7 +3278,7 @@ export default function StudioApp() {
               >
                 {toolMode === 'hand' ? <Hand size={18} weight="duotone" /> : toolMode === 'scale' ? <ArrowsOutCardinal size={18} weight="duotone" /> : <Cursor size={18} weight="duotone" />}
               </button>
-              <button className="studio-dock-caret" aria-label="Choose selection tool" aria-haspopup="menu" aria-expanded={moveMenuOpen} title="Choose tool" onClick={() => setMoveMenuOpen(o => !o)}>
+              <button className="studio-dock-caret" aria-label="Choose selection tool" aria-haspopup="menu" aria-expanded={moveMenuOpen} title="Choose tool" onClick={() => {setAiOpen(false); setMoveMenuOpen(o => !o)}}>
                 <CaretDown size={11} weight="bold" />
               </button>
 
@@ -3296,7 +3311,7 @@ export default function StudioApp() {
             <span className="studio-draw-dock-sep" />
 
             {/* Magic AI - trailing accent */}
-            <button className={`studio-dock-ai ${aiOpen ? 'active' : ''}`} aria-label="Magic AI" aria-pressed={aiOpen} title="Magic AI" onClick={() => setAiOpen(o => !o)}><Sparkle size={18} weight="fill" /> <span className="studio-dock-ai-lbl">AI</span></button>
+            <button className={`studio-dock-ai ${aiOpen ? 'active' : ''}`} aria-label="Open AI Studio" aria-pressed={aiOpen} title="AI Studio" onClick={() => {setMoveMenuOpen(false); setAssistSmall(false);setAiOpen(o => !o)}}><Sparkle size={18} weight="fill" /> <span className="studio-dock-ai-lbl">AI Studio</span></button>
           </div>
 
           {moveMenuOpen && (
@@ -4054,6 +4069,7 @@ export default function StudioApp() {
                 <b>Quick insert</b>
                 <p>Select a layer to edit its style and position.</p>
                 <div className="studio-insp-empty-actions">
+                      <button onClick={()=>startFileRef.current?.click()}><Upload size={15}/> Upload from device</button>
                   <button onClick={() => { setDrawTool(null); setToolMode('move'); addText('heading'); }}><TextT size={15} /> Add text</button>
                   <button onClick={() => {setActiveTab('images');setMPane('tools')}}><ImageIcon size={15} /> Add photo</button>
                   <button onClick={() => {setActiveTab('templates');setMPane('tools')}}><MagicWand size={15} /> Browse templates</button>

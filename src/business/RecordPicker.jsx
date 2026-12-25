@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import './recordReview.css';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { X, MagnifyingGlass, ArrowClockwise } from '@phosphor-icons/react';
 import { SERVICE_META } from './serviceMeta';
 import { getModules, getFields, getRecords } from './zohoClient';
@@ -23,46 +24,56 @@ export default function RecordPicker({ template, connectedServices, onFill, onBu
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
 
+  const request = useRef(0);
+  const [syncError,setSyncError]=useState('');
+  const [reviewId,setReviewId]=useState('');
+  const [reviewed,setReviewed]=useState(false);
   // Load modules when service changes.
   useEffect(() => {
     let alive = true;
+    request.current++;setFilter('');setMap({});setSyncError('');setReviewed(false);
     setLoading('modules'); setError(''); setModules([]); setModule(''); setRecords([]); setSelected(new Set());
     getModules(service).then(({ ok, data }) => {
       if (!alive) return;
       if (ok && data?.modules?.length) setModules(data.modules);
       else setError(data?.error ? String(data.error).replace(/_/g, ' ') : 'No modules available.');
     }).catch(() => alive && setError('Could not load modules.')).finally(() => alive && setLoading(''));
-    return () => { alive = false; };
+    return () => { alive = false; request.current++; };
   }, [service]);
 
   const loadModule = useCallback(async (mod) => {
+    const ticket=++request.current;
+    setFilter('');setRecords([]);setMap({});setFields([]);setReviewId('');setSyncError('');setReviewed(false);setLoading('');
     setModule(mod); setError(''); setSelected(new Set());
     if (!mod) return;
     setLoading('records');
     try {
       const f = await getFields(service, mod);
+      if(ticket!==request.current)return;
+      if(!f.ok){setError('Could not load fields. Select the module again.');return}
       const fieldList = f.ok ? (f.data.fields || []) : [];
       setFields(fieldList);
       // Prefer a previously saved mapping; otherwise auto-match by name.
       const saved = loadMapping(service, mod, template.id);
       const { map: autoMap } = autoMapFields(placeholders, fieldList);
-      const active = saved || autoMap;
+      const active = saved ? Object.fromEntries(placeholders.map(key=>[key,fieldList.some(f=>f.key===saved[key])?saved[key]:''])) : autoMap;
       setMap(active);
       setSavedUsed(Boolean(saved));
       // Fetch a page of records, requesting only mapped CRM fields when possible.
       const fieldsParam = service === 'crm' ? Object.values(active).filter(Boolean).join(',') : undefined;
       const r = await getRecords(service, mod, { page: 1, fields: fieldsParam });
+      if(ticket!==request.current)return;
       if (r.ok) setRecords(r.data.records || []);
       else setError(String(r.data?.error || 'Could not load records').replace(/_/g, ' '));
-    } catch { setError('Could not load records.'); }
-    finally { setLoading(''); }
+    } catch { if(ticket===request.current)setError('Could not load records.'); }
+    finally { if(ticket===request.current)setLoading(''); }
   }, [service, placeholders]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggle = (recId) => setSelected((s) => {
+  const toggle = (recId) => {setReviewed(false);setSelected((s) => {
     const n = new Set(s);
     n.has(recId) ? n.delete(recId) : n.add(recId);
     return n;
-  });
+  });};
 
   const shownRecords = filter
     ? records.filter((r) => String(r.label).toLowerCase().includes(filter.toLowerCase()))
@@ -70,13 +81,45 @@ export default function RecordPicker({ template, connectedServices, onFill, onBu
 
   const chosen = records.filter((r) => selected.has(r.id));
 
-  const changeMap = (ph, fieldKey) => {
-    setMap((m) => ({ ...m, [ph]: fieldKey }));
-    setSavedUsed(false);
+  const refreshRows=async next=>{
+    const ticket=++request.current;
+    setLoading('records');setSyncError('');setReviewed(false);
+    try{
+      const keys=[...new Set(Object.values(next).filter(Boolean))];
+      const r=await getRecords(service,module,{page:1,fields:service==='crm'?keys.join(','):undefined});
+      if(ticket!==request.current)return;
+      if(!r.ok)throw Error();
+      const rows=r.data.records||[];
+      setRecords(rows);
+      setSelected(previous=>new Set(rows.filter(row=>previous.has(row.id)).map(row=>row.id)));
+    }catch{
+      if(ticket===request.current)setSyncError('Could not refresh the selected fields. Reload before continuing.');
+    }finally{if(ticket===request.current)setLoading('')}
   };
+  const changeMap=(ph,fieldKey)=>{
+    const next={...map,[ph]:fieldKey};
+    setMap(next);setSavedUsed(false);setReviewed(false);
+    if(service==='crm' && fieldKey && !Object.values(map).includes(fieldKey))refreshRows(next);
+  };
+  const reviewedRows=chosen.map(record=>{
+    const values=applyMap(map,record.fields||{});
+    const missing=placeholders.filter(key=>!String(values[key]??'').trim());
+    return {record,values,missing};
+  });
+  const preview=reviewedRows.find(row=>String(row.record.id)===reviewId)||reviewedRows[0];
+  const incomplete=reviewedRows.filter(row=>row.missing.length);
+  const allVisible=shownRecords.length>0&&shownRecords.every(row=>selected.has(row.id));
+  const toggleVisible=()=>{
+    const next=new Set(selected);
+    for(const row of shownRecords){
+      if(allVisible)next.delete(row.id);else next.add(row.id);
+    }
+    setSelected(next);setReviewed(false);
+  };
+  const blocked=!chosen.length || !!loading || !!error || !!syncError || !placeholders.some(key=>map[key]) || (chosen.length>1 && incomplete.length>0 && !reviewed);
 
   const doUse = () => {
-    if (chosen.length === 0) return;
+    if (blocked) return;
     if (module) saveMapping(service, module, template.id, map); // remember for next time
     if (chosen.length === 1) {
       onFill(applyMap(map, chosen[0].fields));
@@ -122,8 +165,8 @@ export default function RecordPicker({ template, connectedServices, onFill, onBu
                   {placeholders.map((ph) => (
                     <div key={ph} className="biz-maprow">
                       <code>{labelFor[ph] || ph}</code>
-                      <span className="biz-maparrow">←</span>
-                      <select value={map[ph] || ''} onChange={(e) => changeMap(ph, e.target.value)}>
+                      <span className="biz-maparrow" aria-hidden="true">&rarr;</span>
+                      <select aria-label={labelFor[ph]||ph} disabled={!!loading} value={map[ph] || ''} onChange={(e) => changeMap(ph, e.target.value)}>
                         <option value=""> -  none  - </option>
                         {fields.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
                       </select>
@@ -138,11 +181,16 @@ export default function RecordPicker({ template, connectedServices, onFill, onBu
                   <MagnifyingGlass size={15} />
                   <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter records…" />
                 </div>
-                <button className="btn-outline" onClick={() => loadModule(module)} disabled={loading === 'records'}>
+                <button className="btn-outline" onClick={() => refreshRows(map)} disabled={loading === 'records'}>
                   <ArrowClockwise size={14} /> {loading === 'records' ? 'Loading…' : 'Reload'}
                 </button>
               </div>
 
+              {syncError && <p role="alert">{syncError}</p>}
+              {!loading && !syncError && records.length>0 && <div className="zr-actions">
+                <button type="button" disabled={!shownRecords.length} onClick={toggleVisible}>{allVisible?'Deselect':'Select'} visible ({shownRecords.length})</button>
+                {chosen.length>0 && <button type="button" onClick={()=>{setSelected(new Set());setReviewed(false)}}>Clear selection</button>}
+              </div>}
               <div className="biz-reclist">
                 {loading === 'records' && <p className="biz-conn-loading">Loading records…</p>}
                 {loading !== 'records' && shownRecords.length === 0 && <p className="biz-conn-loading">No records found.</p>}
@@ -153,6 +201,17 @@ export default function RecordPicker({ template, connectedServices, onFill, onBu
                   </label>
                 ))}
               </div>
+              {preview && !loading && !syncError && <section className="zr-preview" aria-label="Mapped field preview">
+                <strong>Review mapped values</strong>
+                <select aria-label="Preview selected record" value={String(preview.record.id)} onChange={e=>setReviewId(e.target.value)}>
+                  {reviewedRows.map(({record,missing})=><option key={record.id} value={String(record.id)}>{record.label} ({missing.length} blank)</option>)}
+                </select>
+                <dl>{placeholders.map(key=><div key={key}><dt>{labelFor[key]||key}</dt><dd>{preview.missing.includes(key)?<em>{map[key]?'Empty':'Not mapped'}</em>:String(preview.values[key])}</dd></div>)}</dl>
+                {!placeholders.some(key=>map[key])?<p>Map at least one field to continue.</p>:incomplete.length>0?<div>
+                  <p>{incomplete.length} of {chosen.length} selected records have blank fields.</p>
+                  {chosen.length>1 && <label><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/> Generate with blank fields</label>}
+                </div>:<p>All mapped values are present.</p>}
+              </section>}
             </>
           )}
         </div>
@@ -170,7 +229,7 @@ export default function RecordPicker({ template, connectedServices, onFill, onBu
             </label>
           )}
           <button className="btn-outline" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={chosen.length === 0} onClick={doUse}>
+          <button className="btn-primary" disabled={blocked} onClick={doUse}>
             {chosen.length > 1 ? `Generate ${chosen.length} (zip)` : 'Fill form'}
           </button>
         </div>

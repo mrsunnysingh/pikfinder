@@ -15,7 +15,7 @@ async function getSession() {
       const ort = await import('onnxruntime-web');
       ort.env.wasm.numThreads = 1;
       return ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'] });
-    })();
+    })().catch(error=>{sessionPromise=null;throw error;});
   }
   return sessionPromise;
 }
@@ -50,7 +50,8 @@ export async function computeSubjectMask(img, onStatus = () => {}) {
   const mimg = maskSmall.getContext('2d').createImageData(MODEL_SIZE, MODEL_SIZE);
   let min = 1, max = 0;
   for (let i = 0; i < mask.length; i++) { if (mask[i] < min) min = mask[i]; if (mask[i] > max) max = mask[i]; }
-  const range = max - min || 1;
+  if(max-min < 0.0001) throw Error('No distinct subject detected');
+  const range = max-min;
   for (let i = 0; i < MODEL_SIZE * MODEL_SIZE; i++) {
     const a = Math.round(((mask[i] - min) / range) * 255);
     mimg.data[i * 4] = 255; mimg.data[i * 4 + 1] = 255; mimg.data[i * 4 + 2] = 255; mimg.data[i * 4 + 3] = a;

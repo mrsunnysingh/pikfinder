@@ -1,3 +1,4 @@
+import SearchPins from '../components/SearchPins';
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -97,6 +98,7 @@ export default function Collections() {
 
       {/* Your collections */}
       <section className="my-collections">
+        <SearchPins library/>
         <div className="my-collections-head">
           <h2>Your collections</h2>
           {!creating && <button className="btn-primary" onClick={() => (user ? setCreating(true) : toggleAuthModal('login'))} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 10, fontSize: 14 }}><Plus weight="bold" /> New collection</button>}

@@ -1,3 +1,4 @@
+import '../styles/toolDesk.css';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -19,12 +20,10 @@ export default function FreeTools() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return TOOLS;
-    return TOOLS.filter(
-      (tool) =>
-        tool.name.toLowerCase().includes(q) ||
-        tool.description.toLowerCase().includes(q) ||
-        tool.keywords?.some((k) => k.includes(q))
-    );
+    return TOOLS.filter(tool=>{
+      const text=[tool.name,tool.short,tool.description,tool.slug,...(tool.keywords||[])].join(' ').toLowerCase().replace(/[-_]/g,' ');
+      return q.split(/[\s_-]+/).every(word=>text.includes(word));
+    });
   }, [query]);
 
   const grouped = useMemo(() => {
@@ -38,38 +37,25 @@ export default function FreeTools() {
   }, [filtered, selectedCategory]);
 
   return (
-    <>
-      <header className="page-header" style={{ padding: '60px 4% 36px', textAlign: 'center' }}>
-        <h1 style={{ fontSize: 'clamp(2rem, 3.5vw, 2.75rem)', fontWeight: 800, marginBottom: '12px' }}>Free Creator Tools</h1>
-        <p className="text-pretty" style={{ color: 'var(--text-muted)', maxWidth: '640px', margin: '0 auto 32px', fontSize: '1.05rem', lineHeight: 1.55 }}>
-          {TOOLS.length} privacy-first tools for images, PDFs, and design. Zero file uploads, no watermarks, and no sign-up required.
-        </p>
-        
-        <div style={{ maxWidth: '540px', margin: '0 auto', position: 'relative' }}>
-          <MagnifyingGlass size={20} style={{ position: 'absolute', left: '18px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          <input
-            type="search"
-            placeholder="Search 50+ tools... e.g. compress, upscale, heic"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search tools"
-            style={{ 
-              width: '100%', padding: '14px 18px 14px 50px', fontSize: '0.98rem',
-              background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)',
-              borderRadius: 'var(--radius-pill)', color: 'var(--text)', outline: 'none',
-              boxShadow: 'var(--shadow-sm)', transition: 'all 0.2s'
-            }}
-            onFocus={(e) => { e.target.style.borderColor = 'var(--primary)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-soft)'; }}
-            onBlur={(e) => { e.target.style.borderColor = 'var(--border-strong)'; e.target.style.boxShadow = 'var(--shadow-sm)'; }}
-          />
+    <div className="tool-directory">
+      <header className="directory-intro">
+        <div className="directory-lead">
+          <div><small>PIKFINDER / TOOLBOX</small>
+            <h1>Free image tools</h1>
+            <p>Resize a photo, remove a background or prepare a whole folder for the web.</p>
+          </div>
+          <Link to="/tools/smart-batch-processor">Process multiple images <ArrowRight/></Link>
         </div>
-
+        <div className="directory-search"><MagnifyingGlass size={22}/>
+          <input type="search" aria-label="Search tools" placeholder="Search tools by name or task" value={query} onChange={e=>setQuery(e.target.value)}/>
+          <span role="status">{grouped.reduce((sum,g)=>sum+g.tools.length,0)} tools</span>
+        </div>
         {/* Category Filter Pills */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '960px', margin: '24px auto 0' }}>
+        <div className="directory-categories" role="group" aria-label="Tool category">
           <button
             type="button"
             className={`quick-chip ${selectedCategory === 'all' ? 'quick-chip-accent' : ''}`}
-            onClick={() => setSelectedCategory('all')}
+            aria-pressed={selectedCategory==='all'} onClick={() => setSelectedCategory('all')}
           >
             All Tools ({TOOLS.length})
           </button>
@@ -78,7 +64,7 @@ export default function FreeTools() {
               key={cat.id}
               type="button"
               className={`quick-chip ${selectedCategory === cat.id ? 'quick-chip-accent' : ''}`}
-              onClick={() => setSelectedCategory(cat.id)}
+              aria-pressed={selectedCategory===cat.id} onClick={() => setSelectedCategory(cat.id)}
             >
               {cat.name.split('&')[0].trim()}
             </button>
@@ -105,7 +91,7 @@ export default function FreeTools() {
                 <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text)', marginBottom: '6px' }}>{cat.name}</h2>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.94rem', margin: 0 }}>{cat.blurb}</p>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '22px' }}>
+              <div className="directory-grid">
                 {cat.tools.map((tool, i) => (
                   <motion.div
                     key={tool.slug}
@@ -113,19 +99,17 @@ export default function FreeTools() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(ci * 0.02 + i * 0.015, 0.3) }}
                   >
-                    <Link to={toolPath(tool)} style={{
+                    <Link className="directory-card" to={toolPath(tool)} style={{
                       display: 'flex', flexDirection: 'column', height: '100%',
                       padding: '24px', background: 'var(--bg-elevated)', border: '1px solid var(--border)',
                       borderRadius: 'var(--radius-lg)', textDecoration: 'none', transition: 'all var(--dur) var(--ease-out)',
                       boxShadow: 'var(--shadow-xs)',
                     }}
-                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = 'var(--shadow-md)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'var(--shadow-xs)'; }}
                     >
                       <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text)', marginBottom: '8px' }}>{tool.short}</h3>
                       <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px', flex: 1, lineHeight: 1.5 }}>{tool.description.split('.')[0]}.</p>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--primary)', fontSize: '0.88rem', fontWeight: 600 }}>
-                        <span>Open Tool</span> <ArrowRight weight="bold" size={13} />
+                        <span>Open tool</span> <ArrowRight weight="bold" size={13} />
                       </span>
                     </Link>
                   </motion.div>
@@ -149,6 +133,6 @@ export default function FreeTools() {
           </p>
         </section>
       </main>
-    </>
+    </div>
   );
 }

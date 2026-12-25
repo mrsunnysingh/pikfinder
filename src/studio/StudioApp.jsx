@@ -3,6 +3,8 @@ import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { AppContext } from '../context/AppContext';
 import { useToast } from '../components/Toast';
 import { STUDIO_PREMIUM_GATING } from '../config/features';
+import './studioTouch.css';
+import './editorDesk.css';
 import ColorField from './ColorField';
 import {
   Upload, TextT, Square, Circle as CircleIcon, Trash, DownloadSimple,
@@ -447,8 +449,8 @@ export default function StudioApp() {
   const [renamingId, setRenamingId] = useState(null); // layer being renamed
   const [crop, setCrop] = useState(null); // active crop {id,x,y,w,h,ix,iy,iw,ih}
   const [canvasCrop, setCanvasCrop] = useState(null); // crop the whole artboard {x,y,w,h,iw,ih}
-  const [leftW, setLeftW] = useState(320);  // context panel width
-  const [rightW, setRightW] = useState(320); // inspector width
+  const [leftW, setLeftW] = useState(292);  // context panel width
+  const [rightW, setRightW] = useState(276); // inspector width
   const [rulerGuides, setRulerGuides] = useState([]); // [{axis:'x'|'y', pos}]
   const [guideDrag, setGuideDrag] = useState(null);    // live guide being dragged
   const [bgBusy, setBgBusy] = useState(null);          // AI bg status text or null
@@ -495,6 +497,7 @@ export default function StudioApp() {
     if (vecEdit) exitVecEdit();      // leave point-edit mode when starting a draw tool
     if (penDraft) commitPen(false); // finish any open pen path before switching
     setDrawTool(t);
+    if(t)setMPane('canvas');
     setToolMode('move');            // leave hand/scale mode when drawing
     setActiveTab('draw');           // open the Draw panel so its settings show
     setDrawSize(DRAW_TOOLS[t]?.size ?? 6);
@@ -598,6 +601,8 @@ export default function StudioApp() {
     };
   }, []);
   const [rightTab, setRightTab] = useState('design'); // context panel tab
+  const [focusMode,setFocusMode]=useState(false);
+  const [phoneSettings,setPhoneSettings]=useState(false);
   const [mPane, setMPane] = useState('canvas'); // mobile pane: 'tools' | 'canvas' | 'design'
   const [tplCat, setTplCat] = useState('all');   // templates category filter
   const [tplQuery, setTplQuery] = useState('');   // templates search
@@ -873,6 +878,7 @@ export default function StudioApp() {
         const layer = mk(0, 0, cw, ch);
         setLayersWithHistory([layer]);
         setSelectedId(layer.id);
+        setMPane('canvas');
         setRightTab('design');
         return;
       }
@@ -882,6 +888,7 @@ export default function StudioApp() {
       const layer = mk((dims.w - w) / 2, (dims.h - h) / 2, w, h);
       setLayersWithHistory([...layers, layer]);
       setSelectedId(layer.id);
+      setMPane('canvas');
       setRightTab('design');
     };
     el.src = proxied;
@@ -1574,6 +1581,7 @@ export default function StudioApp() {
     const t = { id: uid(), type: 'text', text: p.text, x: dims.w/2, y: dims.h/2 - 20, size: p.size, weight: p.weight, align: 'center', spacing: 0, color: inkForBg(), font: 'Inter' };
     setLayersWithHistory([...layers, t]);
     setSelectedId(t.id);
+    setMPane('canvas');
     setRightTab('design');
   };
   
@@ -1585,6 +1593,7 @@ export default function StudioApp() {
     const s = { id: uid(), type: 'shape', shape: kind, x: dims.w/2 - w/2, y: dims.h/2 - h/2, w, h, color: '#8b5cf6' };
     setLayersWithHistory([...layers, s]);
     setSelectedId(s.id);
+    setMPane('canvas');
     setRightTab('design');
   };
 
@@ -1776,6 +1785,46 @@ export default function StudioApp() {
     finally { setTimeout(() => setZohoSaving(false), 1500); }
   };
 
+  const [packBusy,setPackBusy] = useState(false);
+  const [packStatus,setPackStatus] = useState('');
+  const webWidths = [480, 960, 1440, 1920].filter(w=>w*dims.h/dims.w<=4096);
+  async function exportWebSet(){
+    if(packBusy || !webWidths.length) return;
+    setPackBusy(true);
+    setPackStatus('Rendering responsive images...');
+    try {
+      const {default:Zip}=await import('jszip');
+      const archive=new Zip();
+      const base=(projectName||'design').replace(/[^a-z0-9]+/gi,'-').toLowerCase();
+      const variants=[];
+      const canvas=document.createElement('canvas');
+      for(const width of webWidths){
+        const scale=width/dims.w;
+        canvas.width=width;
+        canvas.height=Math.max(1,Math.round(dims.h*scale));
+        paintScene(canvas.getContext('2d'),{scale,transparent:bg.type==='transparent'});
+        const blob=await canvasToBlob(canvas,'image/webp',0.86);
+        if(blob?.type!=='image/webp') throw Error('WebP unavailable');
+        const file=base+'-'+width+'.webp';
+        archive.file(file,blob);
+        variants.push(file+' '+width+'w');
+      }
+      const largest=webWidths[webWidths.length-1];
+      archive.file('embed.html','<img src="'+base+'-'+largest+'.webp" srcset="'+variants.join(', ')+'" sizes="100vw" width="'+largest+'" height="'+canvas.height+'" style="max-width:100%;height:auto" alt="">');
+      canvas.width=canvas.height=1;
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(await archive.generateAsync({type:'blob'}));
+      link.download=base+'-responsive.zip';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      setPackStatus('Web pack ready. Add alt text in embed.html before publishing.');
+    }catch{
+      setPackStatus('Could not create the WebP pack. Try uploading linked images or exporting a single PNG.');
+    }finally{setPackBusy(false)}
+  }
+
   const doExport = async () => {
     try {
       const baseName = (projectName || 'pikfinder-design').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
@@ -1877,7 +1926,10 @@ export default function StudioApp() {
   // group panel/box takes over).
   const sel = selectedIds.length === 1 ? layers.find(l => l.id === selectedId) : null;
   const selLayers = layers.filter(l => selectedIds.includes(l.id));
-  const fitScale = Math.min(1, 800 / dims.w, 600 / dims.h);
+  const compactEditor = typeof window !== 'undefined' && window.innerWidth <= 980;
+  const dockSpace = compactEditor && mPane!=='canvas' ? 0 : 78;
+  const margin = compactEditor ? 28 : 60;
+  const fitScale = Math.min(1, Math.max(48,(viewport.w || 800)-margin) / dims.w, Math.max(48,(viewport.h || 600)-margin-dockSpace) / dims.h);
 
   // Exact bounding box of a layer - matches how draw() renders each type, so
   // the selection overlay and hit-testing wrap the real pixels. For text we
@@ -1925,7 +1977,7 @@ export default function StudioApp() {
     if (!a) return;
     const sw = dims.w * fitScale * z;
     const sh = dims.h * fitScale * z;
-    setPan({ x: (a.clientWidth - sw) / 2, y: (a.clientHeight - sh) / 2 });
+    setPan({ x: (a.clientWidth - sw) / 2, y: (a.clientHeight - dockSpace - sh) / 2 });
   };
 
   // Zoom while keeping the point under (clientX, clientY) fixed on screen.
@@ -1946,7 +1998,7 @@ export default function StudioApp() {
     const r = a.getBoundingClientRect();
     zoomAtPoint(nz, r.left + a.clientWidth / 2, r.top + a.clientHeight / 2);
   };
-  const zoomToFit = () => { setZoom(1); centerCanvas(1); };
+  const zoomToFit = () => { zoomRef.current=1; setZoom(1); centerCanvas(1); };
   const zoom100 = () => { const z = clampZoom(1 / fitScale); setZoom(z); centerCanvas(z); };
   const zoomToSelection = () => {
     const b = groupBox || selBox;
@@ -1975,7 +2027,7 @@ export default function StudioApp() {
 
   // Centre the artboard on load and whenever the canvas size changes.
   useEffect(() => { centerCanvas(zoomRef.current); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dims.w, dims.h, presetId]);
+  }, [dims.w, dims.h, presetId, viewport.w, viewport.h, dockSpace]);
 
   // Wheel: Ctrl/⌘+wheel (or trackpad pinch) zooms to the cursor; plain scroll pans.
   useEffect(() => {
@@ -2593,40 +2645,32 @@ export default function StudioApp() {
   };
 
   return (
-    <div className="studio-layout">
+    <div className={"studio-layout studio-refresh edit-desk"+(phoneSettings?" phone-options":"")+(focusMode?" desk-focus":"")}>
       {/* Onboarding: choose how to start */}
       {showStart && (
-        <div className="studio-start-overlay">
-          <div className="studio-start">
-            <div className="studio-start-head">
-              <h2>Start a new design</h2>
-              <p>Choose how you’d like to begin - you can switch anytime.</p>
+        <div className="launch-studio" role="dialog" aria-modal="true" aria-labelledby="studio-welcome">
+          <main>
+            <header><Link to="/"><Logo size={30} showText={false}/> PikFinder Studio</Link><button onClick={()=>setShowStart(false)}>Open editor <ArrowRight/></button></header>
+            <div className="launch-hero">
+              <div><small>CREATOR STUDIO</small><h2 id="studio-welcome">What will you<br/>create today?</h2>
+              <button onClick={()=>startFileRef.current?.click()}><Upload size={19}/> Upload a photo</button></div>
+              <div className="launch-art" aria-hidden="true"><img src="/demos/poppy.jpg" alt=""/><img src="/demos/amber.jpg" alt=""/></div>
             </div>
-            <div className="studio-start-grid">
-              <button className="studio-start-card" onClick={() => setShowStart(false)}>
-                <span className="studio-start-ic"><Square size={26} weight="duotone" /></span>
-                <strong>Blank canvas</strong>
-                <span>Start from scratch on an empty artboard.</span>
-              </button>
-              <button className="studio-start-card accent" onClick={() => { setShowStart(false); startFileRef.current?.click(); }}>
-                <span className="studio-start-ic"><ImageIcon size={26} weight="duotone" /></span>
-                <strong>Edit a photo</strong>
-                <span>Upload an image and start editing right away.</span>
-              </button>
-              <button className="studio-start-card" onClick={() => { setActiveTab('templates'); setShowStart(false); }}>
-                <span className="studio-start-ic"><MagicWand size={26} weight="duotone" /></span>
-                <strong>Browse templates</strong>
-                <span>Pick a ready-made design and customize it.</span>
-              </button>
+            <h3>Choose a starting point</h3>
+            <div className="launch-choices">
+              <button onClick={()=>setShowStart(false)}><Square/><strong>Blank canvas</strong><span>{dims.w} x {dims.h} px</span></button>
+              <button onClick={()=>{setActiveTab('templates');setMPane('tools');setShowStart(false)}}><MagicWand/><strong>Templates</strong><span>Customize a layout</span></button>
+              <button onClick={()=>{setActiveTab('images');setMPane('tools');setShowStart(false)}}><ImageIcon/><strong>Stock photos</strong><span>Search the library</span></button>
             </div>
-            <button className="studio-start-skip" onClick={() => setShowStart(false)}>Skip for now</button>
-          </div>
+            <h3>Popular sizes</h3>
+            <div className="launch-sizes">{PRESETS.filter(p=>p.id!=='custom').slice(0,6).map(p=><button key={p.id} onClick={()=>{setPresetId(p.id);setShowStart(false)}}>{p.label} <span>{p.w} x {p.h}</span></button>)}</div>
+          </main>
         </div>
       )}
 
       {/* Always-mounted image picker (used by the start screen + drag/drop) so the
           input never detaches before its change event fires. */}
-      <input ref={startFileRef} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (f) { const u = await fileToDataUrl(f); loadImage(u); } e.target.value = ''; }} />
+      <input ref={startFileRef} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (f) { const u = await fileToDataUrl(f); setShowStart(false); loadImage(u); } e.target.value = ''; }} />
 
       {/* Help & Settings modals (opened from the left rail) */}
       {railModal && (
@@ -2668,7 +2712,14 @@ export default function StudioApp() {
 
       {/* Topbar */}
       <header className="studio-topbar">
+        <div className="touch-head">
+          <Link to="/" aria-label="Exit Studio"><CaretLeft size={20}/></Link>
+          <button title="Undo" aria-label="Undo" disabled={historyIndex<=0} onClick={undo}><ArrowUUpLeft size={20}/></button>
+          <button title="Redo" aria-label="Redo" disabled={historyIndex>=history.length-1} onClick={redo}><ArrowUUpRight size={20}/></button>
+          <button aria-label="Project settings" aria-expanded={phoneSettings} onClick={()=>{setExportOpen(false);setPhoneSettings(v=>!v)}}><Gear size={21}/></button>
+        </div>
         <div className="studio-topbar-left">
+          <button className="touch-close" onClick={()=>setPhoneSettings(false)}>Done</button>
           <Link to="/" className="studio-back" title="Exit Studio" aria-label="Exit Studio"><CaretLeft size={18} weight="bold" /></Link>
           <Link to="/" className="studio-logo-mark" title="PikFinder Home" aria-label="PikFinder Home"><Logo size={28} showText={false} /></Link>
           <span className="studio-wordmark">PikFinder <span className="dim">Studio</span></span>
@@ -2686,7 +2737,7 @@ export default function StudioApp() {
           <button className="studio-btn-icon" onClick={undo} disabled={historyIndex <= 0} title="Undo (Ctrl+Z)"><ArrowUUpLeft size={18} /></button>
           <button className="studio-btn-icon" onClick={redo} disabled={historyIndex >= history.length - 1} title="Redo (Ctrl+Shift+Z)"><ArrowUUpRight size={18} /></button>
           
-          <select value={presetId} onChange={e => setPresetId(e.target.value)}
+          <select aria-label="Canvas size" value={presetId} onChange={e => setPresetId(e.target.value)}
             style={{ background: 'var(--bg-color)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '8px', color: 'var(--text-color)', fontSize: '13px' }}>
             {PRESETS.filter(p => p.id !== 'custom').map(p => <option key={p.id} value={p.id}>{p.label} ({p.w}×{p.h})</option>)}
             <option value="custom">Custom Size</option>
@@ -2702,6 +2753,7 @@ export default function StudioApp() {
         </div>
         
         <div className="studio-topbar-right">
+          <button className="desk-focus-btn" aria-pressed={focusMode} onClick={()=>setFocusMode(v=>!v)} title="Toggle side panels"><ArrowsOut size={16}/>{focusMode?'Show panels':'Focus'}</button>
           <div className="studio-zoombar-head">
             <button className="studio-btn-icon" onClick={() => zoomAtCenter(clampZoom(zoom / 1.2))} title="Zoom out (Ctrl -)" aria-label="Zoom out"><MagnifyingGlassMinus size={15} /></button>
             <button className="studio-zoom-value" onClick={zoomToFit} title="Zoom to fit (Shift 1)">{Math.round(fitScale * zoom * 100)}%</button>
@@ -2720,18 +2772,18 @@ export default function StudioApp() {
               <Upload size={16} /> {zohoSaving ? 'Sending…' : 'Save to Zoho'}
             </button>
           )}
-          <button className="btn-outline studio-savetpl-btn" onClick={saveAsTemplate} disabled={savingTpl} title="Save this design as a reusable template in your Documents (sign in required)">
+          <button aria-label="Save to Documents" className="btn-outline studio-savetpl-btn" onClick={saveAsTemplate} disabled={savingTpl} title="Save this design as a reusable template in your Documents (sign in required)">
             <FloppyDisk size={16} /> {savingTpl ? 'Saving…' : 'Save to Documents'}
           </button>
           <div className="studio-export-wrap">
-            <button className="btn-primary studio-export-btn" onClick={() => setExportOpen(o => !o)}>
+            <button className="btn-primary studio-export-btn" aria-expanded={exportOpen} onClick={() => {setPhoneSettings(false);setExportOpen(o => !o)}}>
               <DownloadSimple size={16} /> Export <CaretDown size={12} />
             </button>
             {exportOpen && (
               <>
                 <div className="studio-export-backdrop" onPointerDown={() => setExportOpen(false)} />
                 <div className="studio-export-pop" onPointerDown={e => e.stopPropagation()}>
-                  <div className="studio-export-title">Export</div>
+                  <div className="studio-export-title">Export design<button className="touch-close" onClick={()=>setExportOpen(false)}>Done</button></div>
 
                   <label className="studio-export-row">
                     <span>Format</span>
@@ -2779,13 +2831,19 @@ export default function StudioApp() {
                   )}
 
                   <div className="studio-export-size">
-                    {exportCfg.format === 'image/svg+xml'
-                      ? `${dims.w}×${dims.h} · scalable vector`
-                      : `${dims.w}×${dims.h} → ${Math.round(dims.w * effExportScale)}×${Math.round(dims.h * effExportScale)} px · always ≥ Full HD`}
+                    {exportCfg.format==='image/svg+xml' ? 'Scalable vector' : Math.round(dims.w*effExportScale)+' x '+Math.round(dims.h*effExportScale)+' px'}
                   </div>
                   <button className="btn-primary studio-export-go" onClick={doExport}>
                     <DownloadSimple size={16} /> Export {exportCfg.format === 'image/svg+xml' ? 'SVG' : exportCfg.format.split('/')[1].replace('jpeg', 'jpg').toUpperCase()}
                   </button>
+                  <div style={{borderTop:'1px solid var(--border)',paddingTop:12,marginTop:12}}>
+                    <strong>Responsive web pack</strong>
+                    <p style={{fontSize:12,lineHeight:1.5,margin:'6px 0 10px'}}>WebP at {webWidths.join(', ') || 'no supported'} px wide, plus HTML. Uses the canvas background.</p>
+                    <button type="button" className="btn-outline" disabled={packBusy||!webWidths.length} onClick={exportWebSet}>
+                      <DownloadSimple size={16}/> {packBusy?'Preparing...':'Download web pack'}
+                    </button>
+                    <div role="status" style={{fontSize:12,marginTop:6}}>{packStatus}</div>
+                  </div>
                 </div>
               </>
             )}
@@ -2796,15 +2854,31 @@ export default function StudioApp() {
       <div className={`studio-workspace pane-${mPane}`}>
         {/* Mobile-only bottom bar to switch between Tools, Canvas and Design.
             Hidden on desktop; lets the editor work on a phone one pane at a time. */}
-        <nav className="studio-mobile-tabs" aria-label="Editor panels">
-          <button className={mPane === 'tools' ? 'active' : ''} onClick={() => setMPane('tools')}>Tools</button>
-          <button className={mPane === 'canvas' ? 'active' : ''} onClick={() => setMPane('canvas')}>Canvas</button>
-          <button className={mPane === 'design' ? 'active' : ''} onClick={() => setMPane('design')}>Design</button>
+        <nav className="studio-mobile-tabs" aria-label="Editor panels" onClick={()=>{setPhoneSettings(false);setMoveMenuOpen(false);setAiOpen(false)}}>
+          {[
+            ['tools','Add',GridFour],
+            ['canvas','Canvas',Square],
+            ['design','Edit',PencilSimple],
+            ['layers','Layers',Copy],
+            ['fit','Fit',MagnifyingGlass]
+          ].map(([id,label,Icon])=>{
+            const active=id==='fit'?false:id==='layers'?mPane==='design'&&rightTab==='layers':id==='design'?mPane==='design'&&rightTab!=='layers':mPane===id;
+            return <button key={id} className={active?'active':''} aria-pressed={id==='fit'?undefined:active}
+              onClick={()=>{
+                if(id==='fit'){setMPane('canvas');requestAnimationFrame(()=>zoomToFit());return}
+                if(id==='layers'||id==='design'){
+                  setRightTab(id==='layers'?'layers':selectedIds.length?'design':'bg');
+                  setMPane('design');
+                }else setMPane(id);
+              }}>
+              <Icon size={21} weight={active?'fill':'regular'}/>{label}
+            </button>
+          })}
         </nav>
         {/* Sidebar Navigation */}
         <aside className="studio-sidebar">
           <div className="studio-sidebar-main">
-            <button className="studio-tab studio-tab-ai" title="AI Studio" onClick={() => setAiOpen(true)}>
+            <button className="studio-tab studio-tab-ai" title="AI Studio" onClick={() => {setMPane('canvas');setAiOpen(true)}}>
               <Sparkle size={22} weight="fill" /><span>AI Studio</span>
             </button>
             <span className="studio-tab-sep" />
@@ -2825,7 +2899,7 @@ export default function StudioApp() {
                 <button
                   key={id}
                   className={`studio-tab ${activeTab === id ? 'active' : ''}`}
-                  onClick={() => { if (target !== 'draw') { if (penDraft) commitPen(false); setDrawTool(null); } setActiveTab(target); }}
+                  onClick={() => { if (target !== 'draw') { if (penDraft) commitPen(false); setDrawTool(null); } setActiveTab(target); setMPane("tools"); setMoveMenuOpen(false); }}
                   title={label}
                 >
                   <Icon size={22} weight="duotone" /><span>{label}</span>
@@ -2878,7 +2952,7 @@ export default function StudioApp() {
                       <>
                         <button className="studio-tpl-back" onClick={() => setTplGroup(null)}><CaretLeft size={14} /> All templates</button>
                         <div className="studio-tpl-grid">
-                          {list.map((t, i) => <TemplateThumb key={i} tmpl={t} locked={STUDIO_PREMIUM_GATING && !!t.premium && !isPremium} onClick={() => loadTemplate(t)} />)}
+                          {list.map((t, i) => <TemplateThumb key={i} tmpl={t} locked={STUDIO_PREMIUM_GATING && !!t.premium && !isPremium} onClick={() => {loadTemplate(t);setMPane("canvas")}} />)}
                         </div>
                       </>
                     );
@@ -3189,25 +3263,10 @@ export default function StudioApp() {
               >
                 {toolMode === 'hand' ? <Hand size={18} weight="duotone" /> : toolMode === 'scale' ? <ArrowsOutCardinal size={18} weight="duotone" /> : <Cursor size={18} weight="duotone" />}
               </button>
-              <button className="studio-dock-caret" aria-label="Choose selection tool" aria-expanded={moveMenuOpen} title="Choose tool" onClick={() => setMoveMenuOpen(o => !o)}>
+              <button className="studio-dock-caret" aria-label="Choose selection tool" aria-haspopup="menu" aria-expanded={moveMenuOpen} title="Choose tool" onClick={() => setMoveMenuOpen(o => !o)}>
                 <CaretDown size={11} weight="bold" />
               </button>
-              {moveMenuOpen && (
-                <div className="studio-dock-menu" role="menu">
-                  {[
-                    { m: 'move', Icon: Cursor, label: 'Move', k: 'V' },
-                    { m: 'hand', Icon: Hand, label: 'Hand tool', k: 'H' },
-                    { m: 'scale', Icon: ArrowsOutCardinal, label: 'Scale', k: 'K' },
-                  ].map(({ m, Icon, label, k }) => (
-                    <button key={m} role="menuitemradio" aria-checked={!drawTool && toolMode === m} className={!drawTool && toolMode === m ? 'active' : ''} onClick={() => pickMoveTool(m)}>
-                      <span className="studio-dock-menu-check">{!drawTool && toolMode === m ? <Check size={13} weight="bold" /> : null}</span>
-                      <Icon size={16} weight="duotone" />
-                      <span className="studio-dock-menu-label">{label}</span>
-                      <span className="studio-dock-menu-key">{k}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+
             </div>
 
             <span className="studio-draw-dock-sep" />
@@ -3232,7 +3291,7 @@ export default function StudioApp() {
 
             {/* Quick insert - just the essentials (the rest live in the left rail) */}
             <button aria-label="Add text" title="Add text" onClick={() => { setDrawTool(null); setToolMode('move'); addText('heading'); }}><TextT size={18} weight="duotone" /></button>
-            <button aria-label="Add shape" title="Shapes &amp; elements" onClick={() => { setDrawTool(null); setToolMode('move'); setActiveTab('elements'); }}><Square size={18} weight="duotone" /></button>
+            <button aria-label="Add shape" title="Shapes &amp; elements" onClick={() => { setDrawTool(null); setToolMode('move'); setFocusMode(false); setActiveTab('elements'); setMPane('tools'); }}><Square size={18} weight="duotone" /></button>
 
             <span className="studio-draw-dock-sep" />
 
@@ -3240,6 +3299,22 @@ export default function StudioApp() {
             <button className={`studio-dock-ai ${aiOpen ? 'active' : ''}`} aria-label="Magic AI" aria-pressed={aiOpen} title="Magic AI" onClick={() => setAiOpen(o => !o)}><Sparkle size={18} weight="fill" /> <span className="studio-dock-ai-lbl">AI</span></button>
           </div>
 
+          {moveMenuOpen && (
+                <div className="studio-dock-menu desk-tool-menu" onPointerDown={e=>e.stopPropagation()} role="menu">
+                  {[
+                    { m: 'move', Icon: Cursor, label: 'Move', k: 'V' },
+                    { m: 'hand', Icon: Hand, label: 'Hand tool', k: 'H' },
+                    { m: 'scale', Icon: ArrowsOutCardinal, label: 'Scale', k: 'K' },
+                  ].map(({ m, Icon, label, k }) => (
+                    <button key={m} role="menuitemradio" aria-checked={!drawTool && toolMode === m} className={!drawTool && toolMode === m ? 'active' : ''} onClick={() => pickMoveTool(m)}>
+                      <span className="studio-dock-menu-check">{!drawTool && toolMode === m ? <Check size={13} weight="bold" /> : null}</span>
+                      <Icon size={16} weight="duotone" />
+                      <span className="studio-dock-menu-label">{label}</span>
+                      <span className="studio-dock-menu-key">{k}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
           {/* Guides (dragged from the rulers) - full-viewport lines, double-click to remove */}
           {rulerGuides.map((g, i) => (
             <div
@@ -3975,13 +4050,13 @@ export default function StudioApp() {
 
             {rightTab === 'design' && selectedIds.length === 0 && (
               <div className="studio-insp-empty">
-                <span className="studio-insp-empty-ic"><Cursor size={24} weight="duotone" /></span>
-                <b>Nothing selected</b>
-                <p>Pick an element on the canvas to edit it - or add something to get started.</p>
+                <div className="desk-summary"><span><Cursor size={18}/> Artboard</span><strong>{dims.w} x {dims.h} px</strong><small>{layers.length} {layers.length===1?'layer':'layers'}</small></div>
+                <b>Quick insert</b>
+                <p>Select a layer to edit its style and position.</p>
                 <div className="studio-insp-empty-actions">
                   <button onClick={() => { setDrawTool(null); setToolMode('move'); addText('heading'); }}><TextT size={15} /> Add text</button>
-                  <button onClick={() => setActiveTab('images')}><ImageIcon size={15} /> Add photo</button>
-                  <button onClick={() => setActiveTab('templates')}><MagicWand size={15} /> Browse templates</button>
+                  <button onClick={() => {setActiveTab('images');setMPane('tools')}}><ImageIcon size={15} /> Add photo</button>
+                  <button onClick={() => {setActiveTab('templates');setMPane('tools')}}><MagicWand size={15} /> Browse templates</button>
                 </div>
               </div>
             )}

@@ -18,7 +18,24 @@ export default function SearchPins(props) {
     signup={isLoggedIn ? null : () => toggleAuthModal('signup')} />;
 }
 
-function Pins({ storageKey, signup, url }) {
+function Pins({ storageKey, signup, url, library }) {
+  const [editing,setEditing]=useState('');
+  const [draft,setDraft]=useState('');
+  const namesKey=storageKey+'.names';
+  const [names,setNames]=useState(()=>{
+    try {return JSON.parse(localStorage.getItem(namesKey))||{}} catch {return {}}
+  });
+  function nameSearch(e){
+    e.preventDefault();
+    if(!draft.trim())return;
+    const updated={...names,[editing]:draft.trim()};
+    try{
+      localStorage.setItem(namesKey,JSON.stringify(updated));
+      setNames(updated);
+      setEditing('');
+      setNotice('Name saved in this browser.');
+    }catch{setNotice('Could not save the name.')}
+  }
   const [pins, setPins] = useState(() => readPins(storageKey));
   const [notice, setNotice] = useState('');
   const pinned = pins.includes(url);
@@ -30,6 +47,13 @@ function Pins({ storageKey, signup, url }) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
       setPins(next);
+      if(remove){
+        const updated={...names};
+        delete updated[link];
+        setEditing('');
+        setNames(updated);
+        localStorage.setItem(namesKey,JSON.stringify(updated));
+      }
       setNotice(remove ? 'Search unpinned.' : 'Pinned in this browser.');
     } catch { setNotice('Browser storage unavailable. Copy the search link instead.'); }
   }
@@ -46,13 +70,17 @@ function Pins({ storageKey, signup, url }) {
     {notice.startsWith('Select') && <input aria-label="Search link" readOnly onFocus={e=>e.target.select()} value={location.origin + url}/>}
     {pinned && signup && <button className="pf-pin-join" onClick={signup}>Sign up free to save images in collections</button>}
   </div>;
-  if (!pins.length && !notice) return null;
+  if (!pins.length && !notice) return library ? <div className="pf-pins"><strong>Smart collections</strong><Link to="/search">Pin a search to save its filters here</Link></div> : null;
   return <section className="pf-pins" aria-label="Pinned searches">
-    <strong>Pinned searches <small>On this browser</small></strong>
+    <strong>{library?'Smart collections':'Pinned searches'} <small>Saved on this browser. Open to refresh results.</small></strong>
     {pins.map(link => {
       const params = new URLSearchParams(link.split('?')[1]);
-      const label = [params.get('q'), ...Array.from(params.values()).slice(1)].join(' · ');
-      return <span key={link}><Link to={link}>{label}</Link><button aria-label={'Unpin ' + label} onClick={()=>toggle(link)}><X/></button></span>;
+      const label = [params.get('q'), ...Array.from(params.values()).slice(1)].join(' / ');
+      if(editing===link)return <form key={link} onSubmit={nameSearch}>
+        <input aria-label="Collection name" maxLength={50} value={draft} onChange={e=>setDraft(e.target.value)} required/>
+        <button disabled={!draft.trim()}>Save</button><button type="button" onClick={()=>setEditing('')}>Cancel</button>
+      </form>;
+      return <span key={link}><Link to={link} title={label}>{names[link]||label}</Link>{library && <button onClick={()=>{setDraft(names[link]||params.get('q'));setEditing(link)}}>Rename</button>}<button aria-label={'Unpin ' + label} onClick={()=>toggle(link)}><X/></button></span>;
     })}
     <small role="status">{notice}</small>
   </section>;

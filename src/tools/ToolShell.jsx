@@ -1,3 +1,4 @@
+import '../styles/toolDesk.css';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { UploadSimple, DownloadSimple, ArrowsClockwise } from '@phosphor-icons/react';
 
@@ -79,13 +80,13 @@ export function Dropzone({ onFiles, accept = 'image/*', multiple = false, label,
   return (
     <div
       className={`tool-dropzone ${dragOver ? 'drag-over' : ''}`}
-      onClick={() => inputRef.current?.click()}
+      onClick={e => { if(e.target!==inputRef.current) inputRef.current?.click(); }}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click(); }}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); inputRef.current?.click(); } }}
       aria-label={label || 'Upload file'}
     >
       <UploadSimple size={36} weight="light" />

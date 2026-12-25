@@ -1,3 +1,4 @@
+import PhotoBatch from './search/PhotoBatch';
 import { useState, useEffect, useCallback, useMemo, useContext, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, DownloadSimple, ArrowSquareOut, LinkSimple } from '@phosphor-icons/react';
@@ -76,11 +77,11 @@ export default function Gallery({
   selectedSources = [],
   page = 1,
   onPageChange,
-  onResetFilter,
   onClearFilters,
   onCountChange,
   onStatusChange,
   variant = 'default',
+  compact = false,
   selectedAssetId = '',
   onSelectAsset,
   onCloseAsset,
@@ -366,6 +367,7 @@ export default function Gallery({
       )}
 
       {displayed.length > 0 && (
+        <PhotoBatch enabled={isLibrary && type === "photo"} items={displayed} key={JSON.stringify([initialQuery,type,filtersKey,sourcesKey])}>
         <JustifiedGallery
           items={displayed}
           isFavorite={isFavorite}
@@ -375,11 +377,12 @@ export default function Gallery({
             setDirectAsset(item);
             onSelectAsset?.(item);
           }}
-          desktopRowHeight={isLibrary ? 260 : 240}
-          tabletRowHeight={isLibrary ? 200 : 160}
+          desktopRowHeight={compact ? 172 : isLibrary ? 260 : 240}
+          tabletRowHeight={compact ? 138 : isLibrary ? 200 : 160}
           gap={isLibrary ? 8 : 14}
-          mobileColumns={isLibrary ? 2 : 1}
+          mobileColumns={compact ? 3 : isLibrary ? 2 : 1}
         />
+        </PhotoBatch>
       )}
 
       {displayed.length > 0 && hasMore && (
@@ -405,7 +408,7 @@ export default function Gallery({
       )}
 
       {activePreviewItem && (
-        <AssetPreviewDialog
+        <AssetPreviewDialog key={activePreviewItem.id}
           item={activePreviewItem}
           relatedPool={items}
           favorite={isFavorite(activePreviewItem.id)}
@@ -422,6 +425,21 @@ export default function Gallery({
   );
 }
 
+
+const filler = new Set('the and for with from that this over under into near against image photo picture stock view showing background beautiful stunning high quality free close featuring'.split(' '));
+function subjects(asset) {
+  const tags = Array.isArray(asset.tags) ? asset.tags.map(t=>t?.title || t).join(' ') : asset.tags || '';
+  const words = (tags+' '+(asset.title||'')).toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) || [];
+  return [...new Set(words.filter(w=>!filler.has(w)))].slice(0,12);
+}
+function rankRelated(item, pool) {
+  const terms = new Set(subjects(item));
+  const shape = a=>Math.sign(a.width-a.height);
+  return pool.filter(r=>String(r.id)!==String(item.id) && r.type===item.type)
+    .map(r=>({r,score: subjects(r).filter(t=>terms.has(t)).length*4 + Number(shape(item)===shape(r)) + Number(Boolean(item.creator)&&item.creator===r.creator)}))
+    .sort((a,b)=>b.score-a.score).slice(0,6).map(entry=>entry.r);
+}
+
 function AssetPreviewDialog({
   item,
   relatedPool,
@@ -435,24 +453,17 @@ function AssetPreviewDialog({
   const [sizeChoice, setSizeChoice] = useState('original');
   const [fetchedRelated, setFetchedRelated] = useState([]);
 
-  const poolMatches = useMemo(
-    () => (relatedPool || []).filter((r) => String(r.id) !== String(item.id)).slice(0, 6),
-    [relatedPool, item.id]
-  );
-
+  const keywords = subjects(item).slice(0,4).join(' ');
+  const poolMatches = useMemo(()=>rankRelated(item,relatedPool || []),[item,relatedPool]);
   useEffect(() => {
-    if (poolMatches.length >= 3) return undefined;
+    if (poolMatches.length >= 3 || !keywords || item.type==='icon') return;
     let alive = true;
-    const kw = String(item.title || item.source || 'architecture').split(/\s+/).slice(0, 2).join(' ');
-    searchMedia(kw, { type: item.type === 'video' ? 'video' : 'photo', perPage: 6 })
-      .then((res) => {
-        if (alive) setFetchedRelated((res?.results || []).filter((r) => String(r.id) !== String(item.id)).slice(0, 6));
-      })
-      .catch(() => { if (alive) setFetchedRelated([]); });
-    return () => { alive = false; };
-  }, [item.id, item.title, item.source, item.type, poolMatches.length]);
-
-  const related = poolMatches.length >= 3 ? poolMatches : fetchedRelated;
+    searchMedia(keywords, {type:item.type,perPage:12})
+      .then(res=>{if(alive)setFetchedRelated(res?.results || [])})
+      .catch(()=>{if(alive)setFetchedRelated([])});
+    return ()=>{alive=false};
+  },[keywords,item.type,poolMatches.length]);
+  const related = poolMatches.length>=3 ? poolMatches : rankRelated(item,[...new Map([...poolMatches,...fetchedRelated].map(r=>[r.id,r])).values()]);
   const maxWidth = sizeChoice === 'large' ? 1600 : sizeChoice === 'medium' ? 1000 : null;
   const dimsText = item.width && item.height ? `${item.width} x ${item.height} px` : 'Original resolution';
 
@@ -567,6 +578,9 @@ function AssetPreviewDialog({
             </Button>
           </div>
 
+          {keywords && <Link className="lt-btn lt-btn-secondary lt-btn-md" to={'/search?'+new URLSearchParams({q:keywords,type:item.type||'photo'})}>
+            Find similar {item.type==='video'?'videos':item.type==='icon'?'icons':'photos'}
+          </Link>}
           {related.length > 0 && (
             <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
               <p className="lt-meta" style={{ margin: '0 0 8px' }}>Related results</p>

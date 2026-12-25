@@ -50,6 +50,12 @@ const DEFAULT_SETTINGS = {
   watermarkOpacity: 0.35,
 };
 
+const DELIVERY_PRESETS = [
+  {label:'Website',maxWidth:1920,quality:82,format:'webp'},
+  {label:'Product catalog',maxWidth:1600,quality:90,format:'webp'},
+  {label:'Email',maxWidth:800,quality:78,format:'jpeg'}
+];
+
 export default function BatchProcessorEngine() {
   const { isLoggedIn, favorites, toggleAuthModal } = useContext(AppContext);
   const [searchParams] = useSearchParams();
@@ -253,6 +259,14 @@ export default function BatchProcessorEngine() {
     }
   };
 
+  function applyDeliveryPreset({format,maxWidth,quality}){
+    if(running||zipBusy)return;
+    setSettings(prev=>({...prev,format,maxWidth,quality,resizeMode:'max-width',allowUpscale:false,targetKB:''}));
+    for(const it of items) if(it.outputUrl) URL.revokeObjectURL(it.outputUrl);
+    setItems(prev=>prev.map(it=>({...it,status:'pending',error:'',outputBlob:null,outputUrl:null,outputName:'',outputSize:0,outputWidth:0,outputHeight:0})));
+    setProgress({done:0,total:0});
+  }
+
   const cancelBatch = () => {
     abortRef.current?.abort();
     setRunning(false);
@@ -266,16 +280,21 @@ export default function BatchProcessorEngine() {
       const zip = new JSZip();
       const folder = zip.folder('pikfinder-batch');
       const usedNames = new Set();
+      const report=[];
+
       ready.forEach((it) => {
         let name = it.outputName || `image-${it.id}.webp`;
-        if (usedNames.has(name)) {
-          const parts = name.split('.');
-          const ext = parts.pop();
-          name = `${parts.join('.')}-${it.id.slice(-4)}.${ext}`;
-        }
-        usedNames.add(name);
+        name=name.replace(/[\\/:*?"<>|]/g,'-').replace(/^\.+/,'image-');
+        const dot=name.lastIndexOf('.');
+        const stem=dot>0?name.slice(0,dot):name;
+        const suffix=dot>0?name.slice(dot):'';
+        let serial=2;
+        while(usedNames.has(name.toLowerCase())) name=stem+'-'+(serial++)+suffix;
+        usedNames.add(name.toLowerCase());
+        report.push({input:it.name,output:name,width:it.outputWidth,height:it.outputHeight,inputBytes:it.size,outputBytes:it.outputBlob.size});
         folder.file(name, it.outputBlob);
       });
+      zip.file('export-report.json',JSON.stringify({exported:report,omitted:items.filter(it=>it.status!=='done').map(it=>({input:it.name,status:it.status}))},null,2));
       const blob = await zip.generateAsync({ type: 'blob' });
       saveBlob(blob, `pikfinder-batch-${new Date().toISOString().slice(0, 10)}.zip`);
       window.dispatchEvent(new CustomEvent('pikfinder:downloaded'));
@@ -401,6 +420,15 @@ export default function BatchProcessorEngine() {
             <span className="pa-meta-tag">EXIF stripped</span>
           </div>
 
+          <div className="pa-field">
+            <strong>Delivery presets</strong>
+            <div style={{display:'grid',gap:6,marginBlock:8}}>
+              {DELIVERY_PRESETS.map(p=><button key={p.label} type="button" disabled={running||zipBusy} className="pa-preset-chip" style={{display:'flex',justifyContent:'space-between',padding:10,flexWrap:'wrap'}} onClick={()=>applyDeliveryPreset(p)}>
+                <strong>{p.label}</strong><span>{p.maxWidth}px / {p.format.toUpperCase()} / {p.quality}%</span>
+              </button>)}
+            </div>
+            <small>Applies a maximum width and clears processed results. Watermarks, filenames and individual overrides stay in place.</small>
+          </div>
           <div className="pa-field">
             <label htmlFor="bp-format">Output format</label>
             <select id="bp-format" value={settings.format} onChange={(e) => setSettings({ ...settings, format: e.target.value })}>

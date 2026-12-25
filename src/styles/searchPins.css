@@ -9,3 +9,12 @@
 .pf-pins .pf-pin-join{background:#5140ce;color:white}
 .pf-pins .pf-pin-join:hover{background:#4031ad}
 .pf-pins input{width:100%;padding:10px}
+.pf-view-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0}
+.pf-view-row .photo-shapes{margin:0}
+.pf-density{margin-left:auto!important;background:var(--bg-inset);border-radius:24px;padding:3px}
+.pf-density button{border:none;background:transparent}
+.my-collections .pf-pins{padding:18px;border:1px solid var(--border);background:var(--bg-elevated);border-radius:16px}
+.my-collections .pf-pins strong{width:100%;font-size:17px}
+.my-collections .pf-pins form{display:flex;flex-wrap:wrap;gap:4px;max-width:100%}
+.my-collections .pf-pins input{min-width:0;max-width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:8px;color:var(--text);background:var(--bg)}
+.my-collections .pf-pins span{flex-wrap:wrap}

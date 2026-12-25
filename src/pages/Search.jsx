@@ -96,6 +96,7 @@ export default function Search() {
   const sort = params.get('sort') === 'newest' ? 'newest' : 'relevance';
   const assetId = params.get('asset') || '';
 
+  const [compact,setCompact]=useState(false);
   const inputRef = useRef(null);
   const filterBtnRef = useRef(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -298,6 +299,16 @@ export default function Search() {
       </div>
 
       <div className="sx-wrap">
+        {q && !assetId && <div className="pf-view-row">
+        {type==='photo' && <div className="photo-shapes" role="group" aria-label="Photo orientation">
+          {SEARCH_FILTERS.find(f=>f.key==='orientation').options.map(opt=>
+            <button key={opt.value} aria-pressed={filterValues.orientation===opt.value}
+              onClick={()=>applyFilters({...filterValues,orientation:opt.value})}>{opt.value==='all'?'All shapes':opt.label}</button>)}
+        </div>}
+        <div className="photo-shapes pf-density" role="group" aria-label="Result size">
+          <button aria-pressed={!compact} onClick={()=>setCompact(false)}>Large</button>
+          <button aria-pressed={compact} onClick={()=>setCompact(true)}>Compact</button>
+        </div></div>}
         {!assetId && <SearchPins key={pinnedParams.toString()} url={q ? '/search?' + pinnedParams : null} />}
         {q || assetId ? (
           <Gallery
@@ -307,12 +318,12 @@ export default function Search() {
             selectedSources={selectedSources}
             page={page}
             onPageChange={(p) => update((next) => { if (p > 1) next.set('page', String(p)); else next.delete('page'); })}
-            onResetFilter={removeFilter}
             onClearFilters={clearFilters}
             onStatusChange={setStatus}
             selectedAssetId={assetId}
             onSelectAsset={(item) => update((next) => next.set('asset', String(item.id)))}
             onCloseAsset={() => update((next) => next.delete('asset'))}
+            compact={compact}
             variant="library"
           />
         ) : (

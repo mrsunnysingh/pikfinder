@@ -1,6 +1,7 @@
 import SearchPins from '../components/SearchPins';
 import {ClientProjects} from '../components/QuickExport';
 import '../styles/creative.css';
+import '../styles/workspaceHome.css';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppContext } from '../context/AppContext';
@@ -27,6 +28,7 @@ function greeting() {
 export default function DashboardHome() {
   const { isLoggedIn, user, favorites, searchHistory, downloadHistory } = useContext(AppContext);
   const navigate = useNavigate();
+  const [panel,setPanel] = useState('Projects');
   const [term, setTerm] = useState('');
   const owner=isLoggedIn?user?.uid:null;
   const [qrState,setQrState]=useState(null);
@@ -54,12 +56,12 @@ export default function DashboardHome() {
   };
 
   // Ordered by actual per-user signals when available, falling back cleanly to core priority:
-  // Search, Free Tools, Studio, My QR Codes, Saved Collections.
+  // Search, Free Tools, Studio, QR codes, Saved Collections.
   const coreActions = useMemo(() => {
     const items = [
       {
         id: 'search',
-        label: 'Discover / Search',
+        label: 'Discover',
         desc: 'Stock photos, videos, and icons',
         to: '/search',
         icon: MagnifyingGlass,
@@ -91,7 +93,7 @@ export default function DashboardHome() {
       },
       {
         id: 'collections',
-        label: 'Saved & Collections',
+        label: 'Collections',
         desc: favList.length ? `${favList.length} saved favorites` : 'Organize your saved assets',
         to: '/collections',
         icon: FolderSimple,
@@ -152,18 +154,9 @@ export default function DashboardHome() {
 
   return (
     <div className="dash-clean pf-dashboard">
-      {/* Focused Workspace Header (single primary CTA: Open Studio) */}
-      <section className="dash-head-bar">
-        <div>
-          <h1>{greeting()}, {firstName}</h1>
-          <p>Start with a client project or pick up a recent design.</p>
-        </div>
-        <Link to="/studio" className="btn-primary dash-primary-cta">
-          Open Studio <ArrowRight size={15} aria-hidden="true" />
-        </Link>
-      </section>
-
-      {/* Search Strip */}
+      <section className="work-cover">
+        <div className="work-kicker">Personal workspace</div>
+        <h1>{greeting()}{firstName !== 'there' && ', ' + firstName}</h1>
       <form className="dash-search-row" onSubmit={(e) => { e.preventDefault(); goSearch(); }}>
         <MagnifyingGlass size={18} aria-hidden="true" />
         <input
@@ -178,8 +171,9 @@ export default function DashboardHome() {
         </button>
       </form>
 
+        <Link to="/studio">Start a design <ArrowRight size={16}/></Link>
+      </section>
       <SearchPins/>
-      <ClientProjects/>
       {/* Priority Tools & Workspaces (ordered by actual user usage + core workflow) */}
       <section className="dash-section" aria-labelledby="dash-core-heading">
         <div className="dash-section-head">
@@ -199,28 +193,15 @@ export default function DashboardHome() {
         </div>
       </section>
 
-      {/* Real Activity Counters (only actual stored user state — zero invented stats) */}
-      <section className="dash-metrics-strip" aria-label="Account summary">
-        <Link to="/favorites" className="dash-metric-pill">
-          <Heart size={15} aria-hidden="true" />
-          <span>Favorites: <strong>{favList.length}</strong></span>
-        </Link>
-        <Link to="/qr-codes" className="dash-metric-pill">
-          <QrCode size={15} aria-hidden="true" />
-          <span>Dynamic QR Codes: <strong>{qrCodes.length}</strong></span>
-        </Link>
-        <Link to="/search" className="dash-metric-pill">
-          <ClockCounterClockwise size={15} aria-hidden="true" />
-          <span>Searches: <strong>{searchList.length}</strong></span>
-        </Link>
-        <div className="dash-metric-pill">
-          <span>Downloads recorded: <strong>{downList.length}</strong></span>
+      <section className="work-library">
+        <div className="work-options" role="group" aria-label="Your work">
+          {['Projects','Designs','Favorites','QR codes'].map(item=>
+            <button key={item} type="button" aria-pressed={panel===item} onClick={()=>setPanel(item)}>{item}</button>)}
         </div>
-      </section>
-
-      <div className="dash-two-col">
+        <div hidden={panel!=='Projects'}><ClientProjects/></div>
+      <div className="work-content">
         {/* Recent Projects (Studio & Saved Templates) */}
-        <section className="dash-panel" aria-labelledby="dash-projects-heading">
+        <section hidden={panel!=='Designs'} className="dash-panel" aria-labelledby="dash-projects-heading">
           <div className="dash-section-head">
             <h2 id="dash-projects-heading" className="dash-h2">Studio designs & templates</h2>
             <Link to="/studio" className="dash-link-btn">Open Studio</Link>
@@ -246,7 +227,7 @@ export default function DashboardHome() {
         </section>
 
         {/* Saved Favorites */}
-        <section className="dash-panel" aria-labelledby="dash-fav-heading">
+        <section hidden={panel!=='Favorites'} className="dash-panel" aria-labelledby="dash-fav-heading">
           <div className="dash-section-head">
             <h2 id="dash-fav-heading" className="dash-h2">Saved Favorites</h2>
             <Link to="/favorites" className="dash-link-btn">View all</Link>
@@ -273,7 +254,7 @@ export default function DashboardHome() {
         </section>
 
         {/* My Dynamic QR Codes */}
-        <section className="dash-panel" aria-labelledby="dash-qr-heading">
+        <section hidden={panel!=='QR codes'} className="dash-panel" aria-labelledby="dash-qr-heading">
           <div className="dash-section-head">
             <h2 id="dash-qr-heading" className="dash-h2">My QR Codes</h2>
             <Link to="/qr-codes" className="dash-link-btn">Manage</Link>
@@ -306,6 +287,26 @@ export default function DashboardHome() {
           )}
         </section>
       </div>
+
+      </section>
+      {/* Real Activity Counters (only actual stored user state — zero invented stats) */}
+      <section className="dash-metrics-strip" aria-label="Account summary">
+        <Link to="/favorites" className="dash-metric-pill">
+          <Heart size={15} aria-hidden="true" />
+          <span>Favorites: <strong>{favList.length}</strong></span>
+        </Link>
+        <Link to="/qr-codes" className="dash-metric-pill">
+          <QrCode size={15} aria-hidden="true" />
+          <span>Dynamic QR Codes: <strong>{qrCodes.length}</strong></span>
+        </Link>
+        <Link to="/search" className="dash-metric-pill">
+          <ClockCounterClockwise size={15} aria-hidden="true" />
+          <span>Searches: <strong>{searchList.length}</strong></span>
+        </Link>
+        <div className="dash-metric-pill">
+          <span>Downloads recorded: <strong>{downList.length}</strong></span>
+        </div>
+      </section>
 
       {/* Recent Searches (only if real searches exist) */}
       {recentSearches.length > 0 && (

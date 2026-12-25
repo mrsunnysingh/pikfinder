@@ -1,0 +1,44 @@
+.pf-dashboard{container-type:inline-size;min-width:0}
+.work-cover{background:linear-gradient(100deg,#211622 8%,#30202af5 34%,#301f2c88 60%,transparent 85%),url(/demos/terrace.jpg) right 37%/68% auto no-repeat,#211622;border-radius:24px;padding:clamp(24px,5cqw,52px);color:white}
+.work-kicker{text-transform:uppercase;letter-spacing:.17em;font-size:11px;font-weight:650;color:#ffdbb3}
+.work-cover h1{color:white;font-size:clamp(29px,5cqw,54px);letter-spacing:-.05em;line-height:1.12;margin:12px 0 24px;overflow-wrap:anywhere}
+.work-cover .dash-search-row{max-width:565px;background:white;border:0;box-shadow:0 6px 22px #0002}
+.work-cover .dash-search-row:focus-within{outline:3px solid #87e2cd}
+.work-cover input{background:white;color:#172331;border:0;font-size:16px}
+.work-cover input::placeholder{color:#596371}
+.work-cover button{background:#132b36;color:white;border:0;min-height:40px}
+.work-cover>a{display:inline-flex;align-items:center;gap:8px;color:white;font-size:14px;font-weight:600;margin-top:18px}
+.work-cover>a:hover{text-decoration:underline}
+.pf-dashboard .dash-core-list{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pf-dashboard .dash-core-item{position:relative;align-items:flex-start;flex-direction:column;padding:17px;gap:14px;min-width:0}
+.pf-dashboard .dash-core-arrow{position:absolute;right:16px;top:24px;transform:rotate(-45deg)}
+.pf-dashboard .dash-core-copy span{white-space:normal;line-height:1.45}
+.pf-dashboard .dash-core-icon{background:#daf5ef;color:#14665d}
+.pf-dashboard .dash-core-item:nth-child(2n) .dash-core-icon{background:#eee6ff;color:#6842a8}
+.pf-dashboard .dash-core-item:nth-child(3) .dash-core-icon{background:#ffead5;color:#9c480f}
+.work-options{display:flex;gap:24px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.work-options button{background:none;color:var(--text-muted);border:0;border-bottom:3px solid transparent;font-size:14px;font-weight:600;padding:14px 0}
+.work-options button[aria-pressed=true]{color:var(--text);border-color:var(--accent-strong)}
+.work-options button:hover{color:var(--accent-strong)}
+.work-library [hidden]{display:none!important}
+.work-library .dash-empty-box{padding:32px;text-align:center;align-items:center}
+.work-content .dash-qr-meta{min-width:0;overflow-wrap:anywhere}
+@container(max-width:800px){
+.work-cover{background:linear-gradient(95deg,#201523ef,#25172999 75%,#26182452),url(/demos/terrace.jpg) center 40%/cover}
+.pf-dashboard .dash-core-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pf-dashboard .dash-core-item:last-child{grid-column:1/-1}
+.pf-dashboard .dash-core-item{flex-direction:row;align-items:center;padding:12px;gap:8px}
+.pf-dashboard .dash-core-arrow,.pf-dashboard .dash-core-copy span{display:none}
+.work-options{gap:0;justify-content:space-between}
+.work-options button{font-size:13px}
+}
+@container(max-width:440px){
+.work-cover{padding:22px 14px;border-radius:18px}
+.work-cover .dash-search-row{padding-left:8px;gap:4px}
+.work-cover .dash-search-row svg{display:none}
+.work-cover input{width:0}
+.work-cover button{padding:6px 10px}
+.pf-dashboard .dash-core-item{flex-direction:column;align-items:flex-start}
+.pf-dashboard .dash-core-item:last-child{flex-direction:row;align-items:center}
+.work-content .dash-section-head{flex-wrap:wrap}
+}

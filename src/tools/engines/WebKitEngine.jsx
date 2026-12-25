@@ -196,7 +196,7 @@ export default function WebKitEngine() {
   }, [searchParams, loadSourceFile]);
 
   const handleLoadSample = async () => {
-    const file = await fetchUrlAsFile('/demos/compress-before.jpg', 'rangefinder-hero');
+    const file = await fetchUrlAsFile('/demos/terrace.jpg', 'terrace-hero');
     await loadSourceFile(file);
   };
 

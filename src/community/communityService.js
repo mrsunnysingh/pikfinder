@@ -1,3 +1,4 @@
+import { loadApprovedPosts } from './publicFeed.js';
 // src/community/communityService.js
 // Central service for PikCircle creative community.
 // Integrates with Firebase Firestore and Firebase Storage with automatic offline/localStorage fallback.
@@ -368,8 +369,7 @@ export async function fetchCommunityPosts({
   if (isFirebaseConfigured && db) {
     try {
       const postsRef = collection(db, 'community_posts');
-      let q = query(postsRef, orderBy('createdAt', 'desc'), limit(50));
-      const snapshot = await getDocs(q);
+      const snapshot = await loadApprovedPosts(postsRef);
       if (!snapshot.empty) {
         const firestorePosts = snapshot.docs.map(doc => ({ postId: doc.id, ...doc.data() }));
         return filterAndSortPosts(firestorePosts, { tab, category, searchQuery, tag, postType, currentUserId, limitCount, page });
@@ -520,7 +520,7 @@ export async function createCommunityPost(postData, currentUser) {
         updatedAt: serverTimestamp()
       });
     } catch (err) {
-      console.warn('[PikCircle] Firestore post creation failed, persisting to local cache:', err);
+      throw new Error('Post was not published. Check your connection and try again.', { cause: err });
     }
   }
 

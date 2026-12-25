@@ -1,6 +1,7 @@
-import React, { useContext, useState, useEffect } from 'react';
+import { useContext, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { X, EnvelopeSimple, CheckCircle, ArrowLeft, User, LockKey, Eye, EyeSlash } from '@phosphor-icons/react';
+import '../styles/authPanel.css';
 import Logo from './Logo';
 import { AppContext } from '../context/AppContext';
 
@@ -106,12 +107,12 @@ export default function AuthModal() {
         // User closed the popup - ignore.
       } else if (code.includes('popup-blocked')) {
         setError('Your browser blocked the sign-in popup. Allow popups for this site and try again.');
-      } else if (code.includes('unauthorized-domain')) {
-        setError(`This domain (${window.location.hostname}) is not authorized. Add it in Firebase Console → Authentication → Settings → Authorized domains.`);
-      } else if (code.includes('operation-not-allowed')) {
-        setError('Google provider is disabled. Enable it in Firebase Console → Authentication → Sign-in method → Google.');
+      } else if (code.includes('network-request-failed')) {
+        setError('Check your connection and try Google again.');
+      } else if (code.includes('internal-error')) {
+        setError('Google sign-in could not finish. Try again in your main browser or use email below.');
       } else {
-        setError(`Google sign-in error: ${code.replace('Firebase: ', '')}`);
+        setError('Google sign-in is unavailable. Try again later or use email.');
       }
     } finally {
       setLoading(false);
@@ -170,10 +171,10 @@ export default function AuthModal() {
               </div>
               <form className="auth-form" onSubmit={handleSubmit}>
                 <div className="input-group">
-                  <label>Email Address</label>
+                  <label htmlFor="pf-Email">Email Address</label>
                   <div className="input-with-icon">
                     <EnvelopeSimple className="field-icon" />
-                    <input
+                    <input id="pf-Email"
                       type="email"
                       placeholder="you@example.com" autoComplete="email"
                       required
@@ -202,15 +203,20 @@ export default function AuthModal() {
   // --- Login / Signup view ---
   return (
     <div className="modal-overlay active" onClick={() => toggleAuthModal()}>
-      <div className="modal-content auth-modal-content" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={isLogin ? 'Log in to PikFinder' : 'Create your PikFinder account'}>
+      <div className="modal-content auth-modal-content pf-auth" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={isLogin ? 'Log in to PikFinder' : 'Create your PikFinder account'}>
         <button className="close-modal" onClick={() => toggleAuthModal()} aria-label="Close"><X /></button>
 
+        <aside className="pf-auth-art" aria-hidden="true">
+          <span>PIKFINDER / STUDIO</span>
+          <strong>{isLogin ? 'Back to your canvas.' : 'Make it yours.'}</strong>
+        </aside>
+        <div className="pf-auth-fields" key={authMode}>
         <div className="auth-header">
           <div className="logo">
-            <Logo size={40} showText={false} />
+            <Logo size={30} showText={true} />
           </div>
-          <h3>{isLogin ? 'Welcome back 👋' : 'Create your account ✨'}</h3>
-          <p>{isLogin ? 'Login to your PikFinder account.' : 'Join millions of creators.'}</p>
+          <h3>{isLogin ? 'Welcome back' : 'Create your account'}</h3>
+          <p>{isLogin ? 'Pick up where you left off.' : 'Save photos, build collections and reuse brand settings.'}</p>
         </div>
 
         <button type="button" className="btn-google w-100" onClick={handleGoogle} disabled={loading}>
@@ -228,10 +234,10 @@ export default function AuthModal() {
         <form className="auth-form" onSubmit={handleSubmit}>
           {!isLogin && (
             <div className="input-group">
-              <label>Full Name</label>
+              <label htmlFor="pf-Full">Full Name</label>
               <div className="input-with-icon">
                 <User className="field-icon" />
-                <input
+                <input id="pf-Full"
                   type="text"
                   placeholder="Your name"
                   value={formData.name}
@@ -241,10 +247,10 @@ export default function AuthModal() {
             </div>
           )}
           <div className="input-group">
-            <label>Email Address</label>
+            <label htmlFor="pf-Email">Email Address</label>
             <div className="input-with-icon">
               <EnvelopeSimple className="field-icon" />
-              <input
+              <input id="pf-Email"
                 type="email"
                 placeholder="you@example.com" autoComplete="email"
                 required
@@ -255,7 +261,7 @@ export default function AuthModal() {
           </div>
           <div className="input-group">
             <div className="label-row">
-              <label>Password</label>
+              <label htmlFor="pf-Password">Password</label>
               {isLogin && (
                 <button type="button" className="forgot-link" onClick={() => switchMode('reset')}>
                   Forgot password?
@@ -264,7 +270,7 @@ export default function AuthModal() {
             </div>
             <div className="input-with-icon">
               <LockKey className="field-icon" />
-              <input
+              <input id="pf-Password"
                 type={showPassword ? 'text' : 'password'}
                 placeholder={isLogin ? '••••••••' : 'Create a strong password'} autoComplete={isLogin ? "current-password" : "new-password"}
                 required
@@ -290,7 +296,7 @@ export default function AuthModal() {
             </label>
           )}
 
-          {error && <p className="auth-error">{error}</p>}
+          {error && <p role="alert" className="auth-error">{error}</p>}
           {showResend && (
             <button type="button" className="btn-text-accent" style={{ margin: '0 auto' }} onClick={handleResend} disabled={loading}>
               Resend verification email
@@ -307,6 +313,7 @@ export default function AuthModal() {
           <button className="btn-text-accent" onClick={() => switchMode(isLogin ? 'signup' : 'login')}>
             {isLogin ? 'Sign up' : 'Log in'}
           </button>
+        </div>
         </div>
       </div>
     </div>

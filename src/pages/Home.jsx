@@ -420,22 +420,23 @@ function DiscoveryHome() {
                 <div style={{ padding: 20, backgroundColor: 'var(--surface-sunken)' }}>
                   <div style={{ border: '1px solid var(--rule)', borderRadius: 14, backgroundColor: 'var(--surface)', padding: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, alignItems: 'center' }}>
                     <img
-                      src="/demos/studio-before.jpg"
-                      alt="Original photograph placed on Studio canvas"
+                      src="/demos/amber.jpg"
+                      alt="Amber perfume bottle on a stone plinth"
                       width={600}
-                      height={450}
+                      height={600}
                       loading="lazy"
                       style={{ width: '100%', height: 'auto', borderRadius: 2, display: 'block' }}
                     />
-                    <div style={{ border: '2px solid var(--accent)', padding: 8, position: 'relative' }}>
+                    <div style={{ border: '2px solid var(--accent)', padding: 5, position: 'relative', containerType: 'inline-size' }}>
                       <img
-                        src="/demos/studio-after.png"
-                        alt="Isolated transparent cutout inside Studio selection frame"
+                        src="/demos/amber.jpg"
+                        alt="Perfume campaign with a custom wordmark"
                         width={600}
-                        height={450}
+                        height={600}
                         loading="lazy"
-                        style={{ width: '100%', height: 'auto', borderRadius: 2, display: 'block' }}
+                        style={{ width: '100%', height: 'auto', filter: 'saturate(.8) contrast(1.08)', borderRadius: 2, display: 'block' }}
                       />
+                      <span aria-hidden="true" style={{position:'absolute',inset:5,display:'grid',placeItems:'center',background:'linear-gradient(transparent 65%, #29150485)',color:'white',font:"500 8cqw Georgia, serif",letterSpacing:'.12em'}}>ORO</span>
                     </div>
                   </div>
                 </div>

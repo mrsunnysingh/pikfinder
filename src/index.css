@@ -10992,3 +10992,29 @@ html { scroll-behavior: smooth; }
 
 
 
+
+#zoho-workflow { scroll-margin-top: calc(var(--header-h, 64px) + 16px); }
+.zoho-pilot-cta-row { display:flex; flex-wrap:wrap; gap:12px; }
+.zoho-deal-picker, .zoho-deal-picker select { min-width:0; max-width:100%; }
+@media (max-width:760px) {
+  .zoho-pilot-cta-row > *, .zoho-step-actions > button { width:100%; justify-content:center; }
+  .zoho-flow-toolbar { gap:14px; margin-bottom:16px; }
+  .zoho-step-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; }
+  .zoho-step-tab { padding:8px 2px; min-height:40px; }
+  .zoho-deal-picker { width:100%; flex-direction:column; align-items:stretch; gap:5px; }
+  .zoho-deal-picker select { width:100%; min-height:44px; font-size:16px; text-overflow:ellipsis; }
+  .zoho-split-grid { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .zoho-deal-card,.zoho-pdf-sheet { padding:14px; min-width:0; overflow-wrap:anywhere; }
+  .zoho-card-head { flex-wrap:wrap; }
+  .zoho-pdf-sheet .zoho-pdf-paper { padding:12px; }
+  .zoho-pdf-paper .zoho-pdf-table :is(th,td) { padding:8px 3px; font-size:12px; }
+  .zoho-pdf-table .num { white-space:nowrap; }
+  .zoho-pdf-paper .zoho-pdf-totals { max-width:100%; }
+  .zoho-flow-section[data-step="deal"] .zoho-pdf-sheet { display:none; }
+  .zoho-flow-section[data-step="quote"] .zoho-pdf-sheet { order:-1; }
+  .zoho-flow-section[data-step="quote"] .zoho-deal-card { background:none; padding:0; border:none; box-shadow:none; }
+  .zoho-flow-section[data-step="quote"] .zoho-deal-card > :not(.zoho-step-actions),
+  .zoho-flow-section[data-step="crm"] .zoho-line-table-wrap { display:none; }
+  .zoho-step-actions { margin-top:0; }
+  .zoho-scope-footer { flex-direction:column; align-items:stretch; }
+}

@@ -1,0 +1,28 @@
+.modal-content.pf-auth {
+  width:min(900px,95vw);max-width:900px;max-height:92dvh;
+  display:grid;grid-template-columns: minmax(0, 1fr) minmax(410px,1.15fr);
+  padding:0;overflow:hidden;border-radius:24px;
+}
+.pf-auth-art {
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:36px;color:white;background:linear-gradient(180deg,#09152380,transparent 42%,#050e22c9),url('/demos/tide.jpg') center/cover,#23334a;
+}
+.pf-auth-art span {font-size:11px;font-weight:600;letter-spacing:.18em}
+.pf-auth-art strong {font-size:clamp(40px,4.3vw,58px);line-height:1.01;letter-spacing:-.05em;text-wrap:balance}
+.pf-auth-fields {overflow-y:auto;overscroll-behavior:contain;padding:32px 42px;min-width:0}
+.pf-auth .auth-header {text-align:left;margin:0 0 20px}
+.pf-auth .auth-header .logo {justify-content:flex-start;margin:0 0 20px}
+.pf-auth .auth-header h3 {font-size:28px;letter-spacing:-.04em;line-height:1.18}
+.pf-auth .auth-header p {font-size:14px;line-height:1.45}
+.pf-auth .auth-divider {margin:16px 0}
+.pf-auth .auth-form {gap:14px}
+.pf-auth .auth-toggle {margin-top:18px}
+.pf-auth .close-modal {z-index:2;background:var(--bg-elevated)}
+.pf-auth button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:780px){
+  .modal-content.pf-auth {width:min(460px,95vw);grid-template-columns:100%;border-radius:18px}
+  .pf-auth-art {display:none}
+  .pf-auth-fields {padding:24px clamp(18px,5vw,32px)}
+  .pf-auth .auth-header h3 {font-size:25px}
+  .pf-auth input:not([type=checkbox]) {font-size:16px}
+}

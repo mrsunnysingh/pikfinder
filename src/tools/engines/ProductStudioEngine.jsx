@@ -316,7 +316,7 @@ export default function ProductStudioEngine() {
   };
 
   const handleLoadSample = async () => {
-    const f = await fetchUrlAsFile('/demos/studio-before.jpg', 'camera-product');
+    const f = await fetchUrlAsFile('/demos/amber.jpg', 'amber-perfume');
     addFiles([f]);
   };
 

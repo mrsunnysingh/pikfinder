@@ -2863,3 +2863,18 @@ a.pf-contact-info-val:hover {
   font-size: 0.86rem;
   margin: 0;
 }
+
+/* Keep the navigation trigger visible even on narrow phones. */
+@media (max-width: 1023px) {
+  .site-header .site-mobile-actions { display:flex; flex-shrink:0; }
+  .site-mobile-actions button[aria-label="Open navigation menu"] {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:44px; height:44px; color:var(--ink); background:var(--surface-sunken);
+    border:1px solid var(--rule); border-radius:12px;
+  }
+  .site-mobile-sheet > * { flex-shrink:0; }
+}
+@media (max-width: 420px) {
+  .site-header-inner { gap:4px; padding-inline:10px; }
+  .site-mobile-actions { gap:2px; }
+}

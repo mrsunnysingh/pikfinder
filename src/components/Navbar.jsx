@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useContext, useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { MagnifyingGlass, List, X, CaretDown } from '@phosphor-icons/react';
@@ -385,10 +386,11 @@ export default function Navbar() {
 
           <IconButton
             label="Open navigation menu"
+            aria-controls={mobileMenuOpen ? "mobile-navigation" : undefined}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen(true)}
           >
-            <List size={20} aria-hidden="true" />
+            <List size={24} weight="bold" aria-hidden="true" />
           </IconButton>
         </div>
       </div>
@@ -413,9 +415,9 @@ export default function Navbar() {
         </div>
       )}
 
-      {mobileMenuOpen && (
+      {mobileMenuOpen && createPortal(
         <div
-          ref={mobileSheetRef}
+          id="mobile-navigation" ref={mobileSheetRef}
           className="site-mobile-sheet"
           role="dialog"
           aria-modal="true"
@@ -446,8 +448,8 @@ export default function Navbar() {
           </nav>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 20 }}>
-            <Link to="/studio" className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>
-              Studio
+            <Link to="/community" className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>
+              Community
             </Link>
             <Link to="/templates" className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>
               Templates
@@ -484,7 +486,8 @@ export default function Navbar() {
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </header>
   );

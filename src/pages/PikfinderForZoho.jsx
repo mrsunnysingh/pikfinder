@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -54,8 +54,8 @@ const DEMO_DEALS = [
 
 const STEPS = [
   { id: 'deal', label: '1. Deal' },
-  { id: 'quote', label: '2. Quote Preview' },
-  { id: 'crm', label: '3. Save to CRM' },
+  { id: 'quote', label: '2. Quote' },
+  { id: 'crm', label: '3. CRM' },
 ];
 
 function formatUsd(n) {
@@ -86,6 +86,15 @@ export default function PikfinderForZoho() {
     const total = subtotal + tax;
     return { subtotal, tax, total };
   }, [deal]);
+
+  const advance = (step) => {
+    setActiveStep(step);
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      const workflow = document.getElementById('zoho-workflow');
+      workflow.focus({ preventScroll: true });
+      workflow.scrollIntoView({ block: 'start' });
+    }
+  };
 
   const handleSelectDeal = (id) => {
     setSelectedDealId(id);
@@ -170,25 +179,29 @@ export default function PikfinderForZoho() {
         </div>
         <h1>Turn a Zoho deal into a branded quote.</h1>
         <p className="zoho-pilot-lead">
-          Preview how sales teams convert deal records into structured line items, totals, and a branded PDF ready to attach back to the deal. Below is an interactive walkthrough using dummy data; production pilots integrate via Zoho Writer.
+          Choose a sample deal, check the totals and download a quote PDF. Try the CRM step without changing any live records.
         </p>
         <div className="zoho-pilot-cta-row">
-          <Link to="/contact?topic=zoho-pilot" className="btn-primary">
+          <button type="button" className="btn-primary" onClick={() => {
+            setActiveStep('deal');
+            document.getElementById('zoho-workflow').focus({preventScroll:true});
+            document.getElementById('zoho-workflow').scrollIntoView({block:'start'});
+          }}>Try a sample deal <ArrowRight size={16} aria-hidden="true" /></button>
+          <Link to="/contact?topic=zoho-pilot" className="btn-outline">
             Request a paid pilot <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
       </header>
 
       {/* Interactive Deal -> Quote Preview -> Save to CRM Walkthrough */}
-      <section className="zoho-flow-section" aria-label="Interactive Zoho Quote Workflow Demo">
+      <section id="zoho-workflow" tabIndex={-1} className="zoho-flow-section" data-step={activeStep} aria-label="Interactive Zoho Quote Workflow Demo">
         <div className="zoho-flow-toolbar">
-          <div className="zoho-step-tabs" role="tablist" aria-label="Workflow steps">
+          <div className="zoho-step-tabs" role="group" aria-label="Workflow steps">
             {STEPS.map((s) => (
               <button
                 key={s.id}
                 type="button"
-                role="tab"
-                aria-selected={activeStep === s.id}
+                aria-pressed={activeStep === s.id}
                 className={`zoho-step-tab ${activeStep === s.id ? 'is-active' : ''}`}
                 onClick={() => setActiveStep(s.id)}
               >
@@ -268,7 +281,7 @@ export default function PikfinderForZoho() {
 
             <div className="zoho-step-actions">
               {activeStep === 'deal' && (
-                <button type="button" className="btn-primary" onClick={() => setActiveStep('quote')}>
+                <button type="button" className="btn-primary" onClick={() => advance('quote')}>
                   Generate Quote Preview <ArrowRight size={15} aria-hidden="true" />
                 </button>
               )}
@@ -283,7 +296,7 @@ export default function PikfinderForZoho() {
                     <DownloadSimple size={15} aria-hidden="true" />
                     {downloadingPdf ? 'Generating…' : 'Download Demo PDF'}
                   </button>
-                  <button type="button" className="btn-primary" onClick={() => setActiveStep('crm')}>
+                  <button type="button" className="btn-primary" onClick={() => advance('crm')}>
                     Next: Save to CRM <ArrowRight size={15} aria-hidden="true" />
                   </button>
                 </>

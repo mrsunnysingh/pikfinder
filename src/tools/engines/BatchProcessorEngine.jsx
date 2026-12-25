@@ -310,8 +310,8 @@ export default function BatchProcessorEngine() {
 
   const handleLoadSamples = async () => {
     const samples = [
-      { url: '/demos/compress-before.jpg', title: 'rangefinder-camera' },
-      { url: '/demos/studio-before.jpg', title: 'studio-desk' },
+      { url: '/demos/poppy.jpg', title: 'orange-poppies' },
+      { url: '/demos/terrace.jpg', title: 'seaside-terrace' },
     ];
     const files = await Promise.all(samples.map((s) => fetchUrlAsFile(s.url, s.title).catch(() => null)));
     addFiles(files.filter(Boolean));

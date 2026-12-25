@@ -4,7 +4,7 @@ import { AppContext } from "../context/AppContext";
 import { lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DownloadSimple, UploadSimple, ArrowRight, Crop } from '@phosphor-icons/react';
 
-const samples = ['/demos/compress-before.jpg','/demos/studio-after.png'];
+const samples = ['/demos/terrace.jpg','/demos/poppy.jpg'];
 const ratios = {Original:0, '1:1':1, '4:5':0.8, '16:9':16/9};
 const kb = blob => (blob.size / 1024).toFixed(1) + ' KB';
 
@@ -124,7 +124,7 @@ export default function QuickExport(){
     </div>
     {error&&<div role="alert">{error}</div>}
     <div className="pf-toolbar pf-bottom">
-      {step===0&&<>{samples.map((src,i)=><button disabled={busy} key={src} aria-label={'Preview sample '+(i+1)} className="pf-thumb" onClick={()=>load(src)}><img src={src} alt=""/></button>)}
+      {step===0&&<>{samples.map((src,i)=><button disabled={busy} key={src} aria-label={i===0?'Preview seaside terrace':'Preview orange poppies'} className="pf-thumb" onClick={()=>load(src)}><img src={src} alt=""/></button>)}
         <button className="pf-primary" onClick={()=>setStep(1)}><Crop size={17}/>Crop image</button></>}
       {step===1&&<><select aria-label="Crop ratio" value={ratio} onChange={e=>setRatio(e.target.value)}>{Object.keys(ratios).map(r=><option key={r}>{r}</option>)}</select>
         {ratio!=='Original'&&<input aria-label="Crop position" type="range" value={position} onChange={e=>setPosition(+e.target.value)}/>}
@@ -453,7 +453,7 @@ function ProjectEditor({scope,workspace,uid}){
       <button disabled={running} className="pf-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();select(e.dataTransfer.files);}} onClick={()=>picker.current.click()}>
         <UploadSimple size={24}/> {rows.length?'Replace photos':'Choose or drop photos'}<small>JPG, PNG, WebP · 20 MB per file · 32 MP max</small>
       </button>
-      <div className="pf-toolbar"><button disabled={running} onClick={()=>select(samples)}>Try two samples</button>
+      <div className="pf-toolbar"><button disabled={running} onClick={()=>select(['/demos/amber.jpg','/demos/poppy.jpg'])}>Try two samples</button>
         <button className="pf-upload" disabled={!valid||running} onClick={()=>{try{localStorage.setItem(presetKey,JSON.stringify(settings));setMessage('Default saved in this browser.');}catch{setMessage('Storage unavailable.');}}}>Save default</button></div>
       <div className="pf-toolbar pf-choices">
         <select aria-label="Export preset" disabled={running} value={selected} onChange={e=>change('preset',e.target.value)}>

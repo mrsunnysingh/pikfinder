@@ -1,3 +1,4 @@
+import SearchPins from '../components/SearchPins';
 import {ClientProjects} from '../components/QuickExport';
 import '../styles/creative.css';
 import { useContext, useEffect, useMemo, useState } from 'react';
@@ -177,6 +178,7 @@ export default function DashboardHome() {
         </button>
       </form>
 
+      <SearchPins/>
       <ClientProjects/>
       {/* Priority Tools & Workspaces (ordered by actual user usage + core workflow) */}
       <section className="dash-section" aria-labelledby="dash-core-heading">

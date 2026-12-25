@@ -240,6 +240,42 @@ service cloud.firestore {
 
       allow delete: if isAdmin();
     }
+    match /clientReviews/{reviewId} {
+      function owner() {
+        return request.auth != null && request.auth.uid == resource.data.owner;
+      }
+      function invited() {
+        return request.auth != null && request.auth.token.email_verified == true
+          && request.auth.token.email.lower() == resource.data.reviewer
+          && request.auth.uid != resource.data.owner
+          && request.time < resource.data.expires;
+      }
+      allow create: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['owner','reviewer','title','preview','expires','state','note','created'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.reviewer is string
+        && request.resource.data.reviewer.size() <= 254
+        && request.resource.data.reviewer.matches('[^@ ]+@[^@ ]+')
+        && request.resource.data.reviewer != request.auth.token.email.lower()
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.preview is string && request.resource.data.preview.size() < 600000
+        && request.resource.data.preview.matches('data:image/webp;base64,[a-zA-Z0-9+/]+=*')
+        && request.resource.data.created == request.time
+        && request.resource.data.expires > request.time
+        && request.resource.data.expires <= request.time + duration.value(8,'d')
+        && request.resource.data.state == 'pending' && request.resource.data.note == '';
+      allow get: if owner() || invited();
+      allow list: if owner() && request.query.limit <= 20;
+      allow update: if invited() && resource.data.state == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','note','responded'])
+        && request.resource.data.responded == request.time
+        && request.resource.data.state in ['approved','changes']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1000
+        && (request.resource.data.state == 'approved' || request.resource.data.note.matches('(?s).*[^ ].*'));
+      allow delete: if owner();
+    }
   }
 }
 

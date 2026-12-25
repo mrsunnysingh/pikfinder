@@ -1,3 +1,4 @@
+import SearchPins from '../components/SearchPins';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MagnifyingGlass, X, SlidersHorizontal } from '@phosphor-icons/react';
@@ -110,6 +111,10 @@ export default function Search() {
 
   const filterValues = useMemo(() => readFilters(params), [params]);
   const activeFilters = SEARCH_FILTERS.filter((f) => filterValues[f.key] !== f.defaultValue);
+
+  const pinnedParams = new URLSearchParams({ q, type });
+  for (const { key } of activeFilters) pinnedParams.set(key, filterValues[key]);
+  if (sort !== 'relevance') pinnedParams.set('sort', sort);
 
   // Shape passed to the results component.
   const galleryFilters = useMemo(() => {
@@ -293,6 +298,7 @@ export default function Search() {
       </div>
 
       <div className="sx-wrap">
+        {!assetId && <SearchPins key={pinnedParams.toString()} url={q ? '/search?' + pinnedParams : null} />}
         {q || assetId ? (
           <Gallery
             initialQuery={q}

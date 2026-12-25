@@ -354,6 +354,7 @@ if (typeof window !== 'undefined') {
  * Fetch feed posts with filtering, tab selection, and pagination
  */
 export async function fetchCommunityPosts({
+  liveOnly = false,
   tab = 'for-you',
   category = 'all',
   searchQuery = '',
@@ -374,9 +375,11 @@ export async function fetchCommunityPosts({
         return filterAndSortPosts(firestorePosts, { tab, category, searchQuery, tag, postType, currentUserId, limitCount, page });
       }
     } catch (err) {
-      console.warn('[PikCircle] Firestore read failed or uninitialized, falling back to local dataset:', err?.message || err);
+      console.warn('[PikCircle] Firestore read failed or uninitialized:', err?.message || err);
     }
   }
+
+  if (liveOnly) return { posts: [], hasMore: false };
 
   // Fallback to local cache (guaranteed to always work)
   const posts = getLocal(LOCAL_POSTS_KEY, SEED_POSTS);

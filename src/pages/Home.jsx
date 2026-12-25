@@ -1,12 +1,12 @@
 import { useContext, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { MagnifyingGlass, ArrowUpRight } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
 import { useToast } from '../components/Toast';
 import { searchMedia } from '../lib/mediaApi';
 import { fetchCommunityPosts } from '../community/communityService';
 import { Button } from '../components/ui/Button';
-import QuickExport, { ClientProjects } from '../components/QuickExport';
+import QuickExport, { ClientProjects, ReviewPage, CampaignPanel } from '../components/QuickExport';
 import '../styles/creative.css';
 import { Skeleton } from '../components/ui/States';
 import JustifiedGallery from '../components/ui/JustifiedGallery';
@@ -86,7 +86,47 @@ const DOC_PREP_TOOLS = [
   },
 ];
 
+const solutions={
+  agencies:{
+    label:'Agencies',brand:'Fieldwork Studio',title:'One client brief, a full set of posts.',
+    intro:'Choose a saved client brand and turn a content calendar into matching visuals. Export a PDF for review or individual PNGs for delivery.',
+    rows:[['The autumn edit','A new season of natural fabrics and soft tailoring.','PREVIEW','See the collection'],['Studio open day','Meet the makers behind this season’s pieces.','SATURDAY','Reserve a spot']],
+    link:'/dashboard',action:'Open workspace'
+  },
+  ecommerce:{
+    label:'Online stores',brand:'Market & Mill',title:'Turn a price list into product offers.',
+    intro:'Map product names, descriptions and prices to a reusable design. Preview each offer before you export the batch.',
+    rows:[['Everyday tote','Heavy cotton canvas with an inside pocket.','₹899','Shop bags'],['Weekend duffel','Room for two days away. Made from recycled nylon.','₹2,499','Explore travel gear']],
+    link:'/tools/product-image-studio',action:'Prepare product photos'
+  },
+  marketing:{
+    label:'Marketing teams',brand:'The Workshop',title:'Build event posts from your schedule.',
+    intro:'Start with a spreadsheet or select records from a connected Zoho account. Make square, portrait or story designs from the same schedule.',
+    rows:[['Design critique','Bring a work in progress for a guided group review.','SESSION 01','Book a seat'],['Portfolio clinic','Get feedback on your next case study.','SESSION 02','Join the session']],
+    link:'/business',action:'Open business tools'
+  }
+};
+
+function SolutionPage({solution}){
+  return <section className="lt-container pf-solution">
+    <Link to="/">← PikFinder</Link>
+    <p className="pf-label">{solution.label} / Sample campaign</p>
+    <h1>{solution.title}</h1>
+    <p>{solution.intro}</p>
+    <div className="pf-toolbar"><Link className="pf-primary" to={solution.link}>{solution.action}</Link><Link to="/contact">Discuss your workflow</Link></div>
+    <CampaignPanel solution={solution}/>
+    <p>CSV files are processed in your browser. Zoho imports need a connected account. The examples use fictional data.</p>
+  </section>;
+}
+
 export default function Home() {
+  const params=new URLSearchParams(useLocation().search);
+  const review=params.get('review'),team=params.get('solution');
+  if(review!==null)return <ReviewPage id={review}/>;
+  return Object.hasOwn(solutions,team)?<SolutionPage key={team} solution={solutions[team]}/>:<DiscoveryHome/>;
+}
+
+function DiscoveryHome() {
   const navigate = useNavigate();
   const showToast = useToast();
   const { isFavorite, toggleFavorite } = useContext(AppContext);
@@ -128,9 +168,9 @@ export default function Home() {
         if (active) setLibraryLoading(false);
       });
 
-    fetchCommunityPosts({ page: 1, limitCount: 3, liveOnly: true })
+    fetchCommunityPosts({ tab: 'latest', page: 1, limitCount: 3, liveOnly: true })
       .then((res) => {
-        const list = Array.isArray(res?.posts) ? res.posts.slice(0, 3) : [];
+        const list = Array.isArray(res?.posts) ? res.posts.filter(post => post?.postId).slice(0, 3) : [];
         if (active && list.length > 0) setCommunityPosts(list);
       })
       .catch(() => { /* omit community band if empty or offline */ });
@@ -246,7 +286,12 @@ export default function Home() {
         {IMAGE_PREP_TOOLS.filter((_,i)=>[0,1,2,4].includes(i)).map(tool=><Link key={tool.slug} to={tool.slug}>{tool.name.replace('Image Format Converter','Convert image')} <ArrowUpRight size={17}/></Link>)}
       </nav>
       <div className="lt-container">
-        <details className="pf-project-drawer">
+        <CampaignPanel/>
+          <nav aria-label="Business examples" className="pf-usecases">
+            <span>Try a workflow</span>
+            {Object.entries(solutions).map(([id,team])=><Link key={id} to={'/?solution='+id}>{team.label} <ArrowUpRight size={14}/></Link>)}
+          </nav>
+          <details className="pf-project-drawer">
           <summary>Client projects <span>Logos, watermarks &amp; saved export settings</span></summary>
           <ClientProjects/>
         </details>
@@ -549,10 +594,10 @@ export default function Home() {
 
             <div className="home-community-grid">
               {communityPosts.map((post, i) => {
-                const imgUrl = post.imageUrl || post.mediaUrl || '';
+                const imgUrl = post.imageAttachments?.[0]?.url || post.imageUrl || post.mediaUrl || '';
                 const aspect = i === 0 ? '4 / 3' : i === 1 ? '1 / 1' : '3 / 4';
                 return (
-                  <Link key={post.id} to={`/community/post/${post.id}`} className="home-community-item">
+                  <Link key={post.postId} to={`/community/post/${encodeURIComponent(post.postId)}`} className="home-community-item">
                     {imgUrl && (
                       <img
                         src={imgUrl}

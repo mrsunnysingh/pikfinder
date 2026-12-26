@@ -97,7 +97,9 @@ export async function loadPdf(source, onProgress) {
   const data = await readSource(source);
   const doc = await pdfjs.getDocument({ data }).promise;
   const pages = [];
-  for (let i = 1; i <= doc.numPages; i++) {
+  const numPages=doc.numPages;
+  try {
+  for (let i = 1; i <= numPages; i++) {
     const page = await doc.getPage(i);
     const vp1 = page.getViewport({ scale: 1 });
     const vpR = page.getViewport({ scale: BG_SCALE });
@@ -114,10 +116,12 @@ export async function loadPdf(source, onProgress) {
       bg: canvas.toDataURL('image/png'),
       layers: blocks,
     });
-    onProgress?.(i, doc.numPages);
+    canvas.width=canvas.height=1;
+    page.cleanup();
+    onProgress?.(i, numPages);
   }
-  try { await doc.destroy(); } catch { /* no-op */ }
-  return { pages, numPages: doc.numPages };
+  return {pages,numPages};
+  } finally { await doc.destroy().catch(()=>{}); }
 }
 
 export { uid };

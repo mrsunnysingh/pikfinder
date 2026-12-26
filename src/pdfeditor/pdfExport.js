@@ -76,7 +76,7 @@ export async function buildPdf(pages, opts = {}) {
           ? await pdf.embedJpg(await recodeToJpeg(bg, 0.55))
           : await pdf.embedPng(dataUrlToBytes(bg));
         page.drawImage(img, { x: 0, y: 0, width: w, height: h });
-      } catch { /* skip bad bg */ }
+      } catch { throw Error('Cannot export page background'); }
     }
 
     for (const l of layers) {
@@ -98,7 +98,7 @@ export async function buildPdf(pages, opts = {}) {
           const base = { width: l.w, height: l.h, opacity: op };
           if (rot) { const p = placeRotated(l.x, l.y, l.w, l.h, rot, h); page.drawImage(img, { ...base, x: p.x, y: p.y, rotate: degrees(p.deg) }); }
           else page.drawImage(img, { ...base, x: l.x, y: flipY(l.y, l.h) });
-        } catch { /* skip bad image */ }
+        } catch { throw Error('Cannot export image'); }
       } else if (l.type === 'draw' && Array.isArray(l.points)) {
         const c = col(l.color || '#111');
         for (let i = 1; i < l.points.length; i++) {
@@ -123,6 +123,13 @@ export async function buildPdf(pages, opts = {}) {
         }
       } else if (l.type === 'text') {
         if (l.original && !l.edited) continue;
+        if (/[^\x20-\x7e\n]/.test(String(l.text || ''))) {
+          const raster=await exportPagePng({w,h,bg:null,layers:[l]},Math.min(2,4096/Math.max(w,h)));
+          if(!raster)throw Error('Text rendering failed');
+          const image=await pdf.embedPng(await raster.arrayBuffer());
+          page.drawImage(image,{x:0,y:0,width:w,height:h});
+          continue;
+        }
         if (l.cover || (l.original && l.edited)) {
           page.drawRectangle({ x: l.x - 1, y: flipY(l.y, l.h), width: l.w + 2, height: l.h, color: col(l.cover || '#ffffff') });
         }
@@ -167,7 +174,7 @@ export async function exportPagePng(pageData, scale = 2) {
   const ctx = cv.getContext('2d');
   ctx.scale(scale, scale);
   const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-  if (bg) { try { ctx.drawImage(await loadImg(bg), 0, 0, w, h); } catch { /* skip */ } }
+  if (bg) { try { ctx.drawImage(await loadImg(bg), 0, 0, w, h); } catch { throw Error('Cannot render image'); } }
 
   for (const l of layers) {
     if (l.hidden) continue;
@@ -177,7 +184,7 @@ export async function exportPagePng(pageData, scale = 2) {
 
     if (l.type === 'whiteout' || l.type === 'shape') { ctx.fillStyle = l.color || '#fff'; ctx.fillRect(l.x, l.y, l.w, l.h); }
     else if (l.type === 'highlight') { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = l.color || '#fde047'; ctx.fillRect(l.x, l.y, l.w, l.h); }
-    else if (l.type === 'image' && l.src) { try { ctx.drawImage(await loadImg(l.src), l.x, l.y, l.w, l.h); } catch { /* skip */ } }
+    else if (l.type === 'image' && l.src) { try { ctx.drawImage(await loadImg(l.src), l.x, l.y, l.w, l.h); } catch { throw Error('Cannot render image'); } }
     else if (l.type === 'draw' && Array.isArray(l.points) && l.points.length > 1) {
       ctx.strokeStyle = l.color || '#111'; ctx.lineWidth = l.width || 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(l.points[0].x, l.points[0].y);

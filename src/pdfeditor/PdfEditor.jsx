@@ -1,3 +1,4 @@
+import './pdfDesk.css';
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
 import {
   CursorClick, TextT, Image as ImageIcon, LinkSimple, Square, PencilSimple, HighlighterCircle,
@@ -14,7 +15,7 @@ import { loadPdf, uid } from './pdfLoad';
 import { buildPdf, exportPagePng } from './pdfExport';
 
 const clone = (a) => JSON.parse(JSON.stringify(a));
-const download = (blob, name) => { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; a.click(); URL.revokeObjectURL(u); };
+const download = (blob, name) => { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); };
 const FONTS = ['Inter', 'Arial', 'Helvetica', 'Times New Roman', 'Georgia', 'Courier New', 'Verdana'];
 const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64];
 const LHS = [1, 1.15, 1.25, 1.4, 1.6, 2];
@@ -51,6 +52,10 @@ export default function PdfEditor() {
     jsonLd: { '@context': 'https://schema.org', '@graph': [{ '@type': 'SoftwareApplication', name: 'PikFinder PDF Editor', applicationCategory: 'BusinessApplication', operatingSystem: 'Web', url: `${SITE_URL}/pdf-editor`, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: 'Edit text and images in any PDF online for free.' }] },
   });
 
+  const [drawer,setDrawer]=useState('');
+  const [autoFit,setAutoFit]=useState(true);
+  const scrollRef=useRef(null);
+  const request=useRef(0);
   const [pages, setPages] = useState(null);
   const [pageIdx, setPageIdx] = useState(0);
   const [docName, setDocName] = useState('document.pdf');
@@ -86,22 +91,32 @@ export default function PdfEditor() {
     setPages((prev) => { if (!prev) return prev; const n = prev.slice(); const cur = n[pageIdx]; n[pageIdx] = { ...cur, layers: typeof updater === 'function' ? updater(cur.layers) : updater }; return n; });
     if (record) snapshot();
   }, [pageIdx, snapshot]);
-  const undo = () => { const h = hist.current; if (!h.past.length) return; const p = h.past.pop(); setPages((s) => { const n = s.slice(); h.future.push({ i: p.i, layers: clone(n[p.i].layers) }); n[p.i] = { ...n[p.i], layers: p.layers }; return n; }); setSel(null); setEditingId(null); };
-  const redo = () => { const h = hist.current; if (!h.future.length) return; const x = h.future.pop(); setPages((s) => { const n = s.slice(); h.past.push({ i: x.i, layers: clone(n[x.i].layers) }); n[x.i] = { ...n[x.i], layers: x.layers }; return n; }); setSel(null); setEditingId(null); };
+  function restore(from,to){
+    const entry=hist.current[from].pop();
+    if(!entry||!pages?.[entry.i])return;
+    hist.current[to].push({i:entry.i,layers:clone(pages[entry.i].layers)});
+    setPages(pages.map((p,i)=>i===entry.i?{...p,layers:entry.layers}:p));
+    setPageIdx(entry.i);setEditingId(null);setSel(null);setDrawer('');
+  }
+  const undo=()=>restore('past','future');
+  const redo=()=>restore('future','past');
 
-  // load ---------------------------------------------------------------------
   const doLoad = useCallback(async (source, name) => {
+    const token=++request.current;
     setError(''); setLoading('Reading PDF…'); setSel(null); setEditingId(null);
     try {
-      const { pages: p } = await loadPdf(source, (i, n) => setLoading(`Rendering page ${i} of ${n}…`));
+      const { pages: p } = await loadPdf(source, (i, n) => token===request.current && setLoading(`Rendering page ${i} of ${n}…`));
+      if(token!==request.current)return;
+      if(!p.length)throw Error('This PDF has no pages.');
+      setTool('select');setAutoFit(true);setDrawer('');
       hist.current = { past: [], future: [] };
       setPages(p); setPageIdx(0); setZoom(1);
       if (name) setDocName(name);
-    } catch (e) { setError(e.message || 'Could not open that PDF.'); }
-    finally { setLoading(''); }
+    } catch (e) { if(token===request.current)setError(e.message || 'Could not open that PDF.'); }
+    finally { if(token===request.current)setLoading(''); }
   }, []);
-  const onDrop = (e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) doLoad(f, f.name); };
-  const appendPdf = async (f) => { try { const { pages: p } = await loadPdf(f); setPages((prev) => [...prev, ...p]); } catch { notify('Could not add that PDF.'); } };
+  const onDrop = (e) => { e.preventDefault(); if(loading)return; const f = e.dataTransfer.files?.[0]; if (f) doLoad(f, f.name); };
+  const appendPdf = async (f) => { const token=request.current;try { const { pages: p } = await loadPdf(f); if(token!==request.current)return;setPages(prev=>prev?[...prev,...p]:prev);notify('Added '+p.length+' pages'); } catch { notify('Could not add that PDF.'); } };
 
   // pointer helpers ----------------------------------------------------------
   const toPage = (e) => { const r = surfaceRef.current.getBoundingClientRect(); return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom }; };
@@ -110,9 +125,9 @@ export default function PdfEditor() {
     const l = layers.find((x) => x.id === id); if (!l) { return; } setSel(id);
     if (l.locked) return;
     const p0 = toPage(e); drag.current = { mode: 'move', id, ox: l.x, oy: l.y, pts0: l.points, px: p0.x, py: p0.y, moved: false };
-    window.addEventListener('pointermove', onDragMove); window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointermove', onDragMove); window.addEventListener('pointerup', onDragEnd); window.addEventListener('pointercancel', onDragEnd);
   };
-  const startResize = (e, id) => { e.stopPropagation(); const l = layers.find((x) => x.id === id); if (!l) return; const p0 = toPage(e); drag.current = { mode: 'resize', id, ow: l.w, oh: l.h, os: l.size, px: p0.x, py: p0.y }; window.addEventListener('pointermove', onDragMove); window.addEventListener('pointerup', onDragEnd); };
+  const startResize = (e, id) => { e.stopPropagation(); const l = layers.find((x) => x.id === id); if (!l) return; const p0 = toPage(e); drag.current = { mode: 'resize', id, ow: l.w, oh: l.h, os: l.size, px: p0.x, py: p0.y }; window.addEventListener('pointermove', onDragMove); window.addEventListener('pointerup', onDragEnd); window.addEventListener('pointercancel', onDragEnd); };
   const onDragMove = (e) => {
     const d = drag.current; if (!d) return; const p = toPage(e); const dx = p.x - d.px, dy = p.y - d.py;
     setPages((prev) => { const n = prev.slice(); const cur = n[pageIdx]; n[pageIdx] = { ...cur, layers: cur.layers.map((l) => {
@@ -126,13 +141,14 @@ export default function PdfEditor() {
       return { ...l, w, h };
     }) }; return n; }); d.moved = true;
   };
-  const onDragEnd = () => { if (drag.current?.moved) snapshot(); drag.current = null; window.removeEventListener('pointermove', onDragMove); window.removeEventListener('pointerup', onDragEnd); };
+  const onDragEnd = () => { if (drag.current?.moved) snapshot(); drag.current = null; window.removeEventListener('pointermove', onDragMove); window.removeEventListener('pointerup', onDragEnd); window.removeEventListener('pointercancel', onDragEnd); };
 
   const RECT_TOOLS = { whiteout: '#ffffff', highlight: '#fde047', shape: null, redact: '#111111' };
   const onSurfaceDown = (e) => {
     if (editingId) { setEditingId(null); return; }
     const p = toPage(e);
     if (tool === 'select') { setSel(null); return; }
+    if (tool === 'image') {imgInput.current?.click();return;}
     if (tool === 'text' || tool === 'fill' || tool === 'comment' || tool === 'formfield') {
       const id = uid('a');
       const isNote = tool === 'comment', isField = tool === 'formfield';
@@ -148,44 +164,62 @@ export default function PdfEditor() {
     } else if (tool === 'link') {
       const id = uid('lk'); drag.current = { mode: 'newrect', id, x0: p.x, y0: p.y, isLink: true };
       setLayers((ls) => [...ls, { id, type: 'link', x: p.x, y: p.y, w: 1, h: 1, url: '', color: '#2563eb', opacity: 1 }]);
-      window.addEventListener('pointermove', onNewRect); window.addEventListener('pointerup', onNewRectEnd);
+      window.addEventListener('pointermove', onNewRect); window.addEventListener('pointerup', onNewRectEnd); window.addEventListener('pointercancel', onNewRectEnd);
     } else if (tool === 'draw' || tool === 'sign') {
       const id = uid('d'); drag.current = { mode: 'draw', id };
       setLayers((ls) => [...ls, { id, type: 'draw', color: tool === 'sign' ? '#1d4ed8' : color, width: tool === 'sign' ? penW + 1 : penW, points: [{ x: p.x, y: p.y }], opacity: 1 }], false);
-      window.addEventListener('pointermove', onDrawMove); window.addEventListener('pointerup', onDrawEnd);
+      window.addEventListener('pointermove', onDrawMove); window.addEventListener('pointerup', onDrawEnd); window.addEventListener('pointercancel', onDrawEnd);
     } else if (tool in RECT_TOOLS) {
       const kind = tool === 'redact' ? 'whiteout' : tool;
       const id = uid('r'); drag.current = { mode: 'newrect', id, x0: p.x, y0: p.y };
       const fill = RECT_TOOLS[tool] ?? color;
       const layer = { id, type: kind, x: p.x, y: p.y, w: 1, h: 1, color: fill, opacity: kind === 'highlight' ? 0.4 : 1 };
       setLayers((ls) => [...ls, layer]);
-      window.addEventListener('pointermove', onNewRect); window.addEventListener('pointerup', onNewRectEnd);
+      window.addEventListener('pointermove', onNewRect); window.addEventListener('pointerup', onNewRectEnd); window.addEventListener('pointercancel', onNewRectEnd);
     }
   };
   const onNewRect = (e) => { const d = drag.current; if (!d) return; const p = toPage(e); setPages((prev) => { const n = prev.slice(); const cur = n[pageIdx]; n[pageIdx] = { ...cur, layers: cur.layers.map((l) => l.id === d.id ? { ...l, x: Math.min(d.x0, p.x), y: Math.min(d.y0, p.y), w: Math.abs(p.x - d.x0), h: Math.abs(p.y - d.y0) } : l) }; return n; }); };
   const onNewRectEnd = () => {
     const d = drag.current; const id = d?.id; const isLink = d?.isLink; drag.current = null;
-    window.removeEventListener('pointermove', onNewRect); window.removeEventListener('pointerup', onNewRectEnd);
+    window.removeEventListener('pointermove', onNewRect); window.removeEventListener('pointerup', onNewRectEnd); window.removeEventListener('pointercancel', onNewRectEnd);
     if (isLink) {
       const url = window.prompt('Link URL (https://…):', 'https://');
       if (!url || url === 'https://') { setLayers((ls) => ls.filter((l) => l.id !== id)); setTool('select'); return; }
       const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-      setLayers((ls) => ls.map((l) => l.id === id ? { ...l, url: href } : l));
+      setLayers((ls) => ls.map((l) => l.id === id ? { ...l, url: href } : l),false);
     }
-    snapshot(); setTool('select'); setSel(id);
+    setTool('select'); setSel(id);
   };
   const onDrawMove = (e) => { const d = drag.current; if (!d) return; const p = toPage(e); setPages((prev) => { const n = prev.slice(); const cur = n[pageIdx]; n[pageIdx] = { ...cur, layers: cur.layers.map((l) => l.id === d.id ? { ...l, points: [...l.points, { x: p.x, y: p.y }] } : l) }; return n; }); };
-  const onDrawEnd = () => { drag.current = null; snapshot(); window.removeEventListener('pointermove', onDrawMove); window.removeEventListener('pointerup', onDrawEnd); };
+  const onDrawEnd = () => { drag.current = null; window.removeEventListener('pointermove', onDrawMove); window.removeEventListener('pointerup', onDrawEnd); window.removeEventListener('pointercancel', onDrawEnd); };
 
   // text edit ----------------------------------------------------------------
-  const beginEdit = (e, id) => { e.stopPropagation(); if (tool !== 'select') return; setSel(id); snapshot(); setEditingId(id); };
+  const beginEdit = (e, id) => { e.stopPropagation(); if (tool !== 'select' || layers.find(l=>l.id===id)?.locked) return; setSel(id); snapshot(); setEditingId(id); };
   // Live sync while typing (no history entry) so the edit is always applied even
   // if the user exports without blurring. Blur/Escape finalises it.
   const liveText = (id, el) => { const text = el.innerText; setLayers((ls) => ls.map((l) => l.id === id ? { ...l, text, edited: true } : l), false); };
   const commitText = (id, el) => { const text = el.innerText; setLayers((ls) => ls.map((l) => l.id === id ? { ...l, text, edited: true } : l), false); setEditingId(null); };
 
   // images -------------------------------------------------------------------
-  const addImage = (dataUrl) => { const im = new Image(); im.onload = () => { const maxW = page.w * 0.5; const w = Math.min(maxW, im.width); const h = w * (im.height / im.width); const id = uid('i'); setLayers((ls) => [...ls, { id, type: 'image', src: dataUrl, x: (page.w - w) / 2, y: (page.h - h) / 2, w, h, opacity: 1 }]); setSel(id); setTool('select'); }; im.src = dataUrl; };
+  const addImage = dataUrl=>{
+    const im=new Image(), token=request.current;
+    im.onerror=()=>notify('Unsupported image. Try PNG or JPEG.');
+    im.onload=()=>{
+      if(token!==request.current)return;
+      try{
+        const factor=Math.min(1,page.w*.65/im.width,page.h*.65/im.height);
+        const w=im.width*factor,h=im.height*factor,id=uid('i');
+        const cv=document.createElement('canvas');
+        const scale=Math.min(1,3000/Math.max(im.width,im.height));
+        cv.width=Math.max(1,Math.round(im.width*scale));cv.height=Math.max(1,Math.round(im.height*scale));
+        cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        const src=cv.toDataURL('image/png');
+        setLayers(ls=>[...ls,{id,type:'image',src,x:(page.w-w)/2,y:(page.h-h)/2,w,h,opacity:1}]);
+        setSel(id);setTool('select');setDrawer('');
+      }catch{notify('Could not import image. Try a smaller file.')}
+    };
+    im.src=dataUrl;
+  };
   const onPickImage = async (e) => { const f = e.target.files?.[0]; if (f) addImage(await fileToDataUrl(f)); e.target.value = ''; };
   const addImageFromUrl = async () => { const url = window.prompt('Paste an image URL:'); if (!url) return; try { addImage(await urlToDataUrl(url)); } catch { notify('Could not load that image URL.'); } };
 
@@ -202,19 +236,20 @@ export default function PdfEditor() {
   // keyboard + paste ---------------------------------------------------------
   useEffect(() => {
     const onKey = (e) => {
-      if (editingId) return;
+      if(e.key==='Escape' && drawer){setDrawer('');return;}
+      if (editingId || !pages || e.target.closest?.("input,textarea,select,[contenteditable=true]")) return;
       if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); removeSel(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSel(); }
     };
-    const onPaste = (e) => { if (!pages) return; const it = [...(e.clipboardData?.items || [])].find((x) => x.type.startsWith('image/')); if (it) { const f = it.getAsFile(); if (f) fileToDataUrl(f).then(addImage); } };
+    const onPaste = (e) => { if (!pages || editingId || e.target.closest?.("input,textarea,[contenteditable=true]")) return; const it = [...(e.clipboardData?.items || [])].find((x) => x.type.startsWith('image/')); if (it) { const f = it.getAsFile(); if (f) fileToDataUrl(f).then(addImage); } };
     window.addEventListener('keydown', onKey); window.addEventListener('paste', onPaste);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('paste', onPaste); };
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   // exports ------------------------------------------------------------------
-  const exportPdf = async (opts = {}) => { setExporting('pdf'); try { download(await buildPdf(pages, opts), docName.replace(/\.pdf$/i, '') + (opts.compress ? '-compressed.pdf' : '-edited.pdf')); if (opts.compress) notify('Exported a compressed PDF.'); } catch { setError('Export failed.'); } finally { setExporting(''); } };
-  const exportPng = async () => { setExporting('png'); try { const b = await exportPagePng(page, 2); if (b) download(b, `page-${pageIdx + 1}.png`); } catch { setError('Export failed.'); } finally { setExporting(''); } };
+  const exportPdf = async (opts = {}) => { setExporting('pdf'); try { download(await buildPdf(pages, opts), docName.replace(/\.pdf$/i, '') + (opts.compress ? '-compressed.pdf' : '-edited.pdf')); if (opts.compress) notify('Exported a compressed PDF.'); } catch { notify('Export failed. Check your images or try a smaller document.'); } finally { setExporting(''); } };
+  const exportPng = async () => { setExporting('png'); try { const b = await exportPagePng(page, 2); if (!b) throw Error(); download(b, `page-${pageIdx + 1}.png`); } catch { notify('Export failed. Check your images or try a smaller document.'); } finally { setExporting(''); } };
   // Native share sheet with the edited PDF; falls back to a download.
   const sharePdf = async () => {
     setExporting('pdf');
@@ -230,70 +265,97 @@ export default function PdfEditor() {
     } catch (e) { if (e && e.name !== 'AbortError') notify('Could not share this file.'); }
     finally { setExporting(''); }
   };
-  const fitZoom = () => { const st = surfaceRef.current?.parentElement?.parentElement; if (!st || !page) return; const avail = st.clientHeight - 56; setZoom(Math.max(0.4, Math.min(2, avail / page.h))); };
-
-  const pickTool = (t) => { setTool(t); setSel(null); };
+  const fitZoom=()=>setAutoFit(true);
+  useLayoutEffect(()=>{
+    const el=scrollRef.current;
+    if(!el||!page||!autoFit)return;
+    const resize=()=>setZoom(Math.max(.01,Math.min(2,(el.clientWidth-32)/page.w,(el.clientHeight-36)/page.h)));
+    resize();
+    const observer=new ResizeObserver(resize);
+    observer.observe(el);
+    return ()=>observer.disconnect();
+  },[autoFit,page?.w,page?.h]);
+  useLayoutEffect(()=>{scrollRef.current?.scrollTo(0,0)},[pageIdx,autoFit]);
+  const adjustZoom=direction=>{
+    setAutoFit(false);
+    setZoom(z=>Math.min(4,Math.max(.01,z*(direction>0?1.2:1/1.2))));
+  };
+  const pickTool=t=>{setTool(t);setSel(null);setDrawer(t==='image'?'properties':'')};
+  const openLink=()=>{
+    try{
+      const url=new URL(urlIn.trim());
+      if(!['https:','http:'].includes(url.protocol))throw Error();
+      doLoad(url.href,url.pathname.split('/').pop()||'document.pdf');
+    }catch{setError('Enter a valid public PDF link starting with https://.')}
+  };
+  const blank=()=>{
+    const cv=document.createElement('canvas');cv.width=595;cv.height=842;
+    const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,595,842);
+    hist.current={past:[],future:[]};
+    setPages([{w:595,h:842,bg:cv.toDataURL(),layers:[]}]);setPageIdx(0);setZoom(1);setAutoFit(true);
+    setSel(null);setEditingId(null);setDocName('Untitled.pdf');setTool('select');setDrawer('');
+  };
   const CREATE_TOOLS = ['text', 'draw', 'sign', 'shape', 'highlight', 'whiteout', 'redact', 'image', 'fill', 'comment', 'formfield', 'link'];
 
   // ── LOAD SCREEN ─────────────────────────────────────────────────────────────
   if (!pages) {
     return (
-      <div className="subpage-wrap pdfe-load">
-        <header className="pdfe-load-head">
-          <h1>Free PDF Editor</h1>
-          <p>Edit text and images in any PDF, add highlights, signatures, whiteout and drawings - then download. Everything runs in your browser; nothing is uploaded.</p>
-        </header>
-        {error && <div className="biz-flash err" style={{ maxWidth: 520, margin: '0 auto 16px' }}>{error}</div>}
-        <div className="pdfe-drop" onDragOver={(e) => e.preventDefault()} onDrop={onDrop} onClick={() => fileInput.current?.click()}>
-          <FileArrowUp size={40} />
-          <strong>{loading || 'Drop a PDF here, or click to browse'}</strong>
-          <span>or paste a link below</span>
-          <input ref={fileInput} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => e.target.files?.[0] && doLoad(e.target.files[0], e.target.files[0].name)} />
-        </div>
-        <div className="pdfe-url">
-          <LinkSimple size={18} />
-          <input value={urlIn} onChange={(e) => setUrlIn(e.target.value)} placeholder="https://example.com/file.pdf" onKeyDown={(e) => e.key === 'Enter' && urlIn && doLoad(urlIn.trim(), 'document.pdf')} />
-          <button className="btn-primary" disabled={!urlIn || !!loading} onClick={() => doLoad(urlIn.trim(), 'document.pdf')}>Open</button>
-        </div>
-      </div>
+      <main className="paper-start">
+      <section>
+        <small>PIKFINDER / DOCUMENTS</small>
+        <h1>PDF editor</h1>
+        <p>Update text, add a signature or combine pages. Download a new copy when you finish.</p>
+        <div className="paper-actions">{[ [TextT,'Edit text'],[HighlighterCircle,'Highlight'],[Signature,'Sign'],[ImageIcon,'Add images'] ].map(([Icon,label])=><span key={label}><Icon size={18}/>{label}</span>)}</div>
+        <p className="paper-note">Local files stay in your browser. Scanned pages support annotations, but text recognition is not included.</p>
+      </section>
+      <section className="paper-import">
+        <button className="paper-drop" disabled={!!loading} onDragOver={e=>e.preventDefault()} onDrop={onDrop} onClick={()=>fileInput.current?.click()}>
+          <FileArrowUp size={46} weight="duotone"/>
+          <strong aria-live="polite">{loading||'Drop a PDF here'}</strong>
+          <span>{loading?'Please wait':'Choose PDF'}</span>
+        </button>
+        <input ref={fileInput} type="file" accept=".pdf,application/pdf" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)doLoad(f,f.name)}}/>
+        <button className="paper-blank" disabled={!!loading} onClick={blank}><Plus/> Start with a blank A4 page</button>
+        <details><summary>Open a public PDF link</summary><form onSubmit={e=>{e.preventDefault();openLink()}}>
+          <input type="url" aria-label="Public PDF URL" required value={urlIn} onChange={e=>setUrlIn(e.target.value)} placeholder="https://example.com/file.pdf"/>
+          <button disabled={!!loading||!urlIn.trim()}>Open</button></form><small>The source website must allow browser access.</small></details>
+        {error&&<p role="alert">{error}</p>}
+      </section>
+    </main>
     );
   }
 
-  // ── EDITOR ──────────────────────────────────────────────────────────────────
-  const isText = selLayer?.type === 'text';
-  const hasFill = selLayer && ['shape', 'highlight', 'whiteout', 'draw'].includes(selLayer.type);
-
   return (
-    <div className="pdfx">
+    <div className={"pdfx paper-desk drawer-"+drawer}>
       {/* Header */}
       <header className="pdfx-head">
         <div className="pdfx-brand"><Logo size={26} showText={false} animated={false} /> PikFinder</div>
-        <button className="pdfx-close" title="Close file" onClick={() => { setPages(null); setError(''); }}><X size={16} /></button>
+        <button className="pdfx-close" aria-label="Close file" title="Close file" onClick={() => { if((hist.current.past.length||pages.length>1)&&!window.confirm('Close this file? Download a copy first to keep your changes.'))return;request.current++;setPages(null);setError('');setDrawer(''); }}><X size={16} /></button>
         <div className="pdfx-doc">
-          <span className="pdfx-doc-name">{docName} <CaretDown size={13} /></span>
-          <span className="pdfx-doc-sub">Saved just now</span>
+          <span className="pdfx-doc-name" title={docName}>{docName}</span>
+          <span className="pdfx-doc-sub">Local file / Download to save</span>
         </div>
         <div className="pdfx-center">
-          <button className="pdfx-ico" title="Undo" onClick={undo}><ArrowCounterClockwise size={18} /></button>
-          <button className="pdfx-ico" title="Redo" onClick={redo}><ArrowClockwise size={18} /></button>
+          <button className="pdfx-ico" title="Undo" disabled={!hist.current.past.length} onClick={undo}><ArrowCounterClockwise size={18} /></button>
+          <button className="pdfx-ico" title="Redo" disabled={!hist.current.future.length} onClick={redo}><ArrowClockwise size={18} /></button>
           <div className="pdfx-zoom">
-            <button className="pdfx-ico" onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.1).toFixed(2)))}><Minus size={15} /></button>
+            <button className="pdfx-ico" aria-label="Zoom out" onClick={()=>adjustZoom(-1)}><Minus size={15} /></button>
             <span>{Math.round(zoom * 100)}%</span>
-            <button className="pdfx-ico" onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(2)))}><Plus size={15} /></button>
+            <button className="pdfx-ico" aria-label="Zoom in" onClick={()=>adjustZoom(1)}><Plus size={15} /></button>
           </div>
           <button className="pdfx-ico" title="Fit page" onClick={fitZoom}><Hand size={17} /></button>
           <button className="pdfx-ico" title="Export current page as PNG" disabled={!!exporting} onClick={exportPng}><DotsThree size={18} /></button>
         </div>
         <div className="pdfx-head-right">
           <button className="pdfx-share" disabled={!!exporting} onClick={sharePdf}><ShareNetwork size={16} /> Share</button>
-          <button className="pdfx-download" disabled={!!exporting} onClick={exportPdf}><DownloadSimple size={16} /> {exporting === 'pdf' ? 'Saving…' : 'Download PDF'}</button>
+          <button className="pdfx-download" disabled={!!exporting} onClick={()=>exportPdf()}><DownloadSimple size={16} /> {exporting === 'pdf' ? 'Saving…' : 'Download PDF'}</button>
         </div>
       </header>
 
       {/* Tool ribbon */}
       <div className="pdfx-ribbon">
         {TOOLS.map(({ k, I, label, soon }) => (
-          <button key={k} className={`pdfx-tool ${tool === k ? 'active' : ''} ${soon ? 'soon' : ''}`} onClick={() => pickTool(k)}>
+          <button key={k} className={`pdfx-tool ${tool === k ? 'active' : ''} ${soon ? 'soon' : ''}`} aria-pressed={tool===k} onClick={() => pickTool(k)}>
             <I size={17} /> {label}
           </button>
         ))}
@@ -302,21 +364,27 @@ export default function PdfEditor() {
       {/* Hint */}
       {hint && (
         <div className="pdfx-hint">
-          <Info size={16} /><span><strong>Double-click</strong> any text to edit it · <strong>Drag</strong> to move elements · Use tools to add, edit or annotate</span>
+          <Info size={16} /><span>Select a text block to edit it. Drag to move. Download a copy before closing.</span>
           <button className="pdfx-gotit" onClick={() => setHint(false)}>Got it</button>
           <button className="pdfx-hint-x" onClick={() => setHint(false)}><X size={14} /></button>
         </div>
       )}
 
+      <nav className="paper-mobile">
+        <button aria-expanded={drawer==='pages'} onClick={()=>setDrawer(drawer==='pages'?'':'pages')}><GridFour/> Pages</button>
+        {selLayer?.type==='text'&&<button onClick={e=>{setDrawer('');beginEdit(e,sel)}}><TextT/> Edit text</button>}
+        <button aria-expanded={drawer==='properties'} onClick={()=>setDrawer(drawer==='properties'?'':'properties')}><ListChecks/> Properties</button>
+      </nav>
       <div className="pdfx-body">
+        {drawer&&<button className="paper-shade" aria-label="Close panel" onClick={()=>setDrawer('')}/>}
         {/* Left: pages + nav */}
         <aside className="pdfx-left">
-          <div className="pdfx-left-head"><span>PAGES</span><button title="Add PDF" onClick={() => addPdfInput.current?.click()}><PlusIcon size={15} /></button>
-            <input ref={addPdfInput} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => e.target.files?.[0] && appendPdf(e.target.files[0])} />
+          <div className="pdfx-left-head"><span>PAGES</span><button aria-label="Add PDF" title="Add PDF" onClick={() => addPdfInput.current?.click()}><PlusIcon size={15} /></button>
+            <input ref={addPdfInput} type="file" accept="application/pdf,.pdf" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)appendPdf(f)}} />
           </div>
           <div className="pdfx-thumbs">
             {pages.map((p, i) => (
-              <button key={i} className={`pdfx-thumb ${i === pageIdx ? 'active' : ''}`} onClick={() => { setPageIdx(i); setSel(null); }}>
+              <button key={i} className={`pdfx-thumb ${i === pageIdx ? 'active' : ''}`} onClick={() => { setPageIdx(i);setSel(null);setDrawer(''); }}>
                 <img src={p.bg} alt={`Page ${i + 1}`} loading="lazy" />
                 <span>{i + 1}</span>
               </button>
@@ -324,7 +392,7 @@ export default function PdfEditor() {
           </div>
           <nav className="pdfx-nav">
             {NAV.map(({ k, I, label }) => {
-              const onNav = () => {
+              const onNav = () => {setDrawer('');
                 if (k === 'redact') { setTool('redact'); notify('Redact: drag to cover sensitive areas.'); }
                 else if (k === 'comments') { setTool('comment'); notify('Click on the page to drop a comment note.'); }
                 else if (k === 'forms') { setTool('formfield'); notify('Click to add a fillable form field, then type into it.'); }
@@ -341,7 +409,7 @@ export default function PdfEditor() {
 
         {/* Center: canvas */}
         <div className="pdfx-stage">
-          <div className="pdfx-scroll">
+          <div className="pdfx-scroll" ref={scrollRef}>
             <div className="pdfx-page-wrap" style={{ width: page.w * zoom, height: page.h * zoom }}>
               <div ref={surfaceRef} className={`pdfx-surface tool-${tool}`} style={{ width: page.w, height: page.h, transform: `scale(${zoom})` }} onPointerDown={onSurfaceDown}>
                 <img className="pdfx-bg" src={page.bg} alt={`PDF page ${pageIdx + 1}`} width={page.w} height={page.h} draggable={false} />
@@ -355,11 +423,11 @@ export default function PdfEditor() {
 
           {/* Bottom pager */}
           <div className="pdfx-pager">
-            <button className="pdfx-ico" disabled={pageIdx === 0} onClick={() => { setPageIdx((i) => i - 1); setSel(null); }}><CaretLeft size={16} /></button>
+            <button className="pdfx-ico" disabled={pageIdx === 0} aria-label="Previous page" onClick={() => { setPageIdx((i) => i - 1); setSel(null); }}><CaretLeft size={16} /></button>
             <span>Page {pageIdx + 1} / {pages.length}</span>
-            <button className="pdfx-ico" disabled={pageIdx === pages.length - 1} onClick={() => { setPageIdx((i) => i + 1); setSel(null); }}><CaretRight size={16} /></button>
+            <button className="pdfx-ico" disabled={pageIdx === pages.length - 1} aria-label="Next page" onClick={() => { setPageIdx((i) => i + 1); setSel(null); }}><CaretRight size={16} /></button>
             <div className="pdfx-pager-sep" />
-            <button className="pdfx-ico" title="Export current page PNG" onClick={exportPng}><GridFour size={16} /></button>
+            <button className="pdfx-ico" title="Export current page PNG" disabled={!!exporting} onClick={exportPng}><GridFour size={16} /></button>
             <button className="pdfx-ico" title="Fit page" onClick={fitZoom}><ArrowsOut size={16} /></button>
           </div>
         </div>
@@ -442,7 +510,7 @@ export default function PdfEditor() {
         </aside>
       </div>
 
-      {toast && <div className="pdfx-toast">{toast}</div>}
+      {toast && <div className="pdfx-toast" role="status">{toast}</div>}
       {error && <div className="pdfe-err"><span>{error}</span><button onClick={() => setError('')}><X size={14} /></button></div>}
     </div>
   );
@@ -473,7 +541,7 @@ function LayerView({ l, selected, editing, tool, onDown, onResize, onEdit, onCom
         onPointerDown={(e) => onDown(e, l.id)} onDoubleClick={(e) => onEdit(e, l.id)}>
         <div ref={ref} className="pdfx-text-in" contentEditable={editing} suppressContentEditableWarning
           onInput={(e) => editing && onLive(l.id, e.currentTarget)}
-          onBlur={(e) => onCommit(l.id, e.currentTarget)}
+          onBlur={(e) => editing && onCommit(l.id, e.currentTarget)}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.currentTarget.blur(); } }}
           onPaste={(e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData)?.getData('text/plain') || ''; document.execCommand('insertText', false, t); }}
           style={{ outline: 'none', whiteSpace: 'pre-wrap', minHeight: '1em' }}>{editing ? undefined : l.text}</div>

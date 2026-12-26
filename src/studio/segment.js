@@ -12,7 +12,7 @@ let sessionPromise = null;
 async function getSession() {
   if (!sessionPromise) {
     sessionPromise = (async () => {
-      const ort = await import('onnxruntime-web');
+      const ort = await import('onnxruntime-web/wasm');
       ort.env.wasm.numThreads = 1;
       return ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'] });
     })().catch(error=>{sessionPromise=null;throw error;});
@@ -23,7 +23,7 @@ async function getSession() {
 // Returns an alpha mask canvas (white = subject) at the image's natural size.
 export async function computeSubjectMask(img, onStatus = () => {}) {
   onStatus('Loading AI model…');
-  const ort = await import('onnxruntime-web');
+  const ort = await import('onnxruntime-web/wasm');
   const session = await getSession();
 
   onStatus('Analyzing image…');

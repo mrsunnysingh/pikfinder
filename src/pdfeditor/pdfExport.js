@@ -80,6 +80,11 @@ export async function buildPdf(pages, opts = {}) {
     }
 
     for (const l of layers) {
+      if (l.original ? !l.edited : !l.cover) continue;
+      const box = l.sourceBox || l;
+      page.drawRectangle({x:box.x-1,y:flipY(box.y,box.h),width:box.w+2,height:box.h,color:col(l.cover || '#ffffff')});
+    }
+    for (const l of layers) {
       if (l.hidden) continue;
       const op = l.opacity == null ? 1 : l.opacity;
       const rot = l.rotate || 0;
@@ -130,9 +135,7 @@ export async function buildPdf(pages, opts = {}) {
           page.drawImage(image,{x:0,y:0,width:w,height:h});
           continue;
         }
-        if (l.cover || (l.original && l.edited)) {
-          page.drawRectangle({ x: l.x - 1, y: flipY(l.y, l.h), width: l.w + 2, height: l.h, color: col(l.cover || '#ffffff') });
-        }
+
         if (l.field) {
           page.drawRectangle({ x: l.x, y: flipY(l.y, l.h), width: l.w, height: l.h, borderColor: col('#94a3b8'), borderWidth: 1 });
         }
@@ -175,6 +178,12 @@ export async function exportPagePng(pageData, scale = 2) {
   ctx.scale(scale, scale);
   const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
   if (bg) { try { ctx.drawImage(await loadImg(bg), 0, 0, w, h); } catch { throw Error('Cannot render image'); } }
+  if (bg) for (const l of layers) {
+    if (l.original ? !l.edited : !l.cover) continue;
+    const box = l.sourceBox || l;
+    ctx.fillStyle = l.cover || '#fff';
+    ctx.fillRect(box.x-1, box.y, box.w+2, box.h);
+  }
 
   for (const l of layers) {
     if (l.hidden) continue;
@@ -191,7 +200,7 @@ export async function exportPagePng(pageData, scale = 2) {
       for (const p of l.points.slice(1)) ctx.lineTo(p.x, p.y); ctx.stroke();
     } else if (l.type === 'text') {
       if (l.original && !l.edited) { ctx.restore(); continue; }
-      if (l.cover || (l.original && l.edited)) { ctx.fillStyle = l.cover || '#fff'; ctx.fillRect(l.x - 1, l.y, l.w + 2, l.h); }
+
       if (l.field) { ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(l.x, l.y, l.w, l.h); }
       const size = l.size || 14;
       ctx.fillStyle = l.color || '#111';

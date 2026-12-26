@@ -35,7 +35,7 @@ let sessionPromise = null;
 async function getOrtSession() {
   if (!sessionPromise) {
     sessionPromise = (async () => {
-      const ort = await import('onnxruntime-web');
+      const ort = await import('onnxruntime-web/wasm');
       ort.env.wasm.numThreads = 1;
       return ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'] });
     })();
@@ -44,7 +44,7 @@ async function getOrtSession() {
 }
 
 async function segmentForegroundCanvas(img) {
-  const ort = await import('onnxruntime-web');
+  const ort = await import('onnxruntime-web/wasm');
   const session = await getOrtSession();
 
   const small = drawToCanvas(img, MODEL_SIZE, MODEL_SIZE);

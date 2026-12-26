@@ -13,7 +13,7 @@ let sessionPromise = null;
 async function getSession() {
   if (!sessionPromise) {
     sessionPromise = (async () => {
-      const ort = await import('onnxruntime-web');
+      const ort = await import('onnxruntime-web/wasm');
       ort.env.wasm.numThreads = 1;
       return ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'] });
     })();
@@ -23,7 +23,7 @@ async function getSession() {
 
 async function removeBackgroundBase(img, onStatus) {
   onStatus('Loading AI model (first run only, ~5MB)...');
-  const ort = await import('onnxruntime-web');
+  const ort = await import('onnxruntime-web/wasm');
   const session = await getSession();
 
   onStatus('Analyzing image...');

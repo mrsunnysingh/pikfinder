@@ -80,6 +80,7 @@ function itemsToBlocks(pdfjs, viewport, textContent, ctx) {
       id: uid('t'),
       type: 'text',
       original: true,
+      sourceBox: { x, y: top, w, h: fontSize * 1.25 },
       edited: false,
       x, y: top, w, h: fontSize * 1.25,
       size: fontSize,

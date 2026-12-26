@@ -1,4 +1,4 @@
-.tool-directory,.tool-shell{--tool-green:#1c5040;--tool-soft:color-mix(in srgb,#76c397 14%,var(--bg-elevated))}
+.tool-directory,.tool-shell{--tool-green:var(--pf-violet);--tool-soft:color-mix(in srgb,var(--pf-focus) 14%,var(--bg-elevated))}
 .directory-intro{width:min(90%,1260px);margin:clamp(28px,5vw,72px) auto 38px}
 .directory-lead,.directory-search,.directory-lead a,.directory-categories{display:flex;align-items:center;gap:14px}
 .directory-lead{justify-content:space-between;flex-wrap:wrap}
@@ -9,21 +9,21 @@
 .directory-search{margin:28px 0 16px;background:var(--bg-elevated);padding:8px 18px;border:1px solid var(--border-strong);border-radius:16px;color:var(--text-muted)}
 .directory-search input{flex:1;min-width:0;min-height:44px;background:none;color:var(--text);font-size:16px;border:0;outline:none}
 .directory-search span{font-size:13px}
-.directory-search:focus-within,.tool-dropzone:focus-visible{outline:2px solid #579d80;outline-offset:2px}
+.directory-search:focus-within,.tool-dropzone:focus-visible{outline:2px solid var(--pf-focus);outline-offset:2px}
 .directory-categories{flex-wrap:wrap;gap:8px}
-.directory-categories button.quick-chip{background:transparent;color:var(--text-muted);border:1px solid var(--border);border-radius:12px;min-height:40px;padding:8px 14px}
+.directory-categories button.quick-chip{background:transparent;color:var(--text-muted);border:1px solid var(--border);border-radius:var(--pf-control);min-height:40px;padding:8px 14px}
 .directory-categories button[aria-pressed=true]{background:var(--text);color:var(--bg)}
 .directory-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,278px),1fr));gap:14px}
 .directory-grid .directory-card{position:relative;padding:20px!important;border-radius:16px!important;box-shadow:none!important;transition:border-color .15s,background .15s!important}
-.directory-grid .directory-card:is(:hover,:focus-visible){border-color:#6aab90!important;background:var(--tool-soft)!important}
+.directory-grid .directory-card:is(:hover,:focus-visible){border-color:var(--pf-focus)!important;background:var(--tool-soft)!important}
 .directory-card>span:last-child{color:var(--text)!important;font-size:13px!important}
 .directory-card>span:last-child svg{transform:rotate(-45deg)}
-.tool-shell .tool-dropzone{border:1.5px dashed #76a991;background:var(--tool-soft);border-radius:20px;min-width:0;padding:clamp(20px,5vw,56px) 18px}
-.tool-shell .tool-dropzone:is(:hover,.drag-over){border-color:#438163;background:color-mix(in srgb,#76c397 23%,var(--bg-elevated))}
+.tool-shell .tool-dropzone{border:1.5px dashed var(--pf-focus);background:var(--tool-soft);border-radius:20px;min-width:0;padding:clamp(20px,5vw,56px) 18px}
+.tool-shell .tool-dropzone:is(:hover,.drag-over){border-color:var(--pf-focus);background:color-mix(in srgb,var(--pf-focus) 23%,var(--bg-elevated))}
 .tool-result-bar,.tool-result-stats{flex-wrap:wrap;gap:12px;min-width:0}
 .tool-shell .tool-result-bar{padding:16px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:16px}
-.tool-shell .btn-primary{background:var(--tool-green);color:white;border-radius:12px;min-height:44px}
-.tool-shell .pa-panel{border-radius:18px;min-width:0}
+.tool-shell .btn-primary{background:var(--tool-green);color:white;border-radius:var(--pf-control);min-height:44px}
+.tool-shell .pa-panel{border-radius:var(--pf-panel);min-width:0}
 .tool-shell .pa-preset-chip{background:var(--tool-soft);color:var(--text);border:1px solid var(--border);border-radius:10px}
 @media(max-width:620px){
 .directory-search{gap:8px;padding:4px 10px}
@@ -37,7 +37,7 @@
 .tool-result-bar .btn-primary{width:100%}
 .tool-shell :is(input,select,textarea){max-width:100%;font-size:16px}
 }
-.tool-next{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:18px;background:var(--tool-soft);margin:28px auto;padding:clamp(20px,4vw,40px);border-radius:18px}
+.tool-next{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:18px;background:var(--tool-soft);margin:28px auto;padding:clamp(20px,4vw,40px);border-radius:var(--pf-panel)}
 .tool-next strong{font-size:clamp(20px,3vw,30px);letter-spacing:-.035em}
 .tool-next p{margin:8px 0 0;color:var(--text-muted);line-height:1.5;max-width:540px}
-.tool-next :is(button,a){display:inline-flex;align-items:center;background:var(--tool-green);color:white;min-height:46px;border-radius:12px;padding:0 16px;border:0;font-size:14px;font-weight:600}
+.tool-next :is(button,a){display:inline-flex;align-items:center;background:var(--tool-green);color:white;min-height:46px;border-radius:var(--pf-control);padding:0 16px;border:0;font-size:14px;font-weight:600}

@@ -386,9 +386,9 @@ for (const tool of TOOLS) {
 // ---- Tools hub ----
 {
   const path='/pricing';
-  const title='PikFinder pricing | Free tools and Zoho pilots';
-  const description='Compare free creative tools, a personal workspace and a paid Zoho integration pilot.';
-  const body='<section class="tool-page"><h1>PikFinder pricing</h1><h2>Quick tasks</h2><p>Use <a href="/tools">free image tools</a> without an account.</p><h2>Personal workspace</h2><p>Create a free account to save favorites and organize collections.</p><h2>Zoho integration</h2><p>Paid pilots are quoted by scope. <a href="/contact?topic=zoho-pilot">Request a quote</a>.</p></section>';
+  const title='PikFinder pricing | Free, Creator Pro and Zoho';
+  const description='Compare free tools, upcoming Creator Pro pricing and custom Zoho integrations.';
+  const body='<section class="tool-page"><h1>PikFinder pricing</h1><h2>Quick tasks</h2><p>Use <a href="/tools">free image tools</a> without an account.</p><h2>Personal workspace</h2><p>Create a free account to save favorites and organize collections.</p><h2>Creator Pro (coming soon)</h2><p>INR 199 monthly or INR 1,990 yearly. Checkout is not open yet.</p><h2>Zoho integration</h2><p>Paid pilots are quoted by scope. <a href="/contact?topic=zoho-pilot">Request a quote</a>.</p></section>';
   writePage(path,renderPage({title,description,path,body}));
   count++;
 }

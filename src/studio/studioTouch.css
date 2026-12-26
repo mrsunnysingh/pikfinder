@@ -1,10 +1,10 @@
 .studio-refresh .touch-head,.studio-refresh .touch-close{display:none}
 .studio-layout.studio-refresh{--studio-ink:var(--text);--studio-tint:color-mix(in srgb,var(--accent-strong) 11%,var(--bg-elevated))}
 .studio-refresh .studio-topbar{background:var(--bg-elevated);border-bottom:1px solid var(--border)}
-.studio-refresh .studio-tab{border-radius:12px;transition:background .15s,color .15s}
+.studio-refresh .studio-tab{border-radius:var(--pf-control);transition:background .15s,color .15s}
 .studio-refresh .studio-tab.active,.studio-refresh .studio-rtab.active{background:var(--studio-tint);color:var(--accent-strong)}
-.studio-refresh .studio-export-btn{border-radius:12px;background:var(--studio-ink);color:var(--bg-elevated)}
-.studio-refresh .studio-export-pop{border-radius:18px;max-height:calc(100dvh - 90px);overflow-y:auto;box-shadow:0 18px 60px #11112526}
+.studio-refresh .studio-export-btn{border-radius:var(--pf-control);background:var(--studio-ink);color:var(--bg-elevated)}
+.studio-refresh .studio-export-pop{border-radius:var(--pf-panel);max-height:calc(100dvh - 90px);overflow-y:auto;box-shadow:0 18px 60px #11112526}
 .studio-refresh .studio-export-title{display:flex;align-items:center;justify-content:space-between}
 .studio-refresh .studio-canvas-container{box-shadow:0 10px 34px #1313291c,0 1px 4px #13132915}
 .studio-refresh .studio-canvas-area:not(.grid-on){background-color:var(--bg-inset);background-image:radial-gradient(color-mix(in srgb,var(--text) 12%,transparent) .8px,transparent .9px);background-size:18px 18px}
@@ -13,7 +13,7 @@
 .studio-layout.studio-refresh{height:100dvh;max-height:100dvh;overflow:hidden;--safe-dock:calc(64px + env(safe-area-inset-bottom))}
 .studio-refresh .studio-topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;padding:6px 8px;height:auto;min-height:56px;flex:none;overflow:visible;position:relative;z-index:90}
 .studio-refresh .touch-head{display:flex;align-items:center;gap:1px}
-.studio-refresh .touch-head>* , .studio-refresh .touch-close{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border:none;border-radius:12px;background:none;color:var(--text);font-size:14px}
+.studio-refresh .touch-head>* , .studio-refresh .touch-close{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border:none;border-radius:var(--pf-control);background:none;color:var(--text);font-size:14px}
 .studio-refresh .touch-head button:disabled{opacity:.35}
 .studio-refresh .touch-head [aria-expanded=true],.studio-refresh .touch-close{background:var(--studio-tint);color:var(--accent-strong)}
 .studio-refresh .touch-close{padding:0 12px}
@@ -52,10 +52,10 @@
 .launch-studio header,.launch-studio header a,.launch-studio button{display:flex;align-items:center;gap:9px;color:inherit;font-weight:600}
 .launch-studio header{justify-content:space-between;min-height:76px;letter-spacing:-.04em}
 .launch-studio button{background:none;border:none;min-height:44px;font-size:14px}
-.launch-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:linear-gradient(115deg,#182e26,#325d4b);color:white;padding:clamp(26px,5vw,54px)}
-.launch-hero small{letter-spacing:.2em;color:#c3ecb4;font-size:11px;font-weight:700}
+.launch-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:linear-gradient(115deg,var(--pf-night),var(--pf-deep));color:white;padding:clamp(26px,5vw,54px)}
+.launch-hero small{letter-spacing:.2em;color:var(--pf-lilac);font-size:11px;font-weight:700}
 .launch-hero h2{color:white;font-size:clamp(34px,6vw,68px);line-height:1.02;letter-spacing:-.055em;margin:14px 0 26px}
-.launch-hero button{background:#dcffab;color:#153227;padding:0 18px;border-radius:24px}
+.launch-hero button{background:var(--pf-lilac);color:var(--pf-ink);padding:0 18px;border-radius:24px}
 .launch-art{position:absolute;right:0;top:0;width:45%;height:100%;z-index:-1}
 .launch-art img{position:absolute;width:58%;height:83%;object-fit:cover;top:13%;left:5%;transform:rotate(-12deg);border:6px solid #fff9ea;box-shadow:0 15px 35px #09120e55}
 .launch-art img+img{left:48%;top:28%;transform:rotate(11deg)}

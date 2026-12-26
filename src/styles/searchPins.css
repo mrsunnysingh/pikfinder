@@ -1,13 +1,13 @@
 .pf-pins{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 20px;font-weight:500;line-height:1.4;color:inherit}
-.pf-pins button,.pf-pins span,.pf-pins a{display:inline-flex;align-items:center;gap:7px;background:transparent;color:inherit;border:none;border-radius:12px;font:inherit;font-size:13px;cursor:pointer;padding:8px 12px;min-height:38px;text-decoration:none;overflow-wrap:anywhere}
+.pf-pins button,.pf-pins span,.pf-pins a{display:inline-flex;align-items:center;gap:7px;background:transparent;color:inherit;border:none;border-radius:var(--pf-control);font:inherit;font-size:13px;cursor:pointer;padding:8px 12px;min-height:38px;text-decoration:none;overflow-wrap:anywhere}
 .pf-pins>button,.pf-pins span{border:1px solid color-mix(in srgb,currentColor 20%,transparent)}
 .pf-pins span{padding:0;gap:0;max-width:100%}
 .pf-pins button:hover,.pf-pins a:hover,.pf-pins button[aria-pressed=true]{background:color-mix(in srgb,currentColor 9%,transparent)}
 .pf-pins svg{font-size:17px;flex:none}
 .pf-pins strong{font-size:14px;margin-right:8px}
 .pf-pins small{display:block;font-size:12px;opacity:.78;font-weight:400}
-.pf-pins .pf-pin-join{background:#5140ce;color:white}
-.pf-pins .pf-pin-join:hover{background:#4031ad}
+.pf-pins .pf-pin-join{background:var(--pf-violet);color:white}
+.pf-pins .pf-pin-join:hover{background:var(--pf-hover)}
 .pf-pins input{width:100%;padding:10px}
 .pf-view-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0}
 .pf-view-row .photo-shapes{margin:0}

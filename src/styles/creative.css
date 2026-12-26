@@ -2,7 +2,7 @@
 .pf-intro .lt-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);align-items:center;gap:5vw}
 .pf-intro .home-hero-left{grid-column:auto;min-width:0;gap:21px}
 .pf-label{font-size:11px;text-transform:uppercase;letter-spacing:.14em;font-weight:650;display:flex;gap:10px;align-items:center;color:var(--ink-muted)}
-.pf-label:before{content:'';width:24px;height:3px;background:#8562fc}
+.pf-label:before{content:'';width:24px;height:3px;background:var(--pf-focus)}
 .pf-intro .home-hero-title{font-size:clamp(42px,5.12vw,86px);font-weight:650;line-height:1.04;letter-spacing:-.062em;margin:0}
 .pf-intro em{font-family:Georgia,serif;font-weight:400;color:var(--accent-strong);letter-spacing:-.055em}
 [data-theme=dark] .pf-intro em{color:#b39bff}
@@ -12,7 +12,7 @@
 .pf-intro .lt-select{padding-left:9px;font-size:14px}
 .pf-intro .home-example-links{gap:7px}
 .pf-editor{background:var(--surface);border:1px solid var(--rule-strong);border-radius:22px;padding:14px;box-shadow:0 14px 50px #120a3210;min-width:0}
-.pf-stage{height:clamp(276px,25vw,408px);display:grid;place-items:center;background-color:#e7e5ef;background-image:radial-gradient(#9995af66 .8px,transparent .9px);background-size:13px 13px;border-radius:12px;overflow:hidden;container-type:size}
+.pf-stage{height:clamp(276px,25vw,408px);display:grid;place-items:center;background-color:#e7e5ef;background-image:radial-gradient(#9995af66 .8px,transparent .9px);background-size:13px 13px;border-radius:var(--pf-control);overflow:hidden;container-type:size}
 [data-theme=dark] .pf-stage{background-color:#252432}
 .pf-print{position:relative;height:88%;max-width:92%;width:auto;box-shadow:0 8px 22px #10052833;overflow:hidden;border-radius:3px}
 .pf-print img,.pf-thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -21,10 +21,10 @@
 .pf-toolbar :is(button,a,select){min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 11px;font:600 13px var(--font-ui);background:transparent;color:var(--ink);border:0;border-radius:9px;text-decoration:none;cursor:pointer}
 .pf-toolbar :is(button:hover,select,[aria-pressed=true]){background:var(--surface-sunken);box-shadow:inset 0 0 0 1px var(--rule-strong)}
 .pf-upload,.pf-primary{margin-left:auto}
-.pf-toolbar .pf-primary{background:#643ede;color:white}
-.pf-toolbar .pf-primary:hover{background:#5833c4}
+.pf-toolbar .pf-primary{background:var(--pf-violet);color:white}
+.pf-toolbar .pf-primary:hover{background:var(--pf-hover)}
 .pf-bottom{padding:12px 0 8px;flex-wrap:wrap}
-.pf-bottom input{width:26%;accent-color:#7956ed}
+.pf-bottom input{width:26%;accent-color:var(--pf-violet)}
 .pf-toolbar .pf-thumb{width:46px;height:38px;padding:0;overflow:hidden}
 .pf-editor small{display:block;color:var(--ink-muted);font-size:12px;line-height:1.5}
 .pf-shortcuts.lt-container{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--rule)}
@@ -70,7 +70,7 @@
 .pf-batch .pf-choices :is(input,select){flex:1 1 150px;min-width:0;font-size:14px;padding:9px 12px;border:1px solid var(--rule-strong);border-radius:9px;background:var(--canvas);color:var(--ink)}
 .pf-batch .pf-choices button{background:var(--surface-sunken)}
 .pf-batch .pf-quality{display:flex;align-items:center;gap:16px;margin:16px 0;white-space:nowrap;font-weight:600}
-.pf-batch .pf-quality input{padding:0;accent-color:#734de8}
+.pf-batch .pf-quality input{padding:0;accent-color:var(--pf-violet)}
 .pf-batch fieldset+small{margin:12px 0}
 .pf-kit{border-block:1px solid var(--rule);margin-bottom:14px;padding:10px 0}
 .pf-kit summary{font-size:14px;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
@@ -83,7 +83,7 @@
 .pf-projects p,.pf-project-list small{font-size:13px;color:var(--ink-muted);margin:0}
 .pf-projects .pf-toolbar{flex-wrap:wrap}
 .pf-project-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
-.pf-project-list button{margin-top:12px;border:1px solid var(--rule);border-radius:12px;text-align:left;color:inherit;background:var(--canvas);padding:14px;cursor:pointer;display:grid;grid-template-columns:14px 1fr;align-items:center;gap:5px 10px;overflow-wrap:anywhere}
+.pf-project-list button{margin-top:12px;border:1px solid var(--rule);border-radius:var(--pf-control);text-align:left;color:inherit;background:var(--canvas);padding:14px;cursor:pointer;display:grid;grid-template-columns:14px 1fr;align-items:center;gap:5px 10px;overflow-wrap:anywhere}
 .pf-project-list button:hover{border-color:var(--accent-strong)}
 .pf-project-list span{width:14px;height:14px;border-radius:50%}
 .pf-project-list small{grid-column:2}
@@ -96,7 +96,7 @@
 .pf-project-filter{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
 .pf-project-filter input[type=search]{background:var(--canvas);border:1px solid var(--rule);border-radius:10px;padding:10px;color:var(--ink);width:min(100%,300px)}
 .pf-kit .pf-sync,.pf-project-filter .pf-sync{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
-.pf-sync input[type=checkbox]{width:17px;height:17px;accent-color:#6544df}
+.pf-sync input[type=checkbox]{width:17px;height:17px;accent-color:var(--pf-violet)}
 .pf-dashboard .dash-head-bar h1{letter-spacing:-.045em;font-size:clamp(28px,3vw,44px)}
 .pf-dashboard .dash-core-item{border-radius:14px;transition:border-color .18s}
 .pf-dashboard .dash-core-item:hover{border-color:var(--accent-strong)}
@@ -108,7 +108,7 @@
 .pf-project-drawer summary span{color:var(--ink-muted);font-size:13px;font-weight:400;margin-left:14px}
 @media(max-width:540px){.pf-project-drawer summary span{display:block;margin:4px 0 0 18px}}
 .pf-proof-page{max-width:760px;padding:64px 18px}
-.pf-proof img,.pf-proof-thumb{width:100%;object-fit:contain;max-height:44vh;background:var(--surface-sunken);border-radius:12px;margin:12px 0}
+.pf-proof img,.pf-proof-thumb{width:100%;object-fit:contain;max-height:44vh;background:var(--surface-sunken);border-radius:var(--pf-control);margin:12px 0}
 .pf-proof-thumb{max-height:164px}
 .pf-proof textarea{width:100%;min-height:90px;resize:vertical;border:1px solid var(--rule-strong);background:var(--canvas);color:var(--ink);border-radius:10px;padding:12px;font:inherit}
 .pf-proof .pf-toolbar,.pf-kit form .pf-toolbar{margin-top:12px}
@@ -119,7 +119,7 @@
 .pf-inbox small{display:block;color:var(--ink-muted)}
 .pf-inbox .pf-choices input{flex:1;min-width:0;background:var(--surface);color:var(--ink);padding:10px;border:1px solid var(--rule);border-radius:8px}
 @media(max-width:480px){.pf-proof .pf-toolbar{flex-wrap:wrap}}
-.pf-campaign{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,48px);padding:clamp(14px,3vw,42px);background:var(--surface);border:1px solid var(--rule);border-radius:18px;margin-bottom:22px;align-items:start}
+.pf-campaign{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,48px);padding:clamp(14px,3vw,42px);background:var(--surface);border:1px solid var(--rule);border-radius:var(--pf-panel);margin-bottom:22px;align-items:start}
 .pf-campaign h2{font-size:clamp(22px,2.1vw,34px);letter-spacing:-.04em}
 .pf-campaign p,.pf-campaign small{font-size:14px;line-height:1.5;color:var(--ink-muted);overflow-wrap:anywhere;margin:10px 0}
 .pf-campaign fieldset{border:0;padding:0;min-width:0;margin:14px 0}
@@ -144,7 +144,7 @@
 .pf-solution>.pf-toolbar{flex-wrap:wrap;margin-bottom:22px;gap:10px}
 .pf-solution>.pf-toolbar .pf-primary{margin:0}
 .pf-workspace-entry{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-top:18px;border-top:1px solid var(--border);padding-top:14px}
-.pf-workspace-entry :is(button,a){display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:0;border-radius:12px;color:white;background:#204b40;font-size:14px;font-weight:600}
+.pf-workspace-entry :is(button,a){display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:0;border-radius:var(--pf-control);color:white;background:var(--pf-violet);font-size:14px;font-weight:600}
 .pf-workspace-entry span{color:var(--text-muted);font-size:13px;line-height:1.5}
-.pf-workspace-entry :is(button,a):hover{background:#15382e}
+.pf-workspace-entry :is(button,a):hover{background:var(--pf-hover)}
 @media(max-width:520px){.pf-workspace-entry :is(button,a){width:100%;justify-content:center;min-height:46px}}

@@ -15,10 +15,10 @@
 .access-option svg{flex:none}
 .access-option li svg{margin-top:2px}
 .access-option :is(a,button){margin-top:auto;width:100%;border:1px solid var(--border-strong);border-radius:13px;padding:14px 16px;justify-content:space-between;background:none;font-weight:600;font-size:14px}
-.access-account{background:#163c32;color:#fff;--border:#ffffff38}
-.access-account p{color:#c6ddd1}
-.access-account :is(a,button){background:#d8f6b6;color:#123224;border-color:transparent}
-.access-option :is(a,button):hover{box-shadow:0 0 0 2px #76ab90}
+.access-pro{background:var(--pf-night);color:#fff;--border:#ffffff38}
+.access-pro p{color:var(--pf-lilac)}
+.access-pro :is(a,button){background:var(--pf-lilac);color:var(--pf-ink);border-color:transparent}
+.access-option :is(a,button):hover{box-shadow:0 0 0 2px var(--pf-focus)}
 .access-faq{max-width:800px;margin:52px auto}
 .access-faq h2{font-size:26px;letter-spacing:-.03em;margin-bottom:12px}
 .access-faq details{border-bottom:1px solid var(--border);padding:18px 0}
@@ -26,3 +26,12 @@
 .access-faq p{margin-top:12px}
 .access-faq a{text-decoration:underline}
 @media(max-width:860px){.access-grid{grid-template-columns:1fr}.access-option strong{margin-top:16px}.access-option ul{margin:16px 0;padding-top:16px}.access-plans{max-width:580px}}
+
+.plan-period{display:inline-flex;gap:4px;background:var(--bg-inset);padding:5px;border-radius:16px;margin-bottom:24px}
+.plan-period button{font:inherit;font-size:14px;font-weight:600;padding:10px 14px;border:0;border-radius:12px;color:var(--text-muted);background:none;cursor:pointer}
+.plan-period button[aria-pressed=true]{background:var(--bg-elevated);color:var(--text);box-shadow:var(--shadow-card)}
+.plan-period span{color:var(--accent-strong);font-size:12px;margin-left:4px}
+.access-pro strong{color:white}
+.access-pro strong small{font-size:16px;letter-spacing:0;font-weight:500;color:var(--pf-lilac)}
+.access-account :is(a,button){background:var(--pf-violet);color:white;border-color:transparent}
+@media(max-width:380px){.plan-period button{padding-inline:8px}}

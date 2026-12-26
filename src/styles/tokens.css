@@ -59,9 +59,9 @@
 
   /* PikFinder Primary Violet Accent */
   --accent: #7652F6;
-  --accent-strong: #6240DD;
-  --accent-btn: #6240DD;
-  --accent-hover: #5232C8;
+  --accent-strong: var(--pf-violet);
+  --accent-btn: var(--pf-violet);
+  --accent-hover: var(--pf-hover);
   --accent-tint: rgba(98, 64, 221, 0.08);
   --on-accent: #FFFFFF;
 
@@ -177,9 +177,9 @@
   --header-glass: rgba(10, 10, 11, 0.82);
 
   --accent: #7652F6;
-  --accent-strong: #7652F6;
-  --accent-btn: #7652F6;
-  --accent-hover: #6440E5;
+  --accent-strong: #b9aaff;
+  --accent-btn: var(--pf-violet);
+  --accent-hover: var(--pf-hover);
   --accent-tint: rgba(118, 82, 246, 0.14);
   --on-accent: #FFFFFF;
 
@@ -220,4 +220,19 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Brand surfaces shared across public pages and workspaces */
+:root {
+  --pf-violet: #6240dd;
+  --pf-hover: #5031bf;
+  --pf-night: #191b2b;
+  --pf-deep: #302858;
+  --pf-lilac: #ded8ff;
+  --pf-wash: #f0edff;
+  --pf-focus: #957cf0;
+  --pf-board: #eceef4;
+  --pf-ink: #251951;
+  --pf-control: 12px;
+  --pf-panel: 18px;
 }

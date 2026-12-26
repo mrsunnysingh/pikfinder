@@ -1,3 +1,4 @@
+import CircleApprovals from './CircleApprovals';
 import '../styles/owner.css';
 // src/pages/Admin.jsx
 // Owner-only dashboard. Shows real customer + revenue + Zoho signup data
@@ -218,7 +219,7 @@ function OwnerAccess() {
 }
 
 function OwnerReports({ d, load, updated, preview = false }) {
-  const [tab, setTab] = useState('overview');
+  const [tab, setTab] = useState(()=>!preview&&window.location.hash==='#pikcircle'?'circle':'overview');
   const [drill, setDrill] = useState(null);
   useEffect(() => {
     if (!drill) return;
@@ -237,10 +238,10 @@ function OwnerReports({ d, load, updated, preview = false }) {
       <div className="admin-head">
         <div>
           <span className="owner-tag">{preview ? 'Design preview / Sample data only' : 'PikFinder / Owner'}</span>
-          <h1>{tab==='overview'?'Business overview':tab==='zoho'?'Zoho activity':'Blog manager'}</h1>
+          <h1>{tab==='circle'?'PikCircle approvals':tab==='overview'?'Business overview':tab==='zoho'?'Zoho activity':'Blog manager'}</h1>
           <p className="admin-sub">{preview ? 'Fictional records. No live account is connected.' : 'Last refreshed at ' + new Date(updated).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</p>
         </div>
-        {!preview && tab !== 'blog' && (
+        {!preview && tab !== 'circle' && tab !== 'blog' && (
           <button className="lt-btn lt-btn-secondary lt-btn-sm" onClick={load}>
             <ArrowClockwise size={15} /> Refresh
           </button>
@@ -257,9 +258,10 @@ function OwnerReports({ d, load, updated, preview = false }) {
         <button role="tab" aria-selected={tab === 'blog'} className={tab === 'blog' ? 'admin-tab active' : 'admin-tab'} onClick={() => setTab('blog')}>
           <Article size={16} /> Blog
         </button>
+        {!preview&&<button role="tab" aria-selected={tab==='circle'} className={tab==='circle'?'admin-tab active':'admin-tab'} onClick={()=>setTab('circle')}><Users size={16}/> PikCircle Approvals</button>}
       </div>
 
-      {tab === 'blog' ? (
+      {tab === 'circle' ? <CircleApprovals/> : tab === 'blog' ? (
         preview ? <p className="admin-card">Sign in as the owner to manage articles.</p> : <AdminBlog />
       ) : tab === 'zoho' ? (
         <div className="admin-grid">

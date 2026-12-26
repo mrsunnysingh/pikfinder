@@ -46,6 +46,28 @@ export async function circle(req,res){
     catch{return fail(401,'Sign in again to continue.')}
     const b=req.body||{},admin=uid===process.env.ADMIN_UID;
     if(b.op==='access')return ok({admin});
+    if(b.op==='queue'){
+      if(!admin)return fail(403,'Admin access required.');
+      let q=people;
+      if(b.filter==='pending')q=q.where('pending','==',true);
+      if(b.filter==='verified')q=q.where('verified','==',true);
+      if(b.after&&validUid(b.after)){
+        const cursor=await people.doc(b.after).get();
+        if(cursor.exists)q=q.startAfter(cursor);
+      }
+      const rows=await q.limit(21).get();
+      return ok({more:rows.size>20,people:rows.docs.slice(0,20).map(d=>({...view(d),pending:!!d.get('pending'),own:uid===d.id}))});
+    }
+    if(b.op==='request'){
+      if(admin)return fail(403,'Admins cannot review themselves.');
+      const ref=people.doc(uid);
+      await db.runTransaction(async tx=>{
+        const d=await tx.get(ref);
+        if(!d.exists||d.get('verified'))throw Error('changed');
+        if(!d.get('pending'))tx.update(ref,{pending:true,requestedAt:Date.now(),revision:d.get('revision')+1});
+      });
+      return ok({pending:true});
+    }
     if(b.op==='verify'){
       if(!admin)return fail(403,'Admin access required.');
       if(!validUid(b.uid)||typeof b.value!=='boolean'||uid===b.uid)return fail(400,'Choose another creator.');
@@ -53,7 +75,7 @@ export async function circle(req,res){
       await db.runTransaction(async tx=>{
         const d=await tx.get(target);
         if(!d.exists||d.get('username')!==b.username||d.get('revision')!==b.revision)throw Error('changed');
-        tx.update(target,{revision:b.revision+1,verified:b.value,reviewedBy:uid,reviewedAt:Date.now()});
+        tx.update(target,{revision:b.revision+1,verified:b.value,pending:false,reviewedBy:uid,reviewedAt:Date.now()});
       });
       return ok({profile:view(await target.get())});
     }
@@ -108,7 +130,7 @@ export async function circle(req,res){
       if(previous.exists)tx.update(ref,next);else tx.set(ref,next);
       return view({id:uid,data:()=>next});
     });
-    return ok({profile:result,admin});
+    return ok({profile:result,admin,pending:b.op==='join'&&!!(await ref.get()).get('pending')});
   }catch(e){
     const errors={locked:'Custom handles are permanent.',taken:'That handle is already reserved.',changed:'Profile changed. Refresh before reviewing.',handle:'Use 3 to 24 letters, digits or underscores, starting with a letter. Choose a non-reserved handle.',display:'Enter a public name without @.',url:'Only valid HTTPS links are allowed.'};
     return Object.hasOwn(errors,e.message)?fail(409,errors[e.message]):fail(503,'Creator directory temporarily unavailable.');

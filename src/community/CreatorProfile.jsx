@@ -50,7 +50,7 @@ export default function CreatorProfile() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const isOwner=!!user?.uid&&user.uid===profile?.uid;
-  const {admin,me,refresh}=useContext(Member);
+  const {admin,me,refresh,pending}=useContext(Member);
   const navigate=useNavigate();
   const [problem,setProblem]=useState('');
   const [reviewing,setReviewing]=useState(false);
@@ -240,6 +240,11 @@ export default function CreatorProfile() {
           <div className="pikcircle-profile-handle">@{profile.username}</div>
           <div className="pc-actions">
             <button onClick={async()=>{try{await navigator.clipboard.writeText('https://pikcircle.pikfinder.com/community/profile/'+profile.username);toast('Profile link copied','success')}catch{toast('Copy @'+profile.username,'error')}}}>Copy profile link</button>
+            {isOwner&&me&&!admin&&!profile.verified&&<button disabled={pending||reviewing} onClick={async()=>{
+              setReviewing(true);
+              try{await directory('',{op:'request'});refresh();toast('Request sent to the admin','success')}
+              catch(e){toast(e.message,'error')}finally{setReviewing(false)}
+            }}>{pending?'Verification pending':'Request verification'}</button>}
             {admin&&!isOwner&&<button disabled={reviewing} onClick={review}>{profile.verified?'Revoke verification':'Verify creator'}</button>}
           </div>
           {problem&&<p role="alert">{problem}</p>}

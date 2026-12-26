@@ -26,7 +26,7 @@ export function CircleFrame({children}){
     return()=>{active=false};
   },[user?.uid,user?.name,user?.photoURL,retry]);
   const current=member?.profile?.uid===user?.uid?member:null;
-  return <Member.Provider value={{me:current?.profile,admin:current?.admin,refresh:()=>again(n=>n+1)}}>
+  return <Member.Provider value={{me:current?.profile,admin:current?.admin,pending:current?.pending,refresh:()=>again(n=>n+1)}}>
     <header className="pc-intro">
       <Link to="/community" className="pc-word"><i aria-hidden="true"/>PikCircle</Link>
       <div className="pc-links">{current&&<Link to={'/community/profile/'+current.profile.username}><img width="28" height="28" style={{borderRadius:"50%",objectFit:"cover",verticalAlign:"middle"}} src={current.profile.avatarUrl} alt=""/> {current.profile.displayName}<Badge person={current.profile}/></Link>}

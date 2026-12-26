@@ -37,7 +37,7 @@ import {
   COMMUNITY_CATEGORIES
 } from './communityService';
 import { useToast } from '../components/Toast';
-import { formatRelativeTime } from './timeUtils';
+import { formatRelativeTime, isoTime } from './timeUtils';
 import EditPostModal from './EditPostModal';
 import ReportModal from './ReportModal';
 
@@ -395,7 +395,7 @@ export default function PostDetail() {
               <div className="pikcircle-author-handle">
                 <span><Author uid={post.authorId} handle/></span>
                 <span>•</span>
-                <time dateTime={new Date(post.createdAt).toISOString()}>
+                <time dateTime={isoTime(post.createdAt)}>
                   {formatTime(post.createdAt)}
                 </time>
               </div>

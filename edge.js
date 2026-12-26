@@ -45,11 +45,11 @@ function productPage(url, product) {
     '/community/explore':'Explore creative work, topics and designers on PikCircle.'
   }[publicPath];
   const metadata=publicPage?'<link rel="canonical" href="'+canonical+'"><meta name="description" content="'+description+'"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'"><meta property="og:image" content="https://www.pikfinder.com/og-image.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">':'';
-  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>'+title+'</title>'+metadata+'<link rel="icon" href="/favicon.svg"><style>body{margin:0}iframe{border:0;width:100%;height:100dvh;display:block}a{position:fixed;bottom:12px;left:12px;padding:12px;background:white;color:#503acc;font:15px system-ui;border-radius:10px}</style></head><body><iframe title="'+title+'" allow="fullscreen; clipboard-read; clipboard-write; web-share" allowfullscreen></iframe><a hidden>Open directly on PikFinder</a><script src="/product-shell.js"></script></body></html>', {
+  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>'+title+'</title>'+metadata+'<link rel="icon" href="/favicon.svg"><style>body{margin:0}iframe{border:0;width:100%;height:100dvh;display:block}a{position:fixed;bottom:12px;left:12px;padding:12px;background:white;color:#503acc;font:15px system-ui;border-radius:10px}</style></head><body><iframe title="'+title+'" allow="fullscreen; clipboard-read; clipboard-write; web-share" referrerpolicy="origin"></iframe><a hidden>Open directly on PikFinder</a><script data-cfasync="false" src="/product-shell.js"></script></body></html>', {
     headers:{
       'Content-Type':'text/html; charset=utf-8',
       'X-Robots-Tag':publicPage?'index, follow, max-image-preview:large':'noindex, follow',
-      'Cache-Control':'no-store',
+      'Cache-Control':'no-store, no-transform',
       'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; frame-src https://www.pikfinder.com https://pikfinder.com; frame-ancestors 'none'; base-uri 'none'"
     }
   });

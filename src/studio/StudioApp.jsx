@@ -1,3 +1,4 @@
+import { finiteValue, gradientColor, backgroundAngle } from './gradientValues.js';
 
 import { analyzePhoto, placeImage } from './photoAssist';
 import React, { useEffect, useRef, useState, useCallback, useContext } from 'react';
@@ -335,12 +336,12 @@ function ViewportRuler({ orientation, pan, scale, size, onPointerDown }) {
 function bgStops(bg) {
   if (bg && Array.isArray(bg.stops) && bg.stops.length >= 2) {
     return bg.stops
-      .map((s) => ({ color: s.color || '#000000', pos: Math.max(0, Math.min(1, s.pos ?? 0)) }))
+      .map((s, i) => ({ color: gradientColor(s?.color, '#000000'), pos: Math.max(0, Math.min(1, finiteValue(s?.pos, i / (bg.stops.length - 1)))) }))
       .sort((a, b) => a.pos - b.pos);
   }
   return [
-    { color: (bg && bg.color) || '#ffffff', pos: 0 },
-    { color: (bg && bg.color2) || '#000000', pos: 1 },
+    { color: gradientColor(bg?.color ?? bg?.c1, '#ffffff'), pos: 0 },
+    { color: gradientColor(bg?.color2 ?? bg?.c2, '#000000'), pos: 1 },
   ];
 }
 
@@ -350,7 +351,7 @@ function templateBgCss(bg) {
   if (bg.type === 'transparent') return 'transparent';
   if (bg.type === 'gradient') {
     const s = bgStops(bg).map((x) => `${x.color} ${Math.round(x.pos * 100)}%`).join(', ');
-    return `linear-gradient(${bg.angle || 135}deg, ${s})`;
+    return `linear-gradient(${backgroundAngle(bg)}deg, ${s})`;
   }
   return bg.color;
 }
@@ -421,7 +422,8 @@ export default function StudioApp() {
   const [presetId, setPresetId] = useState(params.get('preset') || 'instagram-post');
   const [custom, setCustom] = useState({ w: 1200, h: 800 });
   const preset = getPreset(presetId);
-  const dims = presetId === 'custom' ? custom : { w: preset.w, h: preset.h };
+  const rawDims = presetId === 'custom' ? custom : { w: preset.w, h: preset.h };
+  const dims = { w: Math.max(1, finiteValue(rawDims?.w, 1080)), h: Math.max(1, finiteValue(rawDims?.h, 1080)) };
 
   // -- Workspace chrome
   const [projectName, setProjectName] = useState('Untitled design');
@@ -1252,7 +1254,7 @@ export default function StudioApp() {
     if (bg.type === 'gradient') {
       const cx = dims.w / 2, cy = dims.h / 2;
       const r = Math.max(dims.w, dims.h);
-      const rad = (bg.angle - 90) * Math.PI / 180;
+      const rad = (backgroundAngle(bg) - 90) * Math.PI / 180;
       const g = ctx.createLinearGradient(
         cx - Math.cos(rad) * r / 2, cy - Math.sin(rad) * r / 2,
         cx + Math.cos(rad) * r / 2, cy + Math.sin(rad) * r / 2
@@ -1725,7 +1727,7 @@ export default function StudioApp() {
     let body = '';
     if (!(exportCfg.transparent) && bg.type !== 'transparent') {
       body += bg.type === 'gradient'
-        ? `<rect width="${W}" height="${H}" fill="${gradDef({ angle: bg.angle, stops: bgStops(bg) }, 0, 0, W, H)}"/>`
+        ? `<rect width="${W}" height="${H}" fill="${gradDef({ angle: backgroundAngle(bg), stops: bgStops(bg) }, 0, 0, W, H)}"/>`
         : `<rect width="${W}" height="${H}" fill="${bg.color}"/>`;
     }
 
@@ -3670,8 +3672,8 @@ export default function StudioApp() {
                       ))}
                       <button className="btn-outline w-100" onClick={addStop} style={{ padding: '8px', borderRadius: 8, fontSize: 12.5, marginTop: 4 }}>+ Add color point</button>
                       <div className="studio-label" style={{ marginTop: 12 }}>
-                        <span>Angle ({bg.angle || 135}°)</span>
-                        <input type="range" min="0" max="360" value={bg.angle || 135} onChange={e => setBg({ ...bg, angle: +e.target.value })} onMouseUp={() => saveHistory(layers, bg)} style={{ width: '100%' }} />
+                        <span>Angle ({backgroundAngle(bg)}°)</span>
+                        <input type="range" min="0" max="360" value={backgroundAngle(bg)} onChange={e => setBg({ ...bg, angle: +e.target.value })} onMouseUp={() => saveHistory(layers, bg)} style={{ width: '100%' }} />
                       </div>
                     </>
                   );

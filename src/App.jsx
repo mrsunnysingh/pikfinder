@@ -10,7 +10,6 @@ const AccessPlans = lazy(() => import('./pages/AccessPlans'));
 import ScrollToTop from './components/ScrollToTop';
 import ErrorBoundary from './components/ErrorBoundary';
 import UpgradeNudge from './components/UpgradeNudge';
-import InstallPrompt from './components/InstallPrompt';
 import NotFound from './pages/NotFound';
 import DashboardLayout from './components/dashboard/DashboardLayout';
 
@@ -79,9 +78,10 @@ function App() {
   const route = useLocation();
   useEffect(() => {
     if(window.parent === window) return;
-    for(const product of ['studio','pdf','pikcircle']){
-      window.parent.postMessage({type:'pf-navigation',url:window.location.href},'https://'+product+'.pikfinder.com');
-    }
+    let origin = window.location.ancestorOrigins?.[0];
+    if (!origin && document.referrer) origin = new URL(document.referrer).origin;
+    if (!['https://studio.pikfinder.com', 'https://pdf.pikfinder.com', 'https://pikcircle.pikfinder.com'].includes(origin)) return;
+    window.parent.postMessage({ type: 'pf-navigation', url: window.location.href }, origin);
   },[route]);
   const { isAuthModalOpen, isLoggedIn } = useContext(AppContext);
 
@@ -183,7 +183,6 @@ function App() {
       {/* Global Modals */}
       {isAuthModalOpen && <Suspense fallback={<div role="status" className="route-suspense">Opening account...</div>}><AuthModal /></Suspense>}
       <EcosystemModals />
-      <InstallPrompt />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { finiteValue, gradientColor } from './gradientValues.js';
 // src/studio/icons.js
 // Canva-style "Elements": a catalog of shapes/icons plus a procedural path
 // builder that draws each one onto a 2D canvas. Everything is a filled vector,
@@ -37,14 +38,14 @@ export const BLEND_MODES = [
 // Build a linear gradient fill spanning a layer's box at a given angle.
 export function makeGradient(ctx, l) {
   const g = l.grad || {};
-  const cx = l.x + l.w / 2, cy = l.y + l.h / 2;
-  const r = Math.max(l.w, l.h) / 2 || 1;
-  const a = (g.angle ?? 90) * Math.PI / 180;
+  const cx = finiteValue(l.x) + finiteValue(l.w) / 2, cy = finiteValue(l.y) + finiteValue(l.h) / 2;
+  const r = Math.max(finiteValue(l.w), finiteValue(l.h)) / 2 || 1;
+  const a = finiteValue(g.angle, 90) * Math.PI / 180;
   // Match CSS: 0deg points up, 90deg points right.
   const dx = Math.sin(a), dy = -Math.cos(a);
   const grad = ctx.createLinearGradient(cx - dx * r, cy - dy * r, cx + dx * r, cy + dy * r);
-  grad.addColorStop(0, g.c1 || '#8b5cf6');
-  grad.addColorStop(1, g.c2 || '#ec4899');
+  grad.addColorStop(0, gradientColor(g.c1, '#8b5cf6'));
+  grad.addColorStop(1, gradientColor(g.c2, '#ec4899'));
   return grad;
 }
 

@@ -27,7 +27,7 @@ import {
 import { useToast } from '../components/Toast';
 import ReportModal from './ReportModal';
 import EditPostModal from './EditPostModal';
-import { formatRelativeTime } from './timeUtils';
+import { formatRelativeTime, isoTime } from './timeUtils';
 
 export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {}, onTagClick = () => {} }) {
   const { isLoggedIn, user, toggleAuthModal } = useContext(AppContext);
@@ -162,7 +162,7 @@ export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {
             <div className="pikcircle-author-handle">
               <span><Author uid={currentPost.authorId} handle/></span>
               <span>•</span>
-              <time dateTime={new Date(currentPost.createdAt).toISOString()}>{formatRelativeTime(currentPost.createdAt)}</time>
+              <time dateTime={isoTime(currentPost.createdAt)}>{formatRelativeTime(currentPost.createdAt)}</time>
             </div>
           </div>
         </div>

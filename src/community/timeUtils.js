@@ -1,11 +1,27 @@
-// src/community/timeUtils.js
+function parseTime(value) {
+  if (value == null) return;
+  try {
+    let ms;
+    if (typeof value.toMillis === 'function') ms = value.toMillis();
+    else if (typeof value.toDate === 'function') ms = value.toDate().getTime();
+    else if (value instanceof Date) ms = value.getTime();
+    else if (typeof value === 'object') {
+      const seconds = value.seconds ?? value._seconds;
+      if (seconds == null) return;
+      ms = Number(seconds) * 1000 + Number(value.nanoseconds ?? value._nanoseconds ?? 0) / 1e6;
+    } else if (typeof value === 'string' && value.trim()) {
+      ms = Number.isFinite(Number(value)) ? Number(value) : Date.parse(value);
+    } else if (typeof value === 'number') ms = value;
+    if (Number.isFinite(ms) && Math.abs(ms) <= 8.64e15) return new Date(ms);
+  } catch { return undefined; }
+}
 
-/**
- * Format timestamp into human-readable relative time.
- * @param {number|string|Date} ts
- * @returns {string}
- */
-export function formatRelativeTime(ts) {
+export function isoTime(value) {
+  return parseTime(value)?.toISOString();
+}
+
+export function formatRelativeTime(value) {
+  const ts = parseTime(value);
   if (!ts) return '';
   const now = Date.now();
   const diff = now - Number(ts);

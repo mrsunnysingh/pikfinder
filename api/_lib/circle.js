@@ -45,6 +45,7 @@ export async function circle(req,res){
     try{({uid}=await auth.verifyIdToken(/^Bearer (.+)$/.exec(req.headers.authorization||'')?.[1]||'',true))}
     catch{return fail(401,'Sign in again to continue.')}
     const b=req.body||{},admin=uid===process.env.ADMIN_UID;
+    if(b.op==='access')return ok({admin});
     if(b.op==='verify'){
       if(!admin)return fail(403,'Admin access required.');
       if(!validUid(b.uid)||typeof b.value!=='boolean'||uid===b.uid)return fail(400,'Choose another creator.');
@@ -56,17 +57,29 @@ export async function circle(req,res){
       });
       return ok({profile:view(await target.get())});
     }
-    if(!['join','edit'].includes(b.op))return fail(400,'Unknown operation.');
+    if(!['join','edit','sync'].includes(b.op))return fail(400,'Unknown operation.');
     const ref=people.doc(uid);
+    const account=await auth.getUser(uid);
+    const saved=(await db.collection('users').doc(uid).get()).data()||{};
+    const publicName=clean(account.displayName||saved.name,60);
+    const displayName=publicName&&!publicName.includes('@')?publicName:'User';
+    const photo=account.photoURL||saved.photoURL;
+    const avatarUrl=typeof photo==='string'&&photo.length<=100000&&/^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(photo)?photo:safeUrl(photo);
+    const identity={displayName,nameKey:key(displayName),avatarUrl};
     const result=await db.runTransaction(async tx=>{
       const previous=await tx.get(ref);
-      if(previous.exists&&b.op==='join')return view(previous);
+      if(!previous.exists&&b.op==='sync')return null;
+      if(previous.exists&&b.op!=='edit'){
+        const existing=previous.data();
+        if(existing.displayName===displayName&&existing.avatarUrl===avatarUrl)return view(previous);
+        const patch={...identity,revision:existing.revision+1};
+        tx.update(ref,patch);
+        return view({id:uid,data:()=>({...existing,...patch})});
+      }
       const old=previous.data()||{};
       const editing=b.op==='edit';
       const username=editing?key(b.username):'pc_'+randomBytes(6).toString('hex');
       if(!/^[a-z][a-z0-9_]{2,23}$/.test(username)||/^(admin|support|moderator|pikfinder|pikcircle|official|verified)$/.test(username))throw Error('handle');
-      const displayName=editing?clean(b.displayName,60):'Creator '+username.slice(-5);
-      if(!displayName||displayName.includes('@'))throw Error('display');
       const reservation=names.doc(username);
       if(username!==old.username){
         if(old.customHandle)throw Error("locked");
@@ -75,25 +88,24 @@ export async function circle(req,res){
         tx.set(reservation,{uid});
       }
       const next={customHandle:!!old.customHandle||(editing&&username!==old.username),username,displayName,nameKey:key(displayName),createdAt:old.createdAt||Date.now(),
-        revision:(old.revision||0)+1,verified:false,skills:[],bio:'',avatarUrl:'',coverUrl:'',portfolioUrl:''};
+        revision:(old.revision||0)+1,verified:old.verified===true,skills:[],bio:'',avatarUrl,coverUrl:'',portfolioUrl:''};
       if(editing){
         next.bio=clean(b.bio,500);
         next.skills=Array.isArray(b.skills)?b.skills.slice(0,12).map(v=>clean(v,32)).filter(Boolean):[];
-        for(const f of ['avatarUrl','coverUrl','portfolioUrl']){
-          if(b[f]==='/favicon.svg'&&f==='avatarUrl')continue;
+        for(const f of ['coverUrl','portfolioUrl']){
+
           next[f]=safeUrl(b[f]);if(b[f]&&!next[f])throw Error('url');
         }
       }else{
         const legacy=await db.collection('community_profiles').doc(uid).get();
         if(legacy.exists){
-          const p=legacy.data(),name=clean(p.displayName,60);
-          if(name&&!name.includes('@')){next.displayName=name;next.nameKey=key(name)}
+          const p=legacy.data();
           next.bio=clean(p.bio,500);
           next.skills=Array.isArray(p.skills)?p.skills.slice(0,12).map(v=>clean(v,32)).filter(Boolean):[];
-          for(const f of ['avatarUrl','coverUrl','portfolioUrl'])next[f]=safeUrl(p[f]);
+          for(const f of ['coverUrl','portfolioUrl'])next[f]=safeUrl(p[f]);
         }
       }
-      tx.set(ref,next);
+      if(previous.exists)tx.update(ref,next);else tx.set(ref,next);
       return view({id:uid,data:()=>next});
     });
     return ok({profile:result,admin});

@@ -1,11 +1,11 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppContext } from '../../context/AppContext';
-import { House, UserCircle, CreditCard, Gear, SignOut } from '@phosphor-icons/react';
+import { ChartLineUp, House, UserCircle, CreditCard, Gear, SignOut } from '@phosphor-icons/react';
 import { PAYMENTS_ENABLED } from '../../config/features';
 
 export default function ProfileDropdown({ onClose }) {
-  const { user, logoutUser } = useContext(AppContext);
+  const { user, canAccessAdmin, logoutUser } = useContext(AppContext);
   const navigate = useNavigate();
 
   const go = (path) => { navigate(path); onClose(); };
@@ -26,6 +26,7 @@ export default function ProfileDropdown({ onClose }) {
       <div className="dropdown-divider"></div>
 
       <ul className="dropdown-menu-list">
+        {canAccessAdmin && <li><button type="button" className="menu-item" onClick={() => go('/admin')}><ChartLineUp /> Admin Dashboard</button></li>}
         <li><div className="menu-item" onClick={() => go('/dashboard')}><House /> Dashboard</div></li>
         <li><div className="menu-item" onClick={() => go('/profile')}><UserCircle /> Profile</div></li>
         {PAYMENTS_ENABLED && (

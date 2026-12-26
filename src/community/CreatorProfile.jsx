@@ -42,11 +42,9 @@ export default function CreatorProfile() {
 
   // Edit form state
   const [editForm, setEditForm] = useState({
-    displayName: '',
     bio: '',
     skills: '',
     portfolioUrl: '',
-    avatarUrl: '',
     coverUrl: ''
   });
   const [savingProfile, setSavingProfile] = useState(false);
@@ -77,11 +75,9 @@ export default function CreatorProfile() {
         setProfile(p);
         setEditForm({
           username:p.username,
-          displayName: p.displayName || '',
           bio: p.bio || '',
           skills: (p.skills || []).join(', '),
           portfolioUrl: p.portfolioUrl || '',
-          avatarUrl: p.avatarUrl==='/favicon.svg'?'':(p.avatarUrl||''),
           coverUrl: p.coverUrl || ''
         });
 
@@ -108,7 +104,7 @@ export default function CreatorProfile() {
     return () => {
       isMounted = false;
     };
-  }, [username, user,me?.username]);
+  }, [username, user,me?.username,me?.revision]);
 
   const handleFollow = async () => {
     if (!isLoggedIn) {
@@ -144,11 +140,9 @@ export default function CreatorProfile() {
 
       const updated = await updateCreatorProfile(profile.uid, {
         username:editForm.username,
-        displayName: editForm.displayName.trim(),
         bio: editForm.bio.trim(),
         skills: skillsArray,
         portfolioUrl: editForm.portfolioUrl.trim(),
-        avatarUrl: editForm.avatarUrl.trim(),
         coverUrl: editForm.coverUrl.trim()
       });
 
@@ -406,15 +400,8 @@ export default function CreatorProfile() {
                 <label className="pikcircle-form-label">Public handle
                   <input required pattern="[a-z][a-z0-9_]{2,23}" className="pikcircle-text-input" value={editForm.username} readOnly={profile.customHandle} onChange={e=>setEditForm({...editForm,username:e.target.value.toLowerCase()})}/>
                 </label>
-                <small>Choose a permanent handle once. Use 3 to 24 lowercase letters, digits or underscores. Start with a letter. Saving profile changes removes verification until reviewed.</small>
-                <label className="pikcircle-form-label">Display Name</label>
-                <input
-                  type="text"
-                  className="pikcircle-text-input"
-                  value={editForm.displayName}
-                  onChange={(e) => setEditForm({ ...editForm, displayName: e.target.value })}
-                  required
-                />
+                <small>Choose a permanent handle once. Use 3 to 24 lowercase letters, digits or underscores. Start with a letter. Your name and photo come from your PikFinder account. Only the blue badge requires admin approval.</small>
+                <Link to="/settings">Edit name and photo in account settings</Link>
               </div>
 
               <div className="pikcircle-form-group">
@@ -450,16 +437,7 @@ export default function CreatorProfile() {
                 />
               </div>
 
-              <div className="pikcircle-form-group">
-                <label className="pikcircle-form-label">Avatar Image URL</label>
-                <input
-                  type="url"
-                  className="pikcircle-text-input"
-                  value={editForm.avatarUrl}
-                  onChange={(e) => setEditForm({ ...editForm, avatarUrl: e.target.value })}
-                  placeholder="https://example.com/avatar.jpg"
-                />
-              </div>
+
 
               <div className="pikcircle-form-group">
                 <label className="pikcircle-form-label">Cover Banner URL</label>

@@ -354,9 +354,7 @@ export default function PostDetail() {
         <header className="pikcircle-post-header">
           <div className="pikcircle-author-meta">
             <Link to={`/community/profile/${"id-"+post.authorId}`}>
-              <img
-                src={post.authorAvatar}
-                alt={post.authorName}
+              <Author avatar uid={post.authorId}
                 className="pikcircle-user-avatar"
                 style={{ width: '48px', height: '48px' }}
               />
@@ -690,9 +688,7 @@ export default function PostDetail() {
                   {/* Root comment */}
                   <div className="pikcircle-comment-item">
                     <Link to={`/community/profile/${"id-"+comment.authorId}`}>
-                      <img
-                        src={comment.authorAvatar}
-                        alt={comment.authorName}
+                      <Author avatar uid={comment.authorId}
                         className="pikcircle-user-avatar"
                         style={{ width: '36px', height: '36px' }}
                       />
@@ -826,9 +822,7 @@ export default function PostDetail() {
                     return (
                       <div key={reply.commentId} className="pikcircle-comment-item is-reply">
                         <Link to={`/community/profile/${"id-"+reply.authorId}`}>
-                          <img
-                            src={reply.authorAvatar}
-                            alt={reply.authorName}
+                          <Author avatar uid={reply.authorId}
                             className="pikcircle-user-avatar"
                             style={{ width: '30px', height: '30px' }}
                           />

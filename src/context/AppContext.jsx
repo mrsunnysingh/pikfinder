@@ -103,6 +103,17 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  const [adminAccount,setAdminAccount]=useState(null);
+  useEffect(()=>{
+    let active=true;
+    setAdminAccount(null);
+    if(user?.uid)import('../community/directory').then(({directory})=>directory('',{op:'access'})).then(({admin})=>{
+      if(active&&admin===true)setAdminAccount(user.uid);
+    }).catch(()=>{});
+    return()=>{active=false};
+  },[user?.uid]);
+  const canAccessAdmin=!!user?.uid&&adminAccount===user.uid;
+
   // Listen to Auth State
   useEffect(() => {
     // No Firebase config? Skip auth entirely so the rest of the app still
@@ -270,6 +281,13 @@ export const AppProvider = ({ children }) => {
     if (name !== undefined) patch.name = name;
     if (photoURL !== undefined) patch.photoURL = photoURL;
     await persist(patch);
+    try {
+      const {directory}=await import('../community/directory');
+      await directory('',{op:'sync'});
+    } catch {
+      toast('Profile saved. PikCircle will sync on your next visit.');
+      return;
+    }
     toast('Profile updated');
   };
 
@@ -357,7 +375,7 @@ export const AppProvider = ({ children }) => {
 
   return (
     <AppContext.Provider value={{
-      isLoggedIn, authReady, user,
+      isLoggedIn, authReady, user, canAccessAdmin,
       loginUser, signupUser, googleLogin, resetPassword, resendVerification, logoutUser,
       favorites, toggleFavorite, isFavorite,
       searchHistory, logSearch,

@@ -19,11 +19,9 @@ import {
 } from '@phosphor-icons/react';
 import ThemeToggle from '../ThemeToggle';
 
-const ADMIN_UID = import.meta.env.VITE_ADMIN_UID || '';
 
 export default function Sidebar({ open = false, onClose = () => {} }) {
-  const { user } = useContext(AppContext);
-  const isAdmin = ADMIN_UID && user?.uid === ADMIN_UID;
+  const { canAccessAdmin:isAdmin } = useContext(AppContext);
   const linkClass = ({ isActive }) => (isActive ? 'nav-item active' : 'nav-item');
 
   return (
@@ -40,6 +38,11 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
       <div className="sidebar-scrollable">
         <div className="sidebar-section-label">Workspace</div>
         <nav className="sidebar-nav">
+          {isAdmin && (
+            <NavLink to="/admin" className={linkClass} onClick={onClose}>
+              <ChartLineUp size={18} aria-hidden="true" /> <span>Admin Dashboard</span>
+            </NavLink>
+          )}
           <NavLink to="/dashboard" className={linkClass} end onClick={onClose}>
             <House size={18} aria-hidden="true" /> <span>Overview</span>
           </NavLink>
@@ -77,11 +80,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           <NavLink to="/settings" className={linkClass} onClick={onClose}>
             <Gear size={18} aria-hidden="true" /> <span>Settings</span>
           </NavLink>
-          {isAdmin && (
-            <NavLink to="/admin" className={linkClass} onClick={onClose}>
-              <ChartLineUp size={18} aria-hidden="true" /> <span>Admin Panel</span>
-            </NavLink>
-          )}
+
         </nav>
       </div>
 

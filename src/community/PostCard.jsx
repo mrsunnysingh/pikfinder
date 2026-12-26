@@ -150,9 +150,7 @@ export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {
       <div className="pikcircle-post-header">
         <div className="pikcircle-author-meta">
           <Link to={`/community/profile/${"id-"+currentPost.authorId}`}>
-            <img
-              src={currentPost.authorAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
-              alt={currentPost.authorName}
+            <Author avatar uid={currentPost.authorId}
               className="pikcircle-user-avatar"
               loading="lazy"
             />

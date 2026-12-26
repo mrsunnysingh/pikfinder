@@ -60,7 +60,7 @@ const WORKSPACE_LINKS = [
 
 export default function Navbar() {
   const { t, i18n } = useTranslation();
-  const { isLoggedIn, user, toggleAuthModal, logoutUser } = useContext(AppContext);
+  const { isLoggedIn, user, canAccessAdmin, toggleAuthModal, logoutUser } = useContext(AppContext);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -349,6 +349,7 @@ export default function Navbar() {
 
                 {accountOpen && (
                   <div className="site-account-menu" role="menu">
+                    {canAccessAdmin&&<Link to="/admin" role="menuitem" onClick={()=>setAccountOpen(false)}>Admin Dashboard</Link>}
                     {WORKSPACE_LINKS.map((item) => (
                       <Link key={item.to} to={productLink(item.to)} role="menuitem" onClick={() => setAccountOpen(false)}>
                         {item.label}

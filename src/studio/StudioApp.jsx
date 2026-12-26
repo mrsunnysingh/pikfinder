@@ -25,7 +25,6 @@ import {
   Sparkle, ArrowsOut, X as XIcon, FloppyDisk
 } from '@phosphor-icons/react';
 import { Reorder } from 'framer-motion';
-import Logo from '../components/Logo';
 import ThemeToggle from '../components/ThemeToggle';
 import { canvasToBlob } from '../tools/engines/canvas-utils';
 import { PRESETS, getPreset } from './presets';
@@ -2667,7 +2666,7 @@ export default function StudioApp() {
       {showStart && (
         <div className="launch-studio" role="dialog" aria-modal="true" aria-labelledby="studio-welcome">
           <main>
-            <header><Link to="/"><Logo size={30} showText={false}/> PikFinder Studio</Link><button onClick={()=>setShowStart(false)}>Open editor <ArrowRight/></button></header>
+            <header><Link to="/"><img src="/logos/pik/pik-studio.svg" width="30" height="30" alt="" /> Pik Studio</Link><button onClick={()=>setShowStart(false)}>Open editor <ArrowRight/></button></header>
             <div className="launch-hero">
               <div><small>CREATOR STUDIO</small><h2 id="studio-welcome">What will you<br/>create today?</h2>
               <button onClick={()=>startFileRef.current?.click()}><Upload size={19}/> Upload a photo</button></div>
@@ -2738,8 +2737,8 @@ export default function StudioApp() {
         <div className="studio-topbar-left">
           <button className="touch-close" onClick={()=>setPhoneSettings(false)}>Done</button>
           <Link to="/" className="studio-back" title="Exit Studio" aria-label="Exit Studio"><CaretLeft size={18} weight="bold" /></Link>
-          <Link to="/" className="studio-logo-mark" title="PikFinder Home" aria-label="PikFinder Home"><Logo size={28} showText={false} /></Link>
-          <span className="studio-wordmark">PikFinder <span className="dim">Studio</span></span>
+          <Link to="/" className="studio-logo-mark" title="PikFinder Home" aria-label="PikFinder Home"><img src="/logos/pik/pik-studio.svg" width="28" height="28" alt="" /></Link>
+          <span className="studio-wordmark">Pik <span className="dim">Studio</span></span>
           <span className="studio-topbar-div" />
           <input
             className="studio-project-name"

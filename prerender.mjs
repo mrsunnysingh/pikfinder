@@ -1,3 +1,5 @@
+import { brands } from './src/productBrands.js';
+import { Resvg } from '@resvg/resvg-js';
 import * as about from './src/pages/aboutContent.js';
 // Post-build prerender: generates static, SEO-ready HTML for the homepage (/),
 // every tool page, template category, generator, blog index/post, and core
@@ -15,6 +17,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
 const DIST = join(ROOT, 'dist');
+for (const logo of ['pikfinder','pikcircle','pik-pdf','pik-studio']) {
+  const base = join(DIST, 'logos', 'pik', logo);
+  const svg = readFileSync(base+'.svg');
+  for (const width of [512,2048]) {
+    writeFileSync(base+'-'+width+'.png', new Resvg(svg,{fitTo:{mode:'width',value:width}}).render().asPng());
+  }
+}
 
 // Import plain-JS data modules (no JSX — safe in Node)
 const { TOOLS, CATEGORIES, SITE_URL, getRelatedTools } = await import(
@@ -113,9 +122,9 @@ function shellFooter() {
             <a href="/pricing">Plans and pricing</a>
             <a href="/community">PikCircle Community</a>
             <a href="/collections">Collections</a>
-            <a href="/studio">Creator Studio</a>
+            <a href="https://studio.pikfinder.com/">Pik Studio</a>
             <a href="/business-automation">Document Generator</a>
-            <a href="/pdf-editor">PDF Editor</a>
+            <a href="https://pdf.pikfinder.com/">Pik PDF Editor</a>
             <a href="/tools">Free Tools</a>
           </div>
           <div class="link-group">
@@ -172,7 +181,7 @@ function renderGuideHtml(guide, cssClass = 'tool-seo-section tool-guide-copy') {
 }
 
 function headTags({ title, description, path }) {
-  const url = `${SITE_URL}${path === '/' ? '/' : path}`;
+  const url = brands[path]?.url || `${SITE_URL}${path === '/' ? '/' : path}`;
   return [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}">`,
@@ -736,10 +745,12 @@ for (const p of RICH_PAGES) {
   }[p.slug];
   let schema=p.schema;
   if(info){
-    const [name,category,description,href,label]=info;
+    const brand = brands[path];
+    if (brand) p.title = brand.title;
+    const [name,category,description,href,label]=brand?[brand.name,info[1],brand.description,...info.slice(3)]:info;
     p.description=description;
     p.body='<article><h1>'+esc(name)+'</h1><p>'+esc(description)+'</p><a href="'+href+'">'+label+'</a></article>';
-    schema={'@context':'https://schema.org','@type':category?'WebApplication':'CollectionPage',name,description,url:SITE_URL+path,
+    schema={'@context':'https://schema.org','@type':category?'WebApplication':'CollectionPage',name,description,url:brand?.url || SITE_URL+path,
       publisher:{'@id':SITE_URL+'/#organization'},...(category?{applicationCategory:category,operatingSystem:'Web'}:{})};
   }
   const ld=schema?'<script id="seo-jsonld" type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>':'';
@@ -936,6 +947,7 @@ for (const post of blogPosts) {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${[...staticUrls, ...templateUrls, ...toolUrls, ...blogUrls]
+  .filter(u => !brands[u.loc])
   .map(
     (u) =>
       `  <url><loc>${SITE_URL}${u.loc}</loc><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`

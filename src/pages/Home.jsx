@@ -74,7 +74,7 @@ const DOC_PREP_TOOLS = [
     local: true,
   },
   {
-    name: 'PDF Editor',
+    name: 'Pik PDF Editor',
     slug: '/pdf-editor',
     desc: 'Annotate, reorder, fill forms, and export PDF pages.',
     local: true,
@@ -121,7 +121,7 @@ function SolutionPage({solution}){
 }
 
 export default function Home() {
-  useSeo({title:'PikFinder | Free Stock Photos, Design Studio & PDF Editor',description:'Find stock photos, videos and icons. Design social posts in PikFinder Studio, edit PDFs online and prepare branded documents for your clients.',canonical:'https://www.pikfinder.com/'});
+  useSeo({title:'PikFinder | Free Stock Photos, Design Studio & PDF Editor',description:'Find stock photos, videos and icons. Design social posts in Pik Studio, edit PDFs online and prepare branded documents for your clients.',canonical:'https://www.pikfinder.com/'});
   const params=new URLSearchParams(useLocation().search);
   const review=params.get('review'),team=params.get('solution');
   if(review!==null)return <ReviewPage id={review}/>;
@@ -452,7 +452,7 @@ function DiscoveryHome() {
             </div>
 
             <div className="lt-col-5">
-              <p className="lt-meta" style={{ margin: '0 0 8px' }}>PikFinder Studio</p>
+              <p className="lt-meta" style={{ margin: '0 0 8px' }}>Pik Studio</p>
               <h2 id="home-studio-heading" className="lt-h1">Edit without leaving the tab</h2>
               <ul className="home-studio-list">
                 <li>Place stock images alongside custom headings, vector shapes, and QR blocks.</li>

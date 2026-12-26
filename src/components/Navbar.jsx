@@ -25,8 +25,8 @@ const TOOLS_MENU = {
     { label: 'All Free Tools', desc: 'Browse complete image and PDF index', to: '/tools' },
   ],
   make: [
-    { label: 'PDF Editor', desc: 'Edit, sign and export PDFs', to: '/pdf-editor' },
-    { label: 'PikFinder Studio', desc: 'Canvas design editor, PNG/SVG/PDF export', to: '/studio' },
+    { label: 'Pik PDF Editor', desc: 'Edit, sign and export PDFs', to: '/pdf-editor' },
+    { label: 'Pik Studio', desc: 'Canvas design editor, PNG/SVG/PDF export', to: '/studio' },
     { label: 'Templates', desc: 'Quotes, invoices, cards, certificates', to: '/templates' },
     { label: 'Documents', desc: 'Batch documents from records or CSV', to: '/business-automation' },
     { label: 'QR Code Generator', desc: 'Static print codes and managed dynamic links', to: '/tools/qr-code-generator' },
@@ -50,7 +50,7 @@ const SOLUTIONS_MENU = {
 
 const WORKSPACE_LINKS = [
   { label: 'Dashboard', to: '/dashboard' },
-  { label: 'Studio', to: '/studio' },
+  { label: 'Pik Studio', to: '/studio' },
   { label: 'Documents', to: '/business' },
   { label: 'Templates', to: '/templates' },
   { label: 'My QR Codes', to: '/qr-codes' },
@@ -250,7 +250,7 @@ export default function Navbar() {
 
           <div className="site-nav-item">
             <NavLink to={productLink("/studio")} className={({ isActive }) => `site-nav-link ${isActive ? 'active' : ''}`}>
-              Studio
+              Pik Studio
             </NavLink>
           </div>
 
@@ -449,7 +449,7 @@ export default function Navbar() {
               Free Tools
             </NavLink>
             <NavLink to={productLink("/studio")} className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
-              Studio
+              Pik Studio
             </NavLink>
             <NavLink to="/pikfinder-for-zoho" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
               PikFinder for Zoho

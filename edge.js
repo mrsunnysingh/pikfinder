@@ -1,3 +1,5 @@
+import { brands } from './src/productBrands.js';
+import { discovery, productHead } from './productHead.js';
 const backend = 'https://pikfinder.vercel.app';
 const routes = /^\/(api|q)\//;
 
@@ -23,13 +25,19 @@ export async function proxy(request) {
 }
 
 const products = new Map([
-  ['studio.pikfinder.com', ['PikFinder Studio','/studio']],
-  ['pdf.pikfinder.com', ['PikFinder PDF Editor','/pdf-editor']],
+  ['studio.pikfinder.com', [brands['/studio'].title,'/studio']],
+  ['pdf.pikfinder.com', [brands['/pdf-editor'].title,'/pdf-editor']],
   ['pikcircle.pikfinder.com', ['PikCircle','/community']]
 ]);
 
 function productPage(url, product) {
   const [title, path] = product;
+  const brand = brands[path];
+  if (brand && ['/robots.txt','/sitemap.xml'].includes(url.pathname)) return discovery(path,url.pathname);
+  if (brand && url.pathname === path) {
+    url.pathname = '/';
+    return Response.redirect(url.href,301);
+  }
   const community = path === '/community' && (url.pathname.startsWith('/community/') || url.pathname === '/marketplace');
   if (url.pathname !== '/' && url.pathname !== path && !community) {
     url.hostname='www.pikfinder.com';
@@ -44,8 +52,9 @@ function productPage(url, product) {
     '/community':'Share design projects, get feedback and find creators on PikCircle.',
     '/community/explore':'Explore creative work, topics and designers on PikCircle.'
   }[publicPath];
-  const metadata=publicPage?'<link rel="canonical" href="'+canonical+'"><meta name="description" content="'+description+'"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'"><meta property="og:image" content="https://www.pikfinder.com/og-image.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">':'';
-  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>'+title+'</title>'+metadata+'<link rel="icon" href="/favicon.svg"><style>body{margin:0}iframe{border:0;width:100%;height:100dvh;display:block}a{position:fixed;bottom:12px;left:12px;padding:12px;background:white;color:#503acc;font:15px system-ui;border-radius:10px}</style></head><body><iframe title="'+title+'" allow="fullscreen; clipboard-read; clipboard-write; web-share" referrerpolicy="origin"></iframe><a hidden>Open directly on PikFinder</a><script data-cfasync="false" src="/product-shell.js"></script></body></html>', {
+  const productInfo = brand && productHead(path);
+  const metadata=brand?productInfo.head:publicPage?'<link rel="canonical" href="'+canonical+'"><meta name="description" content="'+description+'"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'"><meta property="og:image" content="https://www.pikfinder.com/og-image.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">':'';
+  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>'+title.replaceAll('&','&amp;')+'</title>'+metadata+(brand?'':'<link rel="icon" href="/logos/pik/pikcircle.svg">')+'<style>body{margin:0}iframe{border:0;width:100%;height:100dvh;display:block}body>a{position:fixed;bottom:12px;left:12px;padding:12px;background:white;color:#503acc;font:15px system-ui;border-radius:10px}</style></head><body><iframe title="'+(brand?.name || title)+'" allow="fullscreen; clipboard-read; clipboard-write; web-share" referrerpolicy="origin"></iframe>'+(productInfo?.body || '')+'<a hidden>Open directly on PikFinder</a><script data-cfasync="false" src="/product-shell.js"></script></body></html>', {
     headers:{
       'Content-Type':'text/html; charset=utf-8',
       'X-Robots-Tag':publicPage?'index, follow, max-image-preview:large':'noindex, follow',
@@ -59,7 +68,7 @@ export default {
   fetch(request,env) {
     const url = new URL(request.url);
     const product = products.get(url.hostname);
-    if(product && !routes.test(url.pathname) && !url.pathname.endsWith('.js') && !url.pathname.endsWith('.svg')) {
+    if(product && !routes.test(url.pathname) && !url.pathname.startsWith('/logos/') && (brands[product[1]] || !['/robots.txt','/sitemap.xml'].includes(url.pathname)) && !url.pathname.endsWith('.js') && !url.pathname.endsWith('.svg')) {
       return productPage(url,product);
     }
     return routes.test(url.pathname)

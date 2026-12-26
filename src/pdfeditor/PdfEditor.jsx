@@ -10,8 +10,8 @@ import {
   TextAlignLeft, TextAlignCenter, TextAlignRight, TextAlignJustify, TextB, TextItalic, TextUnderline, Plus as PlusIcon,
 } from '@phosphor-icons/react';
 import { useSeo } from '../hooks/useSeo';
-import { SITE_URL } from '../tools/registry';
-import Logo from '../components/Logo';
+import { brands } from '../productBrands';
+const brand = brands['/pdf-editor'];
 import { loadPdf, uid } from './pdfLoad';
 import { buildPdf, exportPagePng } from './pdfExport';
 
@@ -47,10 +47,10 @@ const NAV = [
 
 export default function PdfEditor() {
   useSeo({
-    title: 'Free PDF Editor - Edit Text, Images & Sign PDFs Online | PikFinder',
-    description: 'Edit any PDF free: change existing text, add or replace images, highlight, whiteout, draw and sign, then export. Upload a file or paste a link. No signup.',
-    canonical: `${SITE_URL}/pdf-editor`,
-    jsonLd: { '@context': 'https://schema.org', '@graph': [{ '@type': 'SoftwareApplication', name: 'PikFinder PDF Editor', applicationCategory: 'BusinessApplication', operatingSystem: 'Web', url: `${SITE_URL}/pdf-editor`, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: 'Edit text and images in any PDF online for free.' }] },
+    title: brand.title,
+    description: brand.description,
+    canonical: brand.url,
+    jsonLd: { '@context': 'https://schema.org', '@graph': [{ '@type': 'SoftwareApplication', name: brand.name, applicationCategory: 'BusinessApplication', operatingSystem: 'Web', url: brand.url, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: 'Edit text and images in any PDF online for free.' }] },
   });
 
   const [focusMode,setFocusMode]=useState(false);
@@ -340,7 +340,7 @@ export default function PdfEditor() {
     return (
       <main className="paper-start">
       <section>
-        <small>PIKFINDER / DOCUMENTS</small>
+        <small><img src="/logos/pik/pik-pdf.svg" alt="" width="28" height="28" style={{verticalAlign:"middle",marginRight:8}} /> Pik PDF</small>
         <h1>PDF editor</h1>
         <p>Update text, add a signature or combine pages. Download a new copy when you finish.</p>
         <div className="paper-actions">{[ [TextT,'Edit text'],[HighlighterCircle,'Highlight'],[Signature,'Sign'],[ImageIcon,'Add images'] ].map(([Icon,label])=><span key={label}><Icon size={18}/>{label}</span>)}</div>
@@ -367,7 +367,7 @@ export default function PdfEditor() {
     <div className={"pdfx paper-desk drawer-"+drawer+(focusMode?" paper-focus":"")}>
       {/* Header */}
       <header className="pdfx-head">
-        <div className="pdfx-brand"><Logo size={26} showText={false} animated={false} /> PikFinder</div>
+        <div className="pdfx-brand"><img src="/logos/pik/pik-pdf.svg" width="26" height="26" alt="" /> Pik PDF</div>
         <button className="pdfx-close" aria-label="Close file" title="Close file" onClick={() => { if((hist.current.past.length||pages.length>1)&&!window.confirm('Close this file? Download a copy first to keep your changes.'))return;request.current++;setPages(null);setError('');setDrawer(''); }}><X size={16} /></button>
         <div className="pdfx-doc">
           <span className="pdfx-doc-name" title={docName}>{docName}</span>

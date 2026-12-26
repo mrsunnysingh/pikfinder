@@ -6,7 +6,8 @@ import React, { Suspense, lazy } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSeo } from '../hooks/useSeo';
 import { PRESET_SEO } from '../studio/presets';
-import { SITE_URL } from '../tools/registry';
+import { brands } from '../productBrands';
+const brand = brands['/studio'];
 
 const StudioApp = lazy(() => import('../studio/StudioApp'));
 
@@ -16,13 +17,13 @@ export default function Studio() {
   const seo = PRESET_SEO[preset] || PRESET_SEO.default;
 
   useSeo({
-    title: seo.title,
+    title: preset ? seo.title.split('|')[0].trim() + ' | Pik Studio' : brand.title,
     description: seo.description,
-    canonical: `${SITE_URL}/studio${preset ? `?preset=${preset}` : ''}`,
+    canonical: brand.url,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
-      name: 'PikFinder Creator Studio',
+      name: brand.name, url: brand.url,
       applicationCategory: 'DesignApplication',
       operatingSystem: 'Web',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },

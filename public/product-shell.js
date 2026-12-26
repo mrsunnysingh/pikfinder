@@ -14,7 +14,7 @@ initial.pathname = location.pathname === '/' ? root : location.pathname;
 initial.search = params.toString();
 initial.hash = location.hash;
 const frame = document.querySelector('iframe');
-const fallback = document.querySelector('a');
+const fallback = document.querySelector('body > a[hidden]');
 fallback.href = initial.href;
 const timeout = setTimeout(() => { fallback.hidden = false; }, 12000);
 window.addEventListener('message', event => {

@@ -7,8 +7,36 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/api/*",
-      "/q/*"
+      "/q/*",
+      "/",
+      "/community",
+      "/community/*",
+      "/marketplace",
+      "/studio",
+      "/pdf-editor"
     ]
   },
-  "main": "edge.js"
+  "main": "edge.js",
+  "routes": [
+    {
+      "pattern": "pikfinder.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.pikfinder.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "studio.pikfinder.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "pdf.pikfinder.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "pikcircle.pikfinder.com",
+      "custom_domain": true
+    }
+  ]
 }

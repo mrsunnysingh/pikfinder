@@ -1,5 +1,5 @@
-import React, { useContext, lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import React, { useEffect, useContext, lazy, Suspense } from 'react';
+import { useLocation, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AppContext } from './context/AppContext';
 
 // Shell - always needed, kept in the main bundle.
@@ -76,6 +76,13 @@ import EcosystemModals from './components/EcosystemModals';
 
 
 function App() {
+  const route = useLocation();
+  useEffect(() => {
+    if(window.parent === window) return;
+    for(const product of ['studio','pdf','pikcircle']){
+      window.parent.postMessage({type:'pf-navigation',url:window.location.href},'https://'+product+'.pikfinder.com');
+    }
+  },[route]);
   const { isAuthModalOpen, isLoggedIn } = useContext(AppContext);
 
   return (

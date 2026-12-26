@@ -8,6 +8,13 @@ import ThemeToggle from './ThemeToggle';
 import { AppContext } from '../context/AppContext';
 import { Button, IconButton } from './ui/Button';
 
+function productLink(path) {
+  const host = {'/studio':'studio','/pdf-editor':'pdf','/community':'pikcircle'}[path];
+  if (!host || typeof window === 'undefined' || window.parent !== window ||
+      !['www.pikfinder.com','pikfinder.com'].includes(window.location.hostname)) return path;
+  return 'https://'+host+'.pikfinder.com/'+(window.location.hostname==='pikfinder.com'?'?pfHost=apex':'');
+}
+
 const TOOLS_MENU = {
   prepare: [
     { label: 'Smart Batch Processor', desc: 'Bulk resize, compress, convert & ZIP', to: '/tools/smart-batch-processor' },
@@ -18,6 +25,7 @@ const TOOLS_MENU = {
     { label: 'All Free Tools', desc: 'Browse complete image and PDF index', to: '/tools' },
   ],
   make: [
+    { label: 'PDF Editor', desc: 'Edit, sign and export PDFs', to: '/pdf-editor' },
     { label: 'PikFinder Studio', desc: 'Canvas design editor, PNG/SVG/PDF export', to: '/studio' },
     { label: 'Templates', desc: 'Quotes, invoices, cards, certificates', to: '/templates' },
     { label: 'Documents', desc: 'Batch documents from records or CSV', to: '/business-automation' },
@@ -221,7 +229,7 @@ export default function Navbar() {
                 <div className="site-popover-col">
                   <h3>Prepare files</h3>
                   {TOOLS_MENU.prepare.map((item) => (
-                    <Link key={item.to} to={item.to} className="site-popover-link" onClick={() => setToolsOpen(false)}>
+                    <Link key={item.to} to={productLink(item.to)} className="site-popover-link" onClick={() => setToolsOpen(false)}>
                       {item.label}
                       <span>{item.desc}</span>
                     </Link>
@@ -230,7 +238,7 @@ export default function Navbar() {
                 <div className="site-popover-col">
                   <h3>Make</h3>
                   {TOOLS_MENU.make.map((item) => (
-                    <Link key={item.to} to={item.to} className="site-popover-link" onClick={() => setToolsOpen(false)}>
+                    <Link key={item.to} to={productLink(item.to)} className="site-popover-link" onClick={() => setToolsOpen(false)}>
                       {item.label}
                       <span>{item.desc}</span>
                     </Link>
@@ -241,7 +249,7 @@ export default function Navbar() {
           </div>
 
           <div className="site-nav-item">
-            <NavLink to="/studio" className={({ isActive }) => `site-nav-link ${isActive ? 'active' : ''}`}>
+            <NavLink to={productLink("/studio")} className={({ isActive }) => `site-nav-link ${isActive ? 'active' : ''}`}>
               Studio
             </NavLink>
           </div>
@@ -266,7 +274,7 @@ export default function Navbar() {
                 <div className="site-popover-col">
                   <h3>Business &amp; Zoho</h3>
                   {SOLUTIONS_MENU.business.map((item) => (
-                    <Link key={item.to} to={item.to} className="site-popover-link" onClick={() => setSolutionsOpen(false)}>
+                    <Link key={item.to} to={productLink(item.to)} className="site-popover-link" onClick={() => setSolutionsOpen(false)}>
                       {item.label}
                       <span>{item.desc}</span>
                     </Link>
@@ -275,7 +283,7 @@ export default function Navbar() {
                 <div className="site-popover-col">
                   <h3>Developers &amp; Resources</h3>
                   {SOLUTIONS_MENU.ecosystem.map((item) => (
-                    <Link key={item.to} to={item.to} className="site-popover-link" onClick={() => setSolutionsOpen(false)}>
+                    <Link key={item.to} to={productLink(item.to)} className="site-popover-link" onClick={() => setSolutionsOpen(false)}>
                       {item.label}
                       <span>{item.desc}</span>
                     </Link>
@@ -342,7 +350,7 @@ export default function Navbar() {
                 {accountOpen && (
                   <div className="site-account-menu" role="menu">
                     {WORKSPACE_LINKS.map((item) => (
-                      <Link key={item.to} to={item.to} role="menuitem" onClick={() => setAccountOpen(false)}>
+                      <Link key={item.to} to={productLink(item.to)} role="menuitem" onClick={() => setAccountOpen(false)}>
                         {item.label}
                       </Link>
                     ))}
@@ -439,7 +447,7 @@ export default function Navbar() {
             <NavLink to="/tools" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
               Free Tools
             </NavLink>
-            <NavLink to="/studio" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
+            <NavLink to={productLink("/studio")} className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
               Studio
             </NavLink>
             <NavLink to="/pikfinder-for-zoho" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
@@ -448,7 +456,7 @@ export default function Navbar() {
           </nav>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 20 }}>
-            <Link to="/community" className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>
+            <Link to={productLink("/community")} className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>
               Community
             </Link>
             <Link to="/templates" className="lt-btn lt-btn-secondary lt-btn-md" onClick={() => setMobileMenuOpen(false)}>

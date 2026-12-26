@@ -398,7 +398,57 @@ function idCard(id, name, p) {
   };
 }
 
+// Editable editorial collection. Keep field keys compatible with saved mappings.
+function editorialSet() {
+  const box = (x,y,w,h,color) => ({type:'rect',x,y,w,h,color});
+  const dot = (x,y,d,color) => ({type:'shape',shape:'circle',x,y,w:d,h:d,color});
+  const line = (text,x,y,size,color,weight=600,font='Inter') => ({type:'text',text,x,y,size,color,weight,font,align:'left'});
+  const sheet = (id,name,category,w,h,color,fields,layers) => ({
+    id:'edition-'+id,name,category,dims:{w,h},bg:{type:'solid',color},fields,layers
+  });
+  const ink='#171831', violet='#5637D9', cream='#FAF6EC', green='#073F35', mint='#BFF5CC';
+  return [
+    sheet('meridian','Meridian Certificate','Education',1200,850,cream,CERT_FIELDS,[
+      box(0,0,32,850,green),box(945,0,255,850,green),
+      ...Array.from({length:8},(_,i)=>dot(966,80+i*66,210,i%2?green:mint)),
+      line('CERTIFICATE   /   COMPLETION',94,80,20,green,750),box(94,141,770,2,green),
+      line('Presented to',94,219,26,green),line('{{recipient_name}}',90,274,59,green,700,'Playfair Display'),
+      line('For completing',94,410,21,green,400),line('{{course_name}}',94,456,34,green),
+      box(94,651,295,2,green),box(472,651,392,2,green),
+      line('{{date}}',94,674,22,green),line('{{signatory}}',472,674,22,green),
+      line('ISSUED',94,733,14,green),line('SIGNED BY',472,733,14,green)
+    ]),
+    sheet('folio','Folio Proposal','Proposals',850,1100,ink,PROPOSAL_FIELDS,[
+      line('PROJECT PROPOSAL',58,60,20,'#DDD6FF'),line('{{date}}',575,60,20,'#DDD6FF'),
+      box(58,117,734,2,'#696785'),dot(176,175,424,violet),dot(274,175,326,'#B9AEFF'),dot(372,175,228,ink),
+      line('{{title}}',54,660,47,'#FFFFFF',750,'Outfit'),box(58,830,734,2,'#696785'),
+      line('PREPARED FOR',58,891,16,'#B9AEFF'),line('PREPARED BY',450,891,16,'#B9AEFF'),
+      line('{{client_name}}',58,945,24,'#FFFFFF'),line('{{prepared_by}}',450,945,24,'#FFFFFF')
+    ]),
+    sheet('signal','Signal Business Card','Branding',1050,600,'#E9EEFA',CARD_FIELDS,[
+      box(764,0,286,600,violet),...Array.from({length:5},(_,i)=>box(795+i*44,130+i*40,24,160,'#E1FF85')),
+      line('{{company}}',58,55,24,violet),line('{{name}}',55,198,54,ink,750,'Outfit'),
+      line('{{designation}}',58,278,27,ink,400),box(58,391,640,2,'#ABAFCC'),
+      line('{{email}}',58,435,26,ink),line('{{phone}}',58,493,26,ink)
+    ]),
+    sheet('orbit','Orbit Event Flyer','Flyers',1080,1350,'#FF603E',FLYER_FIELDS,[
+      line('EVENT   /   INVITATION',70,65,27,ink),box(70,138,940,4,ink),
+      line('{{event_title}}',63,190,106,ink,800,'Outfit'),
+      ...Array.from({length:7},(_,i)=>dot(90+i*80,382,408,i%2?'#FF603E':ink)),
+      box(0,900,1080,450,ink),line('{{date}}',70,967,55,cream),line('{{venue}}',70,1068,43,cream),
+      box(70,1184,940,2,'#FF603E'),line('{{detail}}',70,1233,29,cream,400)
+    ]),
+    sheet('sage','Sage Gift Card','Gift Cards',1200,628,mint,GIFT_FIELDS,[
+      box(788,0,412,628,green),dot(820,140,348,mint),dot(900,220,188,green),
+      line('{{brand}}',66,55,32,green),line('GIFT CARD',68,196,20,green),line('{{amount}}',58,232,108,green,750,'Outfit'),
+      box(66,433,642,2,green),line('REDEEM WITH',66,474,16,green),line('VALID UNTIL',445,474,16,green),
+      line('{{code}}',66,516,27,green),line('{{expiry}}',445,516,27,green)
+    ])
+  ];
+}
+
 export const PREMIUM_TEMPLATES = [
+  ...editorialSet(),
   // Certificates - formal seal
   certSeal('pro-cert-navy-gold', 'Certificate - Navy & Gold Seal', { bg: '#0b1836', frame: '#c9a227', accent: '#c9a227', ink: '#ffffff', sub: '#9fb3d1', name: '#ffffff' }),
   certSeal('pro-cert-emerald', 'Certificate - Emerald & Gold', { bg: '#06281f', frame: '#d4af37', accent: '#d4af37', ink: '#ffffff', sub: '#93c9b4', name: '#ffffff' }),

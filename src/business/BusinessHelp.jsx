@@ -1,3 +1,4 @@
+import '../styles/workspacePages.css';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -57,26 +58,26 @@ export default function BusinessHelp() {
   });
 
   return (
-    <div className="subpage-wrap biz-help">
+    <div className="subpage-wrap biz-help doc-manual">
       <header className="biz-help-hero">
-        <span className="biz-help-kicker"><Buildings weight="duotone" /> Document Generator</span>
-        <h1>Help &amp; guide</h1>
-        <p>Turn your business data into finished documents - certificates, invoices, business cards and banners - in seconds. This guide covers everything from a first export to bulk-generating from Zoho.</p>
+        <span className="biz-help-kicker"><Buildings weight="duotone" /> PikFinder Help Center</span>
+        <h1>Document Generator guide</h1>
+        <p>Make your first document, connect Zoho or prepare a batch of personalised exports.</p>
         <div className="biz-help-cta">
           <Link to="/business" className="btn-primary"><ArrowRight size={16} /> Open Document Generator</Link>
           <Link to="/contact" className="btn-outline"><EnvelopeSimple size={16} /> Contact support</Link>
         </div>
       </header>
 
-      <nav className="biz-help-toc">
-        {NAV.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-      </nav>
+      <div className="manual-layout"><nav className="biz-help-toc" aria-label="Guide sections">
+        {NAV.map(([id, label],i) => <a key={id} href={`#${id}`}><span>{String(i+1).padStart(2,"0")}</span>{label}</a>)}
+      </nav><div className="manual-content">
 
       <section id="quickstart" className="biz-help-sec">
         <h2><Lightning weight="duotone" /> Quick start</h2>
         <ol className="biz-steps">
           <li><strong>Pick a template.</strong> Open the Document Generator and choose a certificate, invoice, business card or banner from the Templates tab.</li>
-          <li><strong>Fill the fields.</strong> Type into the form on the right. The preview updates live as you type.</li>
+          <li><strong>Fill the fields.</strong> Replace the sample details in the form. Select Preview to check long names, dates and line breaks.</li>
           <li><strong>Export.</strong> Download as SVG, PNG or PDF. That’s it - no design skills, no software to install.</li>
         </ol>
         <p className="biz-help-note">Want it to look different? Click <em>Open the full Studio to customize</em> to edit fonts, colors and layout, then come back and generate.</p>
@@ -152,7 +153,7 @@ export default function BusinessHelp() {
 
       <footer className="biz-help-foot">
         <Link to="/business" className="btn-primary"><ArrowRight size={16} /> Back to Document Generator</Link>
-      </footer>
+      </footer></div></div>
     </div>
   );
 }

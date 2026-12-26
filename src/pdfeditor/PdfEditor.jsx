@@ -1,3 +1,4 @@
+import '../styles/workspacePages.css';
 import './pdfDesk.css';
 import { createPortal } from 'react-dom';
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
@@ -341,7 +342,7 @@ export default function PdfEditor() {
       <main className="paper-start">
       <section>
         <small><img src="/logos/pik/pik-pdf.svg" alt="" width="28" height="28" style={{verticalAlign:"middle",marginRight:8}} /> Pik PDF</small>
-        <h1>PDF editor</h1>
+        <h1>Online PDF editor</h1>
         <p>Update text, add a signature or combine pages. Download a new copy when you finish.</p>
         <div className="paper-actions">{[ [TextT,'Edit text'],[HighlighterCircle,'Highlight'],[Signature,'Sign'],[ImageIcon,'Add images'] ].map(([Icon,label])=><span key={label}><Icon size={18}/>{label}</span>)}</div>
         <p className="paper-note">Local files stay in your browser. Scanned pages support annotations, but text recognition is not included.</p>
@@ -358,6 +359,29 @@ export default function PdfEditor() {
           <input type="url" aria-label="Public PDF URL" required value={urlIn} onChange={e=>setUrlIn(e.target.value)} placeholder="https://example.com/file.pdf"/>
           <button disabled={!!loading||!urlIn.trim()}>Open</button></form><small>The source website must allow browser access.</small></details>
         {error&&<p role="alert">{error}</p>}
+      </section>
+      <section className="pdf-learn" aria-labelledby="pdf-learn-title">
+        <small>Getting started</small>
+        <h2 id="pdf-learn-title">How to edit a PDF online</h2>
+        <div className="pdf-lessons">
+          {[
+            ['Open your file','Drop in a PDF, choose one from your device or start with a blank A4 page. Use the page thumbnails to find the section you need.'],
+            ['Make your changes','Choose Select to edit a recognised text block. Use Text for a blank field, Highlight for a passage or Sign to place a signature.'],
+            ['Save a copy','Check the page order and zoom in on your changes. Download the edited PDF before closing the tab, then reopen the copy to review it.']
+          ].map(([label,copy],i)=><article key={label}><b>0{i+1}</b><h3>{label}</h3><p>{copy}</p></article>)}
+        </div>
+        <h2>Common questions</h2>
+        {[
+          ['Why can’t I select the words on a scan?', 'A scanned page can be a single image. Pik PDF does not recognise text inside images. Add a text box over an empty area to complete a scanned form.'],
+          ['How do I add a signature?', 'Choose Sign, draw your signature and place it on the page. A drawn signature is a visual mark, not a certificate-based digital signature.'],
+          ['Can I use a PDF from a link?', 'Expand Open a public PDF link and paste a direct PDF address. If the host blocks access, download the file first and open the local copy.'],
+          ['How do I make the result smaller?', 'Download your edited file and open it in Compress PDF. Keep the original and check that small text and signatures remain clear.']
+        ].map(([question,answer])=><details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+        <h2>More PDF tools</h2>
+        <nav aria-label="Related PDF tools">
+          <a href="/tools/compress-pdf">Compress PDF</a><a href="/tools/image-to-pdf">Images to PDF</a><a href="/tools/pdf-to-jpg">PDF to JPG</a>
+          <a href="/blog/how-to-type-on-a-pdf-form">Guide to scanned forms</a>
+        </nav>
       </section>
     </main>
     );

@@ -5,6 +5,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+  <style>
+    html { background: #fff }
+    html[data-theme="dark"] { background: #0a0a0b }
+    html[data-boot] #root > [data-static-page] { display: none }
+  </style>
+  <script>
+    // Keep the readable HTML fallback if the app fails to start.
+    document.documentElement.setAttribute('data-boot', '');
+    setTimeout(function () { document.documentElement.removeAttribute('data-boot') }, 10000);
+  </script>
+
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-SLXNRZ8DV6"></script>
   <script>
@@ -113,8 +124,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.pexels.com">
   <link rel="dns-prefetch" href="https://images.pexels.com">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@700,500,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@700,500,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 </head>
 
 <body>

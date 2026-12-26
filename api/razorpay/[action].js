@@ -12,7 +12,8 @@ import { requireUser } from '../_lib/authUser.js';
 import { crmRecordPayment } from '../_lib/zoho.js';
 
 const RZP_BASE = 'https://api.razorpay.com/v1';
-const keys = () => ({ id: process.env.RAZORPAY_KEY_ID, secret: process.env.RAZORPAY_KEY_SECRET });
+const cleanKey = value => (value || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+const keys = () => ({ id: cleanKey(process.env.RAZORPAY_KEY_ID), secret: cleanKey(process.env.RAZORPAY_KEY_SECRET) });
 
 // Server-authoritative price catalogue. The browser sends a plan id; the server
 // decides the amount so a tampered client can't pay ₹1 for Pro. Amounts are in
@@ -133,7 +134,7 @@ async function createOrder(req, res) {
       body: JSON.stringify({ amount, currency, receipt, notes }),
     });
     data = await r.json().catch(() => ({}));
-    if (r.status === 401) return json(res, 401, { ok: false, error: 'auth_failed', detail: 'Razorpay rejected the API keys.' });
+    if (r.status === 401) return json(res, 401, { ok: false, error: 'auth_failed', detail: 'Checkout is temporarily unavailable. No payment was taken.' });
     if (!r.ok || !data.id) {
       return json(res, 500, { ok: false, error: 'order_failed', detail: (data && data.error && data.error.description) || `HTTP ${r.status}` });
     }

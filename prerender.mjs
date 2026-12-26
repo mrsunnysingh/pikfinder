@@ -208,7 +208,7 @@ function renderPage({ title, description, path, ld = '', body = '', replaceHead 
   if (body) {
     html = html.replace(
       /(<div id="root">)([\s\S]*?)(<\/div>)/,
-      (_m, open, _inner, close) => `${open}${wrapLayout(body)}${close}`
+      (_m, open, _inner, close) => `${open}<div data-static-page>${wrapLayout(body)}</div>${close}`
     );
   }
   return html;

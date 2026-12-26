@@ -26,7 +26,7 @@ export default function handler(req, res) {
     status: 'ok',
     time: new Date().toISOString(),
     checkout: {
-      liveKeys: Boolean(process.env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') && process.env.RAZORPAY_KEY_SECRET),
+      liveKeys: Boolean(process.env.RAZORPAY_KEY_ID?.trim().replace(/^['"]/, '').startsWith('rzp_live_') && process.env.RAZORPAY_KEY_SECRET),
       firebaseAdmin: Boolean(process.env.FIREBASE_SERVICE_ACCOUNT),
       webhook: Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),
     },

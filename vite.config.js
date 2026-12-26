@@ -141,11 +141,28 @@ function apiDevServerPlugin() {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode, command }) => {
   // Expose server-side env vars (.env / .env.local) to local /api/* handlers.
   const env = loadEnv(mode, process.cwd(), '');
   for (const [k, v] of Object.entries(env)) {
     if (process.env[k] === undefined) process.env[k] = v;
+  }
+
+  // Cloudflare builds can embed the public SDK settings once instead of
+  // making every first visit wait for a round trip to the API.
+  if (command === 'build' && (env.CF_PAGES || env.WORKERS_CI || env.CF_WORKER_NAME) &&
+      (!env.VITE_FIREBASE_API_KEY || !env.VITE_FIREBASE_PROJECT_ID)) {
+    try {
+      const response = await fetch('https://pikfinder.vercel.app/api/health?config=firebase-web',
+        { redirect: 'error', signal: AbortSignal.timeout(4000) });
+      const config = response.ok && await response.json();
+      if (config.projectId === 'pikfinder-6cfb9' && config.apiKey && config.appId && config.authDomain) {
+        for (const field of ['apiKey','projectId','appId','authDomain','storageBucket','messagingSenderId','measurementId']) {
+          const name = 'VITE_FIREBASE_' + field.replace(/[A-Z]/g, c => '_' + c).toUpperCase();
+          if (typeof config[field] === 'string') process.env[name] = config[field];
+        }
+      }
+    } catch { console.warn('Using runtime Firebase configuration fallback'); }
   }
 
   return {

@@ -12,9 +12,10 @@ import CommunitySidebar from './CommunitySidebar';
 import {CircleFrame,People} from './People';
 import './community.css';
 import './circle.css';
+import './feed.css';
 
 export default function CommunityLayout() {
-  const [activeCategory, setActiveCategory] = useState('all');
+  const [, setActiveCategory] = useState('all');
   const [selectedTag, setSelectedTag] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
@@ -22,9 +23,7 @@ export default function CommunityLayout() {
   // If user clicks a category on sidebar, navigate to /community with cat filter
   const handleSelectCategory = (catId) => {
     setActiveCategory(catId);
-    if (location.pathname !== '/community') {
-      navigate(`/community?cat=${catId}`);
-    }
+    navigate(catId==='all'?'/community':'/community?cat='+encodeURIComponent(catId));
   };
 
   const isCreatePage = location.pathname.includes('/community/create');
@@ -76,7 +75,7 @@ export default function CommunityLayout() {
         <div className={isCreatePage?"pikcircle-layout-grid pc-writing":"pikcircle-layout-grid"}>
           {/* Left Navigation & Category Sidebar */}
           <CommunitySidebar
-            activeCategory={activeCategory}
+            activeCategory={new URLSearchParams(location.search).get('cat')||'all'}
             onSelectCategory={handleSelectCategory}
           />
 
@@ -84,7 +83,7 @@ export default function CommunityLayout() {
           <main className="pikcircle-main-col" id="pikcircle-main-content">
             <Outlet key={location.pathname}
               context={{
-                activeCategory,
+                activeCategory:'all',
                 setActiveCategory,
                 selectedTag,
                 setSelectedTag

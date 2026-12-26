@@ -1,9 +1,9 @@
 import { useContext } from 'react';
-import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import {
   House,
   Compass,
-  Users,
+
   BookmarkSimple,
   Bell,
   User,
@@ -43,7 +43,7 @@ const CATEGORY_ICONS = {
 export default function CommunitySidebar({ activeCategory = 'all', onSelectCategory = () => {} }) {
   const { isLoggedIn, user, toggleAuthModal } = useContext(AppContext);
   const navigate = useNavigate();
-  const location = useLocation();
+
 
   const handleCompose = () => {
     if (!isLoggedIn) {
@@ -99,13 +99,7 @@ export default function CommunitySidebar({ activeCategory = 'all', onSelectCateg
             <span>Explore</span>
           </NavLink>
 
-          <NavLink
-            to="/community?tab=following"
-            className={`pikcircle-nav-item ${location.search.includes('tab=following') ? 'active' : ''}`}
-          >
-            <Users size={20} weight="duotone" />
-            <span>Following</span>
-          </NavLink>
+
 
           <NavLink
             to="/community/saved"

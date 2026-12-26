@@ -1,6 +1,6 @@
 // src/community/CreatePost.jsx
 import { useState, useContext, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   X,
   UploadSimple,
@@ -27,12 +27,13 @@ export default function CreatePost() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
-  const [type, setType] = useState('showcase');
+  const [params]=useSearchParams();
+  const [type, setType] = useState(()=>['feedback','question','showcase'].includes(params.get('type'))?params.get('type'):'showcase');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('ui-ux');
   const [tagInput, setTagInput] = useState('');
-  const [tags, setTags] = useState(['UI/UX', 'Figma']);
+  const [tags, setTags] = useState([]);
   const [resourceUrl, setResourceUrl] = useState('');
   const [imageAttachments, setImageAttachments] = useState([]);
   const [uploadProgress, setUploadProgress] = useState(null);

@@ -2,7 +2,7 @@ import { useState, useEffect, useContext } from 'react';
 import { useSearchParams, useNavigate, useOutletContext } from 'react-router-dom';
 import {
   MagnifyingGlass,
-  Plus,
+  ArrowUpRight,
   Image as ImageIcon,
   ChatCircleDots,
   Question,
@@ -106,6 +106,7 @@ export default function CommunityFeed() {
   };
 
   const handleTabChange = (newTab) => {
+    if(newTab===activeTab)return;
     setLoading(true);
     setPage(1);
     const newParams = new URLSearchParams(searchParams);
@@ -149,19 +150,19 @@ export default function CommunityFeed() {
     setPosts((prev) => prev.filter((p) => p.postId !== deletedPostId));
   };
 
-  const handleQuickComposerClick = () => {
+  const handleQuickComposerClick = (type) => {
     if (!isLoggedIn) {
       toggleAuthModal('login');
       return;
     }
-    navigate('/community/create');
+    navigate('/community/create?type='+type);
   };
 
   const currentCatObj = COMMUNITY_CATEGORIES.find((c) => c.id === activeCategory);
 
   return (
     <div className="pikcircle-feed-wrapper">
-      <h1 style={{ fontSize: '1.35rem', fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 12px', color: 'var(--text)' }}>Community</h1>
+      <h1 className="pc-sr">Community feed</h1>
       {/* Feed Filter Header */}
       {feedError&&<p role="alert">Feed unavailable. <button onClick={()=>window.location.reload()}>Reload</button></p>}
       <div className="pikcircle-feed-header">
@@ -187,7 +188,7 @@ export default function CommunityFeed() {
             <MagnifyingGlass size={16} weight="bold" style={{ color: 'var(--text-muted)' }} />
             <input
               type="text"
-              placeholder="Search design discussions, tags..."
+              placeholder="Search posts"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search community posts"
@@ -266,30 +267,26 @@ export default function CommunityFeed() {
         )}
       </div>
 
-      {/* Quick Feed Composer Trigger Card */}
-      <div className="pikcircle-quick-composer" onClick={handleQuickComposerClick}>
-        <img
-          src={
-            user?.photoURL ||
-            user?.avatarUrl ||
-            '/favicon.svg'
-          }
-          alt={user?.displayName || 'Your avatar'}
-          className="pikcircle-user-avatar"
-        />
-        <div className="pikcircle-composer-placeholder">
-          <span>Share your design work, ask for feedback, or post a question...</span>
-          <div className="pikcircle-composer-actions">
-            <span className="pikcircle-action-pill-btn">
-              <ImageIcon size={15} weight="bold" />
-              <span>Image</span>
-            </span>
-            <span className="pikcircle-action-pill-btn">
-              <Question size={15} weight="bold" />
-              <span>Question</span>
-            </span>
-          </div>
-        </div>
+      {!loading&&!feedError&&!posts.length&&!debouncedQuery&&!tagParam&&activeCategory==='all'&&activeTab==='for-you'&&
+        <section className="pc-art">
+          <div><small>PIKCIRCLE / SHOWCASE</small><h2>What are you<br/>working on?</h2>
+          <p>Share a project, from the first sketch to the final design.</p>
+          <button onClick={()=>handleQuickComposerClick('showcase')}>Share your work <ArrowUpRight size={17}/></button></div>
+          <svg viewBox="0 0 300 300" aria-hidden="true">
+            <g transform="rotate(14 150 150)"><rect x="82" y="33" width="190" height="238" rx="8" fill="#b2acff"/>
+            {Array.from({length:11},(_,i)=><path key={i} d={'M'+(96+i*15)+' 47v210'} stroke="#6351ee" strokeWidth="6"/>)}</g>
+            <g transform="rotate(-12 140 150)"><rect x="36" y="50" width="185" height="225" rx="8" fill="#fff3dc"/>
+            <circle cx="129" cy="153" r="74" fill="#ff643e"/>
+            <path d="M49 231L129 105 209 231Z" fill="#232143"/>
+            <circle cx="129" cy="187" r="32" fill="#e0ff98"/>
+            <path d="M51 65h29M51 258h155" stroke="#232143" strokeWidth="4"/></g>
+            <g transform="translate(216 72)">{Array.from({length:10},(_,i)=><rect key={i} x="-6" y="-51" width="12" height="102" transform={'rotate('+i*18+')'} fill="#e1ff98"/>)}</g>
+          </svg>
+        </section>}
+      <div className="pc-start">
+        <button onClick={()=>handleQuickComposerClick('showcase')}><ImageIcon size={21}/> Showcase</button>
+        <button onClick={()=>handleQuickComposerClick('feedback')}><ChatCircleDots size={21}/> Get feedback</button>
+        <button onClick={()=>handleQuickComposerClick('question')}><Question size={21}/> Ask a question</button>
       </div>
 
       {/* Loading Skeleton */}
@@ -353,7 +350,7 @@ export default function CommunityFeed() {
       )}
 
       {/* Empty State */}
-      {!loading && !feedError && posts.length === 0 && (
+      {!loading && !feedError && posts.length === 0 && (activeTab!=="for-you"||debouncedQuery||tagParam||activeCategory!=="all") && (
         <div className="pikcircle-empty-box">
           <ChatCircleDots className="pikcircle-empty-icon" weight="duotone" />
           <h3 className="pikcircle-empty-title">
@@ -363,7 +360,7 @@ export default function CommunityFeed() {
           </h3>
           <p className="pikcircle-empty-desc">
             {activeTab === 'following'
-              ? 'Follow top designers from the sidebar to curate a personal feed of creative projects and advice.'
+              ? 'Open a creator profile and follow them to see their work here.'
               : debouncedQuery || tagParam
               ? 'Try searching for different keywords or clear your active tag and category filters.'
               : 'Be the first creator to start a conversation, share a design showcase, or ask a question!'}
@@ -375,23 +372,13 @@ export default function CommunityFeed() {
                 type="button"
                 className="pikcircle-action-pill-btn"
                 onClick={() => {
-                  setSearchQuery('');
-                  clearTagFilter();
-                  handleCategoryChange('all');
+                  setSearchQuery('');setSearchParams({});
                 }}
               >
                 Reset All Filters
               </button>
             )}
-            <button
-              type="button"
-              className="pikcircle-compose-btn"
-              style={{ width: 'auto', padding: '10px 22px' }}
-              onClick={handleQuickComposerClick}
-            >
-              <Plus weight="bold" size={17} />
-              <span>Create First Post</span>
-            </button>
+
           </div>
         </div>
       )}

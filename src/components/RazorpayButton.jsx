@@ -27,6 +27,7 @@ export default function RazorpayButton({
     try {
       let token;
       try { token = auth?.currentUser ? await auth.currentUser.getIdToken() : undefined; } catch { /* anonymous is fine */ }
+      if (!token) throw new Error('Sign in again to start checkout.');
       const prefill = { email: user?.email || '', name: user?.displayName || user?.name || '' };
       const oneTime = () => payWithRazorpay({ amount, currency, description, notes: { plan }, prefill, authToken: token });
       let r;
@@ -48,7 +49,7 @@ export default function RazorpayButton({
       } else if (r.dismissed) {
         /* user closed the modal - stay quiet */
       } else {
-        toast('Payment could not be completed. Please try again.', 'error');
+        toast(r.error === 'verify_failed' || r.error === 'pending_confirmation' || r.error === 'server_error' ? 'Payment confirmation pending. If debited, do not pay again. Contact support with your payment ID.' : 'Payment not completed. Check your payment status before retrying.', 'error');
       }
     } catch (e) {
       toast(e.message || 'Could not start the payment.', 'error');

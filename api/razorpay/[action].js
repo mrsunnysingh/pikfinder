@@ -55,40 +55,31 @@ async function getPayment(docId) {
   } catch { return null; }
 }
 
-// Grant Creator Pro to the paying user after a verified payment. The uid was
-// captured on the payment record at order-creation time (from the Firebase ID
-// token). Admin writes bypass Firestore rules, so no rules change is needed.
-// Yearly plans expire in 365 days, monthly in 31; entitlement is best-effort and
-// never fails the payment response.
-async function grantPremium(orderId) {
-  try {
-    const db = getAdminDb();
-    if (!db) return;
-    const rec = await getPayment(orderId);
-    const uid = rec?.uid;
-    if (!uid) return; // anonymous purchase — nothing to grant
-    const plan = String(rec?.plan || rec?.notes?.plan || '');
-    // Only recognised, server-priced plans unlock Pro. This prevents a tampered
-    // order (unknown plan + tiny amount) from ever granting entitlement.
-    if (!CATALOG[plan]) {
-      await recordPayment(orderId, { entitlementGranted: false, entitlementError: 'unknown_plan' });
-      return;
-    }
-    const days = plan.includes('yearly') ? 365 : 31;
-    const now = Date.now();
-    const currentPeriodEnd = new Date(now + days * 24 * 60 * 60 * 1000).toISOString();
-    await db.collection('users').doc(String(uid)).set({
-      isPremium: true,
-      subscription: {
-        status: 'active', provider: 'razorpay', plan: plan || 'creator-pro',
-        currentPeriodEnd, lastOrderId: orderId, updatedAt: new Date().toISOString(),
-      },
-    }, { merge: true });
-    await recordPayment(orderId, { entitlementGranted: true });
-  } catch (e) {
-    console.error('[razorpay] grantPremium failed:', e?.message || e);
-    await recordPayment(orderId, { entitlementGranted: false, entitlementError: String(e?.message || e).slice(0, 140) });
-  }
+// Checkout and signed webhook deliveries can race. Apply each paid order once.
+async function settle(payment) {
+  const db = getAdminDb();
+  if (!db || !/^order_[a-zA-Z0-9]+$/.test(payment?.order_id) ||
+      payment.status !== 'captured' || !payment.captured || payment.amount_refunded) return false;
+  const ref = db.collection('payments').doc(payment.order_id);
+  const result = await db.runTransaction(async tx => {
+    const rec = (await tx.get(ref)).data();
+    if (!rec || rec.amount !== payment.amount || rec.currency !== payment.currency ||
+        !rec.uid || priceFor(rec.plan, rec.currency)?.amount !== rec.amount) return false;
+    if (rec.entitlementGranted) return rec.paymentId === payment.id ? 'done' : false;
+    const profile = db.collection('users').doc(rec.uid);
+    const previous = (await tx.get(profile)).data()?.subscription;
+    const start = Math.max(Date.now(), Date.parse(previous?.currentPeriodEnd) || 0);
+    const days = rec.plan === 'creator-pro-yearly' ? 365 : 31;
+    const currentPeriodEnd = new Date(start + days * 86400000).toISOString();
+    const updatedAt = new Date().toISOString();
+    tx.set(profile,{isPremium:true,subscription:{status:'active',provider:'razorpay',
+      plan:rec.plan,currentPeriodEnd,lastOrderId:rec.orderId,updatedAt,cancelAtPeriodEnd:true}},
+      {mergeFields:['isPremium','subscription']});
+    tx.update(ref,{status:'paid',paymentId:payment.id,paidAt:updatedAt,entitlementGranted:true});
+    return 'new';
+  });
+  if(result==='new') await syncToZohoCrm(payment.order_id,payment.id);
+  return !!result;
 }
 
 // Mirror a verified payment into the connected Zoho CRM (owner's account set via
@@ -125,27 +116,12 @@ async function createOrder(req, res) {
   const reqCurrency = String(body.currency || 'INR').toUpperCase();
   const plan = notes.plan || body.plan || null;
 
-  // Price is server-authoritative: for a known plan we use the catalogue amount
-  // and ignore whatever the client sent (prevents amount tampering). Unknown
-  // plans fall back to the client amount with strict validation.
-  let amount, currency;
-  const priced = priceFor(plan, reqCurrency);
-  if (priced) {
-    amount = priced.amount;
-    currency = priced.currency;
-  } else if (plan) {
-    // A plan was named but isn't in the catalogue — reject rather than trust a
-    // client-supplied price for what claims to be a plan purchase.
-    return json(res, 400, { ok: false, error: 'unknown_plan', detail: `Unknown plan "${plan}".` });
-  } else {
-    // No plan: a generic order. Validate the client amount strictly. This path
-    // never grants Pro (grantPremium requires a known catalogue plan).
-    amount = Math.round(Number(body.amount));
-    currency = SUPPORTED_CURRENCIES.includes(reqCurrency) ? reqCurrency : 'INR';
-    if (!Number.isFinite(amount) || amount < 100) {
-      return json(res, 400, { ok: false, error: 'invalid_amount', detail: 'amount must be an integer of at least 100 (smallest currency unit).' });
-    }
-  }
+  const user = await requireUser(req);
+  if (!user?.uid) return json(res,401,{ok:false,detail:'Sign in before checking out.'});
+  if (!getAdminDb() || !id.startsWith('rzp_live_')) return json(res,503,{ok:false,detail:'Live checkout is unavailable.'});
+  const priced = priceFor(plan,reqCurrency);
+  if (!priced || reqCurrency !== 'INR') return json(res,400,{ok:false,error:'unknown_plan'});
+  const { amount, currency } = priced;
   const receipt = String(body.receipt || `rcpt_${Date.now()}`).slice(0, 40);
 
   const auth = Buffer.from(`${id}:${secret}`).toString('base64');
@@ -165,8 +141,7 @@ async function createOrder(req, res) {
     return json(res, 500, { ok: false, error: 'order_failed', detail: String(e?.message || e) });
   }
 
-  const user = await requireUser(req); // {uid,email} or null
-  await recordPayment(data.id, {
+  await getAdminDb().collection('payments').doc(data.id).create({
     orderId: data.id, amount, currency, receipt,
     plan: plan || null, notes,
     uid: user?.uid || null, email: user?.email || notes.email || null,
@@ -198,13 +173,14 @@ async function verifyPayment(req, res) {
   } catch { valid = false; }
 
   if (!valid) {
-    await recordPayment(orderId, { status: 'signature_mismatch', paymentId, verifiedAt: new Date().toISOString() });
     return json(res, 400, { ok: false, error: 'invalid_signature' });
   }
-
-  await recordPayment(orderId, { status: 'paid', paymentId, signatureVerified: true, paidAt: new Date().toISOString() });
-  await grantPremium(orderId); // unlock Creator Pro for the paying user
-  await syncToZohoCrm(orderId, paymentId); // optional; no-op unless ZOHO_OWNER_UID is set
+  if (!/^pay_[a-zA-Z0-9]+$/.test(paymentId)) return json(res,400,{ok:false});
+  const auth = Buffer.from(keys().id + ':' + secret).toString('base64');
+  const result = await fetch(RZP_BASE + '/payments/' + paymentId,{headers:{Authorization:'Basic '+auth}});
+  const payment = result.ok ? await result.json() : null;
+  if (payment?.id !== paymentId || payment.order_id !== orderId || !await settle(payment))
+    return json(res,409,{ok:false,error:'pending_confirmation'});
   return json(res, 200, { ok: true, orderId, paymentId });
 }
 
@@ -325,6 +301,16 @@ async function handleWebhook(req, res) {
   let event;
   try { event = JSON.parse(raw); } catch { return json(res, 400, { ok: false, error: 'bad_json' }); }
   const type = event?.event || '';
+  if (type === 'payment.captured' || type === 'order.paid') {
+    const payment = event.payload?.payment?.entity;
+    if (!payment?.order_id) return json(res,200,{ok:true});
+    const db=getAdminDb();
+    if(!db) return json(res,503,{ok:false});
+    const order=await db.collection('payments').doc(payment.order_id).get();
+    if(!order.exists || !order.data()?.plan) return json(res,200,{ok:true});
+    const ok=await settle(payment);
+    return json(res,ok?200:503,{ok});
+  }
   const subEntity = event?.payload?.subscription?.entity;
   const subId = subEntity?.id;
 

@@ -1,10 +1,5 @@
-// src/config/features.js
-// Central feature flags. Payments are POSTPONED while validating product-market
-// fit: the Stripe code stays in the repo but every live flow is gated off here.
-// Flip PAYMENTS_ENABLED back to true (and set the Stripe env vars) to re-enable.
-
-export const PAYMENTS_ENABLED = false;
-
+// One-time Creator Pro checkout. Server requires live credentials.
+export const PAYMENTS_ENABLED = true;
 // Waitlist replaces checkout while payments are off.
 export const WAITLIST_ENABLED = false;
 

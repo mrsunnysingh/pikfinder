@@ -61,11 +61,12 @@ export async function payWithRazorpay(o = {}) {
       notes: o.notes || {},
       handler: async (resp) => {
         try {
+          if(resp.razorpay_order_id!==order.orderId)throw Error('Order mismatch');
           const vr = await fetch('/api/razorpay/verify-payment', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              razorpay_order_id: resp.razorpay_order_id,
+              razorpay_order_id: order.orderId,
               razorpay_payment_id: resp.razorpay_payment_id,
               razorpay_signature: resp.razorpay_signature,
             }),

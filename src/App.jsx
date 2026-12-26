@@ -9,7 +9,6 @@ const AuthModal = lazy(() => import('./components/AuthModal'));
 const AccessPlans = lazy(() => import('./pages/AccessPlans'));
 import ScrollToTop from './components/ScrollToTop';
 import ErrorBoundary from './components/ErrorBoundary';
-import { PAYMENTS_ENABLED } from './config/features';
 import UpgradeNudge from './components/UpgradeNudge';
 import InstallPrompt from './components/InstallPrompt';
 import NotFound from './pages/NotFound';
@@ -34,7 +33,6 @@ const License = lazy(() => import('./pages/License'));
 const Licenses = lazy(() => import('./pages/Licenses'));
 const Dmca = lazy(() => import('./pages/Dmca'));
 const Status = lazy(() => import('./pages/Status'));
-const Billing = lazy(() => import('./pages/Billing'));
 const Waitlist = lazy(() => import('./pages/Waitlist'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const Products = lazy(() => import('./pages/Products'));
@@ -117,8 +115,8 @@ function App() {
           <Route path="/licenses" element={<Licenses />} />
           <Route path="/dmca" element={<Dmca />} />
           <Route path="/status" element={<Status />} />
-          <Route path="/billing" element={PAYMENTS_ENABLED ? <Billing /> : <Navigate to="/pricing" replace />} />
-          <Route path="/pricing" element={PAYMENTS_ENABLED ? <Navigate to="/billing" replace /> : <AccessPlans />} />
+          <Route path="/billing" element={<Navigate to="/pricing" replace />} />
+          <Route path="/pricing" element={<AccessPlans />} />
           <Route path="/waitlist" element={<Navigate to="/pricing" replace />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/products" element={<Products />} />

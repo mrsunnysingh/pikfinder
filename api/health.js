@@ -10,6 +10,18 @@ export default function handler(req, res) {
   applyCors(req, res);
   if (guardMethod(req, res, ['GET'])) return;
 
+  // Only the public Firebase Web SDK fields already shipped to browsers.
+  if (req.query?.config === 'firebase-web') {
+    return json(res, 200, {
+      apiKey: process.env.VITE_FIREBASE_API_KEY,
+      projectId: process.env.VITE_FIREBASE_PROJECT_ID,
+      authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN,
+      storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      appId: process.env.VITE_FIREBASE_APP_ID,
+      measurementId: process.env.VITE_FIREBASE_MEASUREMENT_ID,
+    });
+  }
   return json(res, 200, {
     status: 'ok',
     time: new Date().toISOString(),

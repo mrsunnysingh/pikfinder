@@ -16,6 +16,23 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
+// A Cloudflare frontend may not have the Vercel build environment.
+if (import.meta.env.PROD && (!firebaseConfig.apiKey || !firebaseConfig.projectId)) {
+  try {
+    const response = await fetch('/api/health?config=firebase-web', {
+      credentials:'omit', redirect:'error', signal:AbortSignal.timeout(5000)
+    });
+    if (response.ok) {
+      const config = await response.json();
+      if (config.projectId === 'pikfinder-6cfb9' && config.apiKey && config.appId) {
+        for (const key of Object.keys(firebaseConfig)) firebaseConfig[key] = config[key];
+      }
+    }
+  } catch {
+    console.warn('[Firebase] Public web configuration unavailable.');
+  }
+}
+
 // Guard against missing config. If keys are absent, we export stubs so the
 // rest of the app (tools, wallpapers, meme finder, etc.) still renders  - 
 // only auth/firestore features are disabled. This is much friendlier than

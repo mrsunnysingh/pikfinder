@@ -1,3 +1,5 @@
+import {createPortal} from 'react-dom';
+import './verified.css';
 import {useState,useEffect,useContext,createContext} from 'react';
 import {Link} from 'react-router-dom';
 import {SealCheck,MagnifyingGlass,ArrowUpRight,Plus} from '@phosphor-icons/react';
@@ -5,7 +7,31 @@ import {AppContext} from '../context/AppContext';
 import {directory,searchPeople,byId} from './directory';
 export const Member=createContext(null);
 export function Badge({person}){
-  return person?.verified===true?<span className="pc-seal" role="img" aria-label="Verified creator" title="Verified by PikCircle"><SealCheck size={19} weight="fill"/></span>:null;
+  const [pop,show]=useState(null);
+  useEffect(()=>{
+    if(!pop)return;
+    const dismiss=()=>show(null);
+    const escape=e=>{if(e.key==='Escape')dismiss()};
+    const timer=setTimeout(dismiss,2600);
+    window.addEventListener('keydown',escape);
+    window.addEventListener('scroll',dismiss,true);
+    return()=>{clearTimeout(timer);window.removeEventListener('keydown',escape);window.removeEventListener('scroll',dismiss,true)};
+  },[pop]);
+  if(person?.verified!==true)return null;
+  const label=person.official?'Official PikCircle admin':'Verified creator';
+  function activate(e){
+    e.preventDefault();e.stopPropagation();
+    const r=e.currentTarget.getBoundingClientRect();
+    show({id:Date.now(),left:Math.max(122,Math.min(innerWidth-122,r.left+r.width/2)),top:r.top>105?r.top-90:r.bottom+10});
+  }
+  return <span className="pc-trust" role="button" tabIndex={0} aria-label={label} aria-expanded={!!pop}
+    onClick={activate} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')activate(e)}}>
+    <SealCheck key={pop?.id||0} weight="fill" className={pop?'pc-bounce':''}/>
+    {pop&&createPortal(<span key={pop.id} role="status" className="pc-proof" style={{left:pop.left,top:pop.top}}>
+      <i aria-hidden="true">&#10022;</i><i aria-hidden="true">&#10022;</i>
+      <strong>{label}</strong><span>@{person.username}</span>
+    </span>,document.body)}
+  </span>;
 }
 export function Author({uid,name,handle=false,avatar=false,...props}){
   const {me}=useContext(Member);

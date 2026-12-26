@@ -174,14 +174,17 @@ export default function CreatorProfile() {
     : 'Recently';
 
   return (
-    <div className="pikcircle-profile-view">
+    <div className={profile.verified?"pikcircle-profile-view pc-distinct":"pikcircle-profile-view"}>
       {/* Profile Header Banner */}
       <section className="pikcircle-profile-header">
-        <img
+        {profile.verified?<div className="pc-banner">
+          {profile.coverUrl&&<img src={profile.coverUrl} alt="" referrerPolicy="no-referrer"/>}
+          <span>{profile.official?'PikCircle admin':'Verified creator'}</span>
+        </div>:<img
           src={profile.coverUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80'}
           alt="Profile cover banner"
           className="pikcircle-profile-cover"
-        />
+        />}
 
         <div className="pikcircle-profile-info-row">
           <div className="pikcircle-profile-avatar-wrap">

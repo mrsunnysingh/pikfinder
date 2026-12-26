@@ -18,7 +18,7 @@ function view(d){
   const p=d.data();
   return {uid:d.id,username:p.username,displayName:p.displayName,avatarUrl:p.avatarUrl||'/favicon.svg',
     coverUrl:p.coverUrl||'',bio:p.bio||'',portfolioUrl:p.portfolioUrl||'',skills:p.skills||[],
-    customHandle:!!p.customHandle,revision:p.revision,verified:p.verified===true,createdAt:p.createdAt};
+    customHandle:!!p.customHandle,revision:p.revision,official:d.id===process.env.ADMIN_UID,verified:d.id===process.env.ADMIN_UID||p.verified===true,createdAt:p.createdAt};
 }
 export async function circle(req,res){
   res.setHeader('Cache-Control','private, no-store');
@@ -56,7 +56,12 @@ export async function circle(req,res){
         if(cursor.exists)q=q.startAfter(cursor);
       }
       const rows=await q.limit(21).get();
-      return ok({more:rows.size>20,people:rows.docs.slice(0,20).map(d=>({...view(d),pending:!!d.get('pending'),own:uid===d.id}))});
+      const entries=rows.docs.slice(0,20);
+      if(b.filter==='verified'&&!b.after){
+        const owner=await people.doc(uid).get();
+        if(owner.exists&&!owner.get('verified'))entries.unshift(owner);
+      }
+      return ok({more:rows.size>20,people:entries.map(d=>({...view(d),pending:!!d.get('pending'),own:uid===d.id}))});
     }
     if(b.op==='request'){
       if(admin)return fail(403,'Admins cannot review themselves.');

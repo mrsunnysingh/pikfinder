@@ -1,0 +1,22 @@
+.pikcircle-root .pc-trust{display:inline-grid;place-items:center;vertical-align:middle;margin-inline:4px;cursor:pointer;width:23px;height:23px;position:relative;isolation:isolate;flex:none;line-height:1;border-radius:50%;touch-action:manipulation}
+.pc-trust:before{content:"";position:absolute;inset:21%;border-radius:50%;background:white;z-index:-1}
+.pikcircle-root .pc-trust svg{color:#237bf5;width:100%;height:100%;filter:drop-shadow(0 2px 2px #215ff12e)}
+.pc-trust:focus-visible{outline:2px solid #519bff;outline-offset:2px}
+.pc-trust:hover svg{transform:rotate(-9deg) scale(1.12)}
+.pc-proof{position:fixed;z-index:2147483640;transform:translateX(-50%);box-sizing:border-box;display:grid;gap:4px;text-align:center;background:linear-gradient(125deg,#182651,#292261);color:white;border:1px solid #93bbff69;border-radius:16px;width:222px;padding:14px 8px;font:14px/1.35 system-ui;box-shadow:0 12px 36px #06133438;pointer-events:none;animation:pc-arrive .28s ease-out}
+.pc-proof span{font-size:12px;color:#badfff;overflow-wrap:anywhere}
+.pc-proof i{position:absolute;top:-9px;left:12px;font:22px system-ui;color:#ffcd58;animation:pc-twinkle .68s ease-out both}
+.pc-proof i+i{left:auto;right:9px;top:70%;color:#79edf8;animation-delay:.09s}
+.pc-bounce{animation:pc-boop .55s ease-out}
+@keyframes pc-arrive{from{opacity:0;transform:translate(-50%,6px) scale(.9)}}
+@keyframes pc-boop{20%{transform:scale(.72)}48%{transform:scale(1.35) rotate(18deg)}72%{transform:scale(.97) rotate(-12deg)}}
+@keyframes pc-twinkle{0%{transform:scale(0) rotate(-60deg)}55%{transform:scale(1.35)}100%{transform:scale(.8) rotate(35deg)}}
+.pc-distinct .pc-banner{height:clamp(155px,17vw,225px);position:relative;overflow:hidden;background:radial-gradient(ellipse at 75% 120%,#98fbfb,transparent 51%),radial-gradient(ellipse at 30% 85%,#7362ff,transparent 58%),linear-gradient(120deg,#14112f,#203e93 70%,#281c72)}
+.pc-banner:before{content:"";position:absolute;inset:-60%;background:repeating-radial-gradient(ellipse at 35% 12%,transparent 0 11px,#e0eaff4a 12px,transparent 13px 18px);transform:rotate(-18deg)}
+.pc-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc-banner span{position:absolute;top:18px;right:18px;background:#0c143491;backdrop-filter:blur(15px);border:1px solid #ffffff57;border-radius:25px;color:white;padding:8px 14px;font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase}
+.pc-distinct .pikcircle-profile-avatar{display:block;box-shadow:0 0 0 3px #579dff,0 8px 22px #324fe63b}
+.pc-distinct .pikcircle-profile-name{font-size:clamp(25px,3vw,34px);letter-spacing:-.045em}
+.pc-distinct .pikcircle-profile-name .pc-trust{width:30px;height:30px;vertical-align:-4px;margin-left:8px}
+.pikcircle-root .pc-distinct .pikcircle-profile-header{background:linear-gradient(155deg,#628aff15,transparent 85%),var(--bg-elevated);border-color:#779aff57;box-shadow:0 14px 38px #344ba011}
+@media(prefers-reduced-motion:reduce){.pc-proof,.pc-proof i,.pc-bounce{animation:none}.pc-trust:hover svg{transform:none}}

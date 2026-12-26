@@ -1,3 +1,4 @@
+import {useSeo} from '../hooks/useSeo';
 import { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { MagnifyingGlass, ArrowUpRight } from '@phosphor-icons/react';
@@ -120,6 +121,7 @@ function SolutionPage({solution}){
 }
 
 export default function Home() {
+  useSeo({title:'PikFinder | Free Stock Photos, Design Studio & PDF Editor',description:'Find stock photos, videos and icons. Design social posts in PikFinder Studio, edit PDFs online and prepare branded documents for your clients.',canonical:'https://www.pikfinder.com/'});
   const params=new URLSearchParams(useLocation().search);
   const review=params.get('review'),team=params.get('solution');
   if(review!==null)return <ReviewPage id={review}/>;
@@ -228,7 +230,7 @@ function DiscoveryHome() {
                 Find your shot.<br /><em>Make it fit.</em>
               </h1>
               <p className="lt-body" style={{ margin: 0 }}>
-                Search photos, videos and icons. Or bring your own image and export it in sizes ready for the web.
+                Search stock photos, videos and icons. Turn your picks into social posts, website images and client-ready designs.
               </p>
 
               <form className="home-search-bar" onSubmit={handleSearchSubmit} role="search" aria-label="Search free stock media">

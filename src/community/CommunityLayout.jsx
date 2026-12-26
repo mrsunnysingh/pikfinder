@@ -1,3 +1,4 @@
+import {useSeo} from '../hooks/useSeo';
 // src/community/CommunityLayout.jsx
 import { useState } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -18,6 +19,13 @@ export default function CommunityLayout() {
   const [, setActiveCategory] = useState('all');
   const [selectedTag, setSelectedTag] = useState('');
   const location = useLocation();
+  const explore=location.pathname==='/community/explore';
+  const feed=location.pathname==='/community';
+  useSeo({
+    title:explore?'Explore Community Posts | PikFinder':feed?'PikCircle | Design Feedback and Creative Community':'PikCircle | PikFinder',
+    description:explore?'Discover recent projects, design topics and public creator profiles.':'Find a creator by name or @username. Share a project, ask for feedback and follow designers whose work you want to see.',
+    canonical:'https://www.pikfinder.com'+location.pathname
+  });
   const navigate = useNavigate();
 
   // If user clicks a category on sidebar, navigate to /community with cat filter

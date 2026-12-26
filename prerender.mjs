@@ -1,3 +1,4 @@
+import * as about from './src/pages/aboutContent.js';
 // Post-build prerender: generates static, SEO-ready HTML for the homepage (/),
 // every tool page, template category, generator, blog index/post, and core
 // company/legal/feature pages plus sitemap.xml. Run automatically after `vite build`.
@@ -512,26 +513,13 @@ for (const g of GENERATORS) {
 // ---- Rich static pages (About, Contact, Privacy, Terms, DMCA, Licenses, Blog index, etc.) ----
 const RICH_PAGES = [
   {
-    slug: 'about',
-    title: 'About PikFinder: Free Media & In-Browser Design Toolkit',
-    description: 'PikFinder is a creator platform for discovering, editing and organizing free media, built for web designers, marketers and content creators.',
-    body: `
-      <header class="page-header">
-        <h1>Built for people who make things.</h1>
-        <p>PikFinder started as a project to solve everyday creative friction: having a single place to find free licensed imagery, convert stubborn file formats, and generate quick design assets without sign-up walls or watermarks.</p>
-      </header>
-      <div class="legal-container">
-        <h2>Our Mission</h2>
-        <p>We believe design tooling should be accessible to everyone. Creators should not have to pay a monthly subscription just to resize an image, convert a HEIC file, or upload personal photos to a third-party server. We built ${TOOLS.length}+ fast tools that run client-side in your browser, paired with copyright-safe stock media search across Unsplash, Pexels, Pixabay, Openverse, Wikimedia Commons, and open-source Iconify icons.</p>
-        <h2>What We Care About</h2>
-        <ul>
-          <li><strong>Creator-first:</strong> Built around the daily reality of web designers, marketers, educators, and small businesses.</li>
-          <li><strong>Private by design:</strong> Our free image and PDF tools run 100% locally inside your browser so personal files never leave your device.</li>
-          <li><strong>Fast and free:</strong> No mandatory accounts, no watermarks, and no rate traps on tools or template exports.</li>
-          <li><strong>Copyright-safe discovery:</strong> Every search result displays its original provider license, creator attribution, and direct source link.</li>
-        </ul>
-        <p>Explore our <a href="/tools">Free Tools</a>, browse <a href="/templates">Templates</a>, read <a href="/blog">Creator Guides</a>, or <a href="/contact">Contact Us</a>.</p>
-      </div>`,
+    slug:'about', title:about.title,description:about.description,
+    schema:about.aboutGraph,
+    body:`<article><h1>About PikFinder</h1><p>${esc(about.story)}</p>
+      <h2>Sunny Kumar Singh, founder and developer</h2><p>${esc(about.bio)}</p><p>${esc(about.approach)}</p>
+      <a href="${about.portfolio}">View Sunny's portfolio</a>
+      <h2>Inside PikFinder</h2>${about.products.map(([href,name,text])=>`<h3><a href="${href}">${esc(name)}</a></h3><p>${esc(text)}</p>`).join('')}
+      <a href="/pricing">Compare plans</a> <a href="/contact?topic=zoho-pilot">Discuss a Zoho workflow</a></article>`,
   },
   {
     slug: 'contact',
@@ -712,7 +700,7 @@ const RICH_PAGES = [
   { slug: 'business/help', title: 'Document Generator Help & Guide | PikFinder', description: 'How to generate certificates, invoices, cards and banners in PikFinder - fill templates by hand or auto-fill and bulk-generate from Zoho CRM and Creator.', body: `<header class="page-header"><h1>Document Generator Help &amp; Guide</h1><p>Turn your business data into finished certificates, invoices, business cards, and banners in seconds—fill manually or bulk-generate from Zoho CRM and Creator.</p></header><div class="legal-container"><h2>Quick Start</h2><ol><li>Pick a certificate, invoice, business card, or flyer template inside the <a href="/business">Document Generator</a>.</li><li>Fill the template fields by hand or map columns from a Zoho module or CSV spreadsheet.</li><li>Export crisp PNG, SVG, or print-ready PDF files with zero watermarks.</li></ol><p>Need help? Visit <a href="/contact">Contact Support</a> or browse <a href="/templates">all templates</a>.</p></div>` },
   { slug: 'search', noindex: true, title: 'Search Free Images, Videos & Icons | PikFinder', description: 'Search millions of free, copyright-safe images, videos, and icons across Unsplash, Pexels, Pixabay, Openverse, Wikimedia Commons, and Iconify with clear licensing.', body: `<header class="page-header"><h1>Search free stock media</h1><p>Search photos, videos, and SVG icons across trusted open-license libraries with clear attribution and license details.</p><form action="/search" method="GET" style="margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><input type="search" name="q" placeholder="Search photos, videos, icons…" aria-label="Search media" style="padding:10px 14px;border:1px solid #d4d4d8;border-radius:8px;min-width:260px"/><button type="submit" class="btn-primary">Search</button></form></header>` },
   { slug: 'studio', title: 'Creator Studio: Free Online Graphic & Photo Editor | PikFinder', description: 'Design social graphics, edit photos, customize templates, and export PNG, SVG, or PDF right in your browser without watermarks.', body: `<header class="page-header"><h1>PikFinder Creator Studio</h1><p>Design graphics, customize templates, edit photos, and export crisp PNG, SVG, or PDF directly in your browser with zero watermarks.</p></header>` },
-  { slug: 'community', title: 'PikCircle Community: Share Designs & Templates | PikFinder', description: 'Explore creative work, design breakdowns, and shared resources from the PikFinder community.', body: `<header class="page-header"><h1>PikCircle Community</h1><p>Explore design breakdowns, templates, and photography shared by creators.</p></header>` },
+  { slug: 'community', title: 'PikCircle | Design Feedback and Creative Community', description: 'Explore creative work, design breakdowns, and shared resources from the PikFinder community.', body: `<header class="page-header"><h1>PikCircle Community</h1><p>Explore design breakdowns, templates, and photography shared by creators.</p></header>` },
   { slug: 'community/explore', title: 'Explore Community Posts | PikFinder', description: 'Discover trending community uploads, UI concepts, and shared creative resources.', body: `<header class="page-header"><h1>Explore PikCircle</h1><p>Discover creative posts, templates, and photography from contributors.</p></header>` },
   { slug: 'community/saved', noindex: true, title: 'Saved Community Posts | PikFinder', description: 'View posts you saved on PikCircle.', body: `<header class="page-header"><h1>Saved Posts</h1><p>Sign in to view your bookmarked PikCircle community posts.</p></header>` },
   { slug: 'community/create', noindex: true, title: 'Share a Post on PikCircle | PikFinder', description: 'Publish artwork, photography, or design resources on PikCircle.', body: `<header class="page-header"><h1>Create a Community Post</h1><p>Sign in to publish work, add tags, and share resources with PikCircle.</p></header>` },
@@ -740,7 +728,22 @@ const RICH_PAGES = [
 
 for (const p of RICH_PAGES) {
   const path = `/${p.slug}`;
-  writePage(path, renderPage({ title: p.title, description: p.description, path, body: p.body, noindex: !!p.noindex }));
+  const info = {
+    studio:['PikFinder Studio','DesignApplication','Start with a social post or a custom canvas. Add a photo, adjust the crop, and export a PNG, JPG or WebP file.','/templates','Browse design templates'],
+    'pdf-editor':['PikFinder PDF Editor','BusinessApplication','Open a PDF to add text, highlight a passage, fill out fields or sign a page. Download a copy before closing the editor.','/tools','Explore image and PDF tools'],
+    community:['PikCircle','SocialNetworkingApplication','Find a creator by name or @username. Share a project, ask for feedback and follow designers whose work you want to see.','/community/explore','Explore PikCircle'],
+    'community/explore':['PikCircle Explore','','Discover recent projects, design topics and public creator profiles.','/community','Join the discussion']
+  }[p.slug];
+  let schema=p.schema;
+  if(info){
+    const [name,category,description,href,label]=info;
+    p.description=description;
+    p.body='<article><h1>'+esc(name)+'</h1><p>'+esc(description)+'</p><a href="'+href+'">'+label+'</a></article>';
+    schema={'@context':'https://schema.org','@type':category?'WebApplication':'CollectionPage',name,description,url:SITE_URL+path,
+      publisher:{'@id':SITE_URL+'/#organization'},...(category?{applicationCategory:category,operatingSystem:'Web'}:{})};
+  }
+  const ld=schema?'<script id="seo-jsonld" type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>':'';
+  writePage(path, renderPage({ title: p.title, description: p.description, path, body: p.body, ld, noindex: !!p.noindex }));
   count++;
 }
 
@@ -818,7 +821,7 @@ for (const post of blogPosts) {
   const homeBody = `
     <header class="hero">
       <div class="hero-content">
-        <h1>Find it. Make it yours.</h1>
+        <h1>Find your shot. Make it fit.</h1>
         <p class="hero-subtitle">Search free stock photos, videos, and icons with clear licenses—then remove backgrounds, compress files, and customize templates in your browser.</p>
         <form class="hero-search-form" action="/search" method="GET">
           <input type="search" name="q" placeholder="Search photos, videos, or icons…" aria-label="Search stock media" />
@@ -906,6 +909,8 @@ for (const post of blogPosts) {
     { loc: '/help', priority: '0.7', changefreq: 'monthly' },
     { loc: '/blog', priority: '0.8', changefreq: 'weekly' },
     { loc: '/collections', priority: '0.8', changefreq: 'weekly' },
+    { loc: '/pricing', priority:'0.8', changefreq:'monthly' },
+    { loc: '/community/explore', priority:'0.7', changefreq:'daily' },
     { loc: '/about', priority: '0.7', changefreq: 'monthly' },
     { loc: '/studio', priority: '0.8', changefreq: 'weekly' },
     { loc: '/community', priority: '0.7', changefreq: 'daily' },
@@ -939,7 +944,7 @@ ${[...staticUrls, ...templateUrls, ...toolUrls, ...blogUrls]
 </urlset>
 `;
   writeFileSync(join(DIST, 'sitemap.xml'), xml);
-  writeFileSync(join(ROOT, 'public', 'sitemap.xml'), xml);
+  // The build output is authoritative. Keep tracked source files unchanged.
 }
 
 console.log(`[prerender] Wrote ${count} prerendered pages (including /) + sitemap.xml (${TOOLS.length} tools, ${blogPosts.length} blog posts).`);

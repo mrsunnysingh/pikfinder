@@ -10,6 +10,8 @@
   <url><loc>https://www.pikfinder.com/help</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://www.pikfinder.com/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikfinder.com/collections</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikfinder.com/pricing</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikfinder.com/community/explore</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://www.pikfinder.com/about</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://www.pikfinder.com/studio</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikfinder.com/community</loc><changefreq>daily</changefreq><priority>0.7</priority></url>
@@ -103,6 +105,9 @@
   <url><loc>https://www.pikfinder.com/tools/image-diff</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikfinder.com/tools/qr-code-generator</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikfinder.com/tools/ocr-image-to-text</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikfinder.com/tools/smart-batch-processor</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikfinder.com/tools/pikfinder-webkit</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikfinder.com/tools/product-image-studio</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikfinder.com/blog/print-vs-digital-design-resolution-cmyk-dpi-guide</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://www.pikfinder.com/blog/web-image-optimization-core-web-vitals-guide</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://www.pikfinder.com/blog/youtube-thumbnail-design-guide-high-ctr</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>

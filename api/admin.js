@@ -1,3 +1,4 @@
+import {circle} from './_lib/circle.js';
 // api/admin.js
 // Secure admin dashboard data. Only the owner (ADMIN_UID) can call this — we
 // verify the caller's Firebase ID token and compare its uid to ADMIN_UID. Reads
@@ -51,6 +52,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (guardMethod(req, res, ['GET', 'POST'])) return;
 
+  if(req.query?.circle==='1') return circle(req,res);
   const gate = await verifyAdmin(req);
   if (!gate.ok) return json(res, 403, { ok: false, error: 'forbidden', why: gate.why });
 

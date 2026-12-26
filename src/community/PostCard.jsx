@@ -1,3 +1,4 @@
+import {Author} from './People';
 // src/community/PostCard.jsx
 import { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -148,7 +149,7 @@ export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {
       {/* Header with Author and Type badge */}
       <div className="pikcircle-post-header">
         <div className="pikcircle-author-meta">
-          <Link to={`/community/profile/${currentPost.authorUsername}`}>
+          <Link to={`/community/profile/${"id-"+currentPost.authorId}`}>
             <img
               src={currentPost.authorAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
               alt={currentPost.authorName}
@@ -157,11 +158,11 @@ export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {
             />
           </Link>
           <div className="pikcircle-author-info">
-            <Link to={`/community/profile/${currentPost.authorUsername}`} className="pikcircle-author-name">
-              {currentPost.authorName}
+            <Link to={`/community/profile/${"id-"+currentPost.authorId}`} className="pikcircle-author-name">
+              <Author uid={currentPost.authorId} name={currentPost.authorName}/>
             </Link>
             <div className="pikcircle-author-handle">
-              <span>@{currentPost.authorUsername}</span>
+              <span><Author uid={currentPost.authorId} handle/></span>
               <span>•</span>
               <time dateTime={new Date(currentPost.createdAt).toISOString()}>{formatRelativeTime(currentPost.createdAt)}</time>
             </div>

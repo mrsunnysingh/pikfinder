@@ -9,8 +9,9 @@ import {
   Bell
 } from '@phosphor-icons/react';
 import CommunitySidebar from './CommunitySidebar';
-import CommunityRightSidebar from './CommunityRightSidebar';
+import {CircleFrame,People} from './People';
 import './community.css';
+import './circle.css';
 
 export default function CommunityLayout() {
   const [activeCategory, setActiveCategory] = useState('all');
@@ -26,17 +27,11 @@ export default function CommunityLayout() {
     }
   };
 
-  // If user clicks a trending tag on right sidebar
-  const handleSelectTag = (tag) => {
-    setSelectedTag(tag);
-    navigate(`/community?tag=${encodeURIComponent(tag)}`);
-  };
-
   const isCreatePage = location.pathname.includes('/community/create');
 
   return (
     <div className="pikcircle-root">
-      <div className="pikcircle-container">
+      <div className="pikcircle-container"><CircleFrame>
         {/* Mobile Quick Navigation Bar */}
         <div className="pikcircle-mobile-nav-bar" role="navigation" aria-label="Mobile Navigation">
           <NavLink
@@ -78,7 +73,7 @@ export default function CommunityLayout() {
         </div>
 
         {/* 3-Column Community Grid */}
-        <div className="pikcircle-layout-grid">
+        <div className={isCreatePage?"pikcircle-layout-grid pc-writing":"pikcircle-layout-grid"}>
           {/* Left Navigation & Category Sidebar */}
           <CommunitySidebar
             activeCategory={activeCategory}
@@ -87,7 +82,7 @@ export default function CommunityLayout() {
 
           {/* Main Content Area */}
           <main className="pikcircle-main-col" id="pikcircle-main-content">
-            <Outlet
+            <Outlet key={location.pathname}
               context={{
                 activeCategory,
                 setActiveCategory,
@@ -99,10 +94,10 @@ export default function CommunityLayout() {
 
           {/* Right Discovery & Spotlight Sidebar */}
           {!isCreatePage && (
-            <CommunityRightSidebar onSelectTag={handleSelectTag} />
+            <People/>
           )}
         </div>
-      </div>
+      </CircleFrame></div>
     </div>
   );
 }

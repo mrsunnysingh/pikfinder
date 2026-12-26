@@ -53,7 +53,7 @@ export default function CommunitySidebar({ activeCategory = 'all', onSelectCateg
     navigate('/community/create');
   };
 
-  const username = user?.username || (user?.email ? user.email.split('@')[0] : 'me');
+  const username = 'id-'+user?.uid;
 
   return (
     <aside className="pikcircle-left-sidebar" aria-label="Community Navigation">
@@ -169,10 +169,10 @@ export default function CommunitySidebar({ activeCategory = 'all', onSelectCateg
       <div className="pikcircle-side-card" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: 'var(--text)', marginBottom: '6px' }}>
           <ShieldCheck size={16} weight="fill" style={{ color: 'var(--primary)' }} />
-          <span>Community Standards</span>
+          <span>Creator verification</span>
         </div>
         <p style={{ lineHeight: '1.45', marginBottom: '8px' }}>
-          Be constructive, credit original authors, and help fellow designers grow.
+          Blue badges mark creators reviewed by PikCircle. Paid plans do not grant verification.
         </p>
         <Link to="/terms" style={{ color: 'var(--primary)', fontWeight: '600' }}>
           Read Guidelines →

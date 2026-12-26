@@ -1,6 +1,10 @@
+import {Member,Badge} from './People';
+import {directory} from './directory';
+import {query,collection,where,limit,getDocs} from 'firebase/firestore';
+import {db} from '../firebase';
 // src/community/CreatorProfile.jsx
 import { useState, useEffect, useContext } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   CalendarBlank,
   PencilSimple,
@@ -17,7 +21,7 @@ import {
   updateCreatorProfile,
   toggleFollowUser,
   isUserFollowing,
-  fetchCommunityPosts,
+
   getSavedPostsForUser
 } from './communityService';
 import { useToast } from '../components/Toast';
@@ -47,27 +51,37 @@ export default function CreatorProfile() {
   });
   const [savingProfile, setSavingProfile] = useState(false);
 
-  const isOwner =
-    user?.uid &&
-    (user.uid === profile?.uid ||
-      user.username === username ||
-      (user.email && user.email.split('@')[0].toLowerCase() === username?.toLowerCase()));
+  const isOwner=!!user?.uid&&user.uid===profile?.uid;
+  const {admin,me,refresh}=useContext(Member);
+  const navigate=useNavigate();
+  const [problem,setProblem]=useState('');
+  const [reviewing,setReviewing]=useState(false);
+  async function review(){
+    if(!window.confirm((profile.verified?'Revoke verification for @':'Confirm you reviewed the identity and work of @')+profile.username+'?'))return;
+    setReviewing(true);
+    try{
+      const data=await directory('',{op:'verify',uid:profile.uid,username:profile.username,revision:profile.revision,value:!profile.verified});
+      setProfile(data.profile);refresh();
+    }catch(e){toast(e.message,'error')}finally{setReviewing(false)}
+  }
 
   // Load profile and their posts
   useEffect(() => {
     let isMounted = true;
     async function load() {
-      setLoading(true);
+      setLoading(true);setProblem('');setProfile(null);setUserPosts([]);setSavedPosts([]);setActiveTab('posts');setEditModalOpen(false);
       try {
         const p = await getCreatorProfile(username);
         if (!isMounted) return;
+        if(!p){setProblem('Creator not found.');return}
         setProfile(p);
         setEditForm({
+          username:p.username,
           displayName: p.displayName || '',
           bio: p.bio || '',
           skills: (p.skills || []).join(', '),
           portfolioUrl: p.portfolioUrl || '',
-          avatarUrl: p.avatarUrl || '',
+          avatarUrl: p.avatarUrl==='/favicon.svg'?'':(p.avatarUrl||''),
           coverUrl: p.coverUrl || ''
         });
 
@@ -76,29 +90,16 @@ export default function CreatorProfile() {
         }
 
         // Fetch their posts
-        const res = await fetchCommunityPosts({
-          category: 'all',
-          tab: 'latest',
-          limitCount: 50,
-          currentUserId: user?.uid
-        });
-
-        if (isMounted) {
-          const filtered = res.posts.filter(
-            (item) =>
-              item.authorId === p.uid ||
-              item.authorUsername?.toLowerCase() === username?.toLowerCase()
-          );
-          setUserPosts(filtered);
-        }
+        const snapshot=await getDocs(query(collection(db,'community_posts'),where('status','==','approved'),where('authorId','==',p.uid),limit(50)));
+        if(isMounted)setUserPosts(snapshot.docs.map(d=>({...d.data(),postId:d.id})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
 
         // If viewing own profile, also load saved posts
-        if (user?.uid && (user.uid === p.uid || user.username === username)) {
+        if (user?.uid && user.uid === p.uid) {
           const saved = await getSavedPostsForUser(user.uid);
           if (isMounted) setSavedPosts(saved);
         }
-      } catch (err) {
-        console.error('[PikCircle] Error loading creator profile:', err);
+      } catch {
+        if(isMounted)setProblem('Could not load creator data. Please retry.');
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -107,7 +108,7 @@ export default function CreatorProfile() {
     return () => {
       isMounted = false;
     };
-  }, [username, user]);
+  }, [username, user,me?.username]);
 
   const handleFollow = async () => {
     if (!isLoggedIn) {
@@ -142,15 +143,16 @@ export default function CreatorProfile() {
         .filter(Boolean);
 
       const updated = await updateCreatorProfile(profile.uid, {
+        username:editForm.username,
         displayName: editForm.displayName.trim(),
         bio: editForm.bio.trim(),
         skills: skillsArray,
         portfolioUrl: editForm.portfolioUrl.trim(),
-        avatarUrl: editForm.avatarUrl.trim() || profile.avatarUrl,
-        coverUrl: editForm.coverUrl.trim() || profile.coverUrl
+        avatarUrl: editForm.avatarUrl.trim(),
+        coverUrl: editForm.coverUrl.trim()
       });
 
-      setProfile(updated);
+      setProfile(updated);refresh();navigate('/community/profile/'+updated.username,{replace:true});
       setEditModalOpen(false);
       toast('Profile updated successfully!', 'success');
     } catch (err) {
@@ -172,6 +174,7 @@ export default function CreatorProfile() {
     );
   }
 
+  if(!profile)return <div className="pikcircle-empty-box"><h2>{problem||'Creator unavailable'}</h2><Link to="/community">Browse creators</Link></div>;
   const joinDate = profile.createdAt
     ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
     : 'Recently';
@@ -239,8 +242,13 @@ export default function CreatorProfile() {
         </div>
 
         <div className="pikcircle-profile-body">
-          <h1 className="pikcircle-profile-name">{profile.displayName}</h1>
+          <h1 className="pikcircle-profile-name">{profile.displayName}<Badge person={profile}/></h1>
           <div className="pikcircle-profile-handle">@{profile.username}</div>
+          <div className="pc-actions">
+            <button onClick={async()=>{try{await navigator.clipboard.writeText('https://pikcircle.pikfinder.com/community/profile/'+profile.username);toast('Profile link copied','success')}catch{toast('Copy @'+profile.username,'error')}}}>Copy profile link</button>
+            {admin&&!isOwner&&<button disabled={reviewing} onClick={review}>{profile.verified?'Revoke verification':'Verify creator'}</button>}
+          </div>
+          {problem&&<p role="alert">{problem}</p>}
 
           {/* Bio */}
           {profile.bio && <p className="pikcircle-profile-bio">{profile.bio}</p>}
@@ -282,14 +290,7 @@ export default function CreatorProfile() {
               <strong>{userPosts.length}</strong>
               <span>Posts</span>
             </div>
-            <div className="pikcircle-stat-unit">
-              <strong>{profile.followersCount || 0}</strong>
-              <span>Followers</span>
-            </div>
-            <div className="pikcircle-stat-unit">
-              <strong>{profile.followingCount || 0}</strong>
-              <span>Following</span>
-            </div>
+
           </div>
         </div>
       </section>
@@ -402,6 +403,10 @@ export default function CreatorProfile() {
 
             <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="pikcircle-form-group">
+                <label className="pikcircle-form-label">Public handle
+                  <input required pattern="[a-z][a-z0-9_]{2,23}" className="pikcircle-text-input" value={editForm.username} readOnly={profile.customHandle} onChange={e=>setEditForm({...editForm,username:e.target.value.toLowerCase()})}/>
+                </label>
+                <small>Choose a permanent handle once. Use 3 to 24 lowercase letters, digits or underscores. Start with a letter. Saving profile changes removes verification until reviewed.</small>
                 <label className="pikcircle-form-label">Display Name</label>
                 <input
                   type="text"

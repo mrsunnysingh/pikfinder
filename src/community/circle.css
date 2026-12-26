@@ -1,0 +1,57 @@
+.pikcircle-root{--pc-accent:#6444db;--pc-muted:color-mix(in srgb,var(--text) 68%,var(--bg));background:linear-gradient(165deg,color-mix(in srgb,#9980ff 8%,var(--bg)),var(--bg) 520px);padding-top:0}
+.pc-intro,.pc-links,.pc-word,.pc-publish,.pc-actions,.pc-directory label,.pc-results a{display:flex;align-items:center;gap:12px}
+.pc-intro{justify-content:space-between;flex-wrap:wrap;padding:26px 0 22px}
+.pc-intro a,.pc-results a{color:inherit;text-decoration:none}
+.pc-word{font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.055em}
+.pc-word i{width:34px;height:34px;border-radius:50%;background:conic-gradient(from 45deg,#f581bd,#7656ff,#342286,#f581bd);position:relative}
+.pc-word i:after,.pc-word i:before{content:"";position:absolute;inset:6px;border:2px solid white;border-radius:50%;transform:translateX(3px)}
+.pc-word i:before{transform:translateX(-3px)}
+.pc-links{color:var(--pc-muted);font-size:14px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+.pc-intro .pc-publish,.pikcircle-root .pikcircle-compose-btn{background:var(--pc-accent);color:white;border-radius:24px;font-weight:650;padding:12px 18px;gap:6px}
+.pikcircle-root .pikcircle-layout-grid{grid-template-columns:212px minmax(0,1fr) 300px;gap:22px}
+.pikcircle-root .pc-writing{grid-template-columns:212px minmax(0,820px)}
+.pikcircle-main-col{min-width:0;overflow-wrap:anywhere}
+.pikcircle-root .pikcircle-brand-banner,.pikcircle-root .pikcircle-compose-btn{display:none}
+.pikcircle-root :is(.pikcircle-feed-header,.pikcircle-side-card,.pikcircle-quick-composer,.pikcircle-post-card,.pikcircle-profile-header,.pc-directory,.pikcircle-empty-box){background:var(--bg-elevated);border:1px solid var(--border);border-radius:20px;box-shadow:0 6px 24px #21164e06}
+.pikcircle-root .pikcircle-nav-item.active,.pikcircle-root .pikcircle-tab-btn.active{background:color-mix(in srgb,#8d76ff 16%,var(--bg-elevated));color:var(--text);font-weight:700}
+.pikcircle-root .pikcircle-feed-tabs-row{flex-wrap:wrap;gap:12px}
+.pikcircle-root .pikcircle-feed-tabs{max-width:100%;overflow:auto;scrollbar-width:none}
+.pikcircle-root .pikcircle-search-input-wrap{flex:1;min-width:min(100%,180px)}
+.pc-directory{padding:20px;position:sticky;top:96px;min-width:0}
+.pc-directory h2{margin:0 0 16px;font-size:19px;letter-spacing:-.04em}
+.pc-directory label,.pc-actions button{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px;color:var(--text)}
+.pc-directory label:focus-within{outline:2px solid #977af7}
+.pc-directory input{outline:none;color:inherit;font:inherit;font-size:14px;border:0;background:none;width:100%;min-width:0}
+.pc-directory small,.pc-directory p{color:var(--pc-muted);font-size:13px}
+.pc-directory>small{display:block;margin:20px 0 6px;font-weight:650}
+.pc-results{max-height:54dvh;overflow:auto}
+.pc-results a{padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
+.pc-results a:hover,.pc-actions button:hover{color:color-mix(in srgb,#9471ff 70%,var(--text))}
+.pc-results img{object-fit:cover;border-radius:50%;background:#8571ff18}
+.pc-results a>span{flex:1;min-width:0}
+.pc-results strong,.pc-results small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-seal{display:inline-flex;vertical-align:middle;margin-left:5px;color:#3386fa;background:white;border-radius:50%}
+.pc-actions{margin:14px 0;flex-wrap:wrap}
+.pc-actions button{font:inherit;font-size:13px;cursor:pointer}
+.pikcircle-root .pikcircle-profile-handle,.pikcircle-root .pikcircle-author-name{overflow-wrap:anywhere}
+@media(max-width:1100px){
+.pikcircle-root .pikcircle-layout-grid{grid-template-columns:minmax(0,1fr) 275px;gap:16px}
+.pikcircle-root .pc-writing{grid-template-columns:minmax(0,1fr)}
+.pikcircle-root .pikcircle-left-sidebar{display:none}
+.pikcircle-root .pikcircle-mobile-nav-bar{display:flex;overflow:auto}
+}
+@media(max-width:800px){
+.pikcircle-root .pikcircle-layout-grid{display:flex;flex-direction:column;align-items:stretch}
+.pc-directory{order:-1;position:static;padding:12px}
+.pc-directory h2,.pc-directory>small{display:none}
+.pc-results{display:flex;gap:10px;max-height:205px}
+.pc-results a{min-width:185px;max-width:240px;padding:10px 0 0;border:0}
+.pc-results a>svg{display:none}
+.pc-intro{padding:16px 0;gap:10px}
+.pc-links{font-size:13px}
+.pc-directory input{font-size:16px}
+.pikcircle-root .pikcircle-container{padding:0 12px}
+.pikcircle-root .pikcircle-post-card{padding:16px}
+.pikcircle-root .pikcircle-feed-header{padding:12px}
+.pikcircle-root .pikcircle-search-input-wrap{flex-basis:100%}
+}

@@ -51,8 +51,8 @@ export default function CommunityNotifications() {
 
     if (notif.postId) {
       navigate(`/community/post/${notif.postId}`);
-    } else if (notif.actorName) {
-      navigate(`/community/profile/${notif.actorName.toLowerCase().replace(/\s+/g, '_')}`);
+    } else if (notif.actorId) {
+      navigate(`/community/profile/${'id-'+notif.actorId}`);
     }
   };
 

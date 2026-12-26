@@ -1,0 +1,104 @@
+/* global process */
+import { randomBytes } from 'node:crypto';
+import { getAdminAuth,getAdminDb } from './firebaseAdmin.js';
+import { json } from './http.js';
+import { rateLimit,clientIp } from './ratelimit.js';
+
+// Neither collection has client write permissions. The profile document ID
+// comes from Firebase Auth. A separate reservation serializes competing claims.
+const clean=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
+const key=x=>clean(x,64).normalize('NFKC').toLowerCase();
+const safeUrl=x=>{
+  if(!x)return '';
+  try{const u=new URL(x);if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=1500)return u.href}catch{}
+  return '';
+};
+const validUid=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(x);
+function view(d){
+  const p=d.data();
+  return {uid:d.id,username:p.username,displayName:p.displayName,avatarUrl:p.avatarUrl||'/favicon.svg',
+    coverUrl:p.coverUrl||'',bio:p.bio||'',portfolioUrl:p.portfolioUrl||'',skills:p.skills||[],
+    customHandle:!!p.customHandle,revision:p.revision,verified:p.verified===true,createdAt:p.createdAt};
+}
+export async function circle(req,res){
+  res.setHeader('Cache-Control','private, no-store');
+  const fail=(status,error)=>json(res,status,{error});
+  if(!rateLimit('circle:'+clientIp(req),{limit:100,windowMs:60000}).allowed)return fail(429,'Please wait a minute.');
+  const db=getAdminDb(),auth=getAdminAuth();
+  if(!db||!auth)return fail(503,'Creator directory is not configured.');
+  const people=db.collection('circleCreators'),names=db.collection('circleHandles');
+  const ok=data=>json(res,200,data);
+  try{
+    if(req.method==='GET'){
+      if(req.query.ids){
+        const ids=[...new Set(String(req.query.ids).split(','))];
+        if(ids.length>30||!ids.every(validUid))return fail(400,'Invalid creator IDs.');
+        return ok({people:(await db.getAll(...ids.map(id=>people.doc(id)))).filter(d=>d.exists).map(view)});
+      }
+      const q=key(req.query.q).replace(/^@/,'');
+      const prefix=field=>people.orderBy(field).startAt(q).endAt(q+'\uf8ff').limit(12).get();
+      const lists=await Promise.all(q?[prefix('username'),prefix('nameKey')]:[people.orderBy('createdAt','desc').limit(8).get()]);
+      const unique=new Map(lists.flatMap(s=>s.docs.map(d=>[d.id,view(d)])));
+      return ok({people:[...unique.values()]});
+    }
+    let uid;
+    try{({uid}=await auth.verifyIdToken(/^Bearer (.+)$/.exec(req.headers.authorization||'')?.[1]||'',true))}
+    catch{return fail(401,'Sign in again to continue.')}
+    const b=req.body||{},admin=uid===process.env.ADMIN_UID;
+    if(b.op==='verify'){
+      if(!admin)return fail(403,'Admin access required.');
+      if(!validUid(b.uid)||typeof b.value!=='boolean'||uid===b.uid)return fail(400,'Choose another creator.');
+      const target=people.doc(b.uid);
+      await db.runTransaction(async tx=>{
+        const d=await tx.get(target);
+        if(!d.exists||d.get('username')!==b.username||d.get('revision')!==b.revision)throw Error('changed');
+        tx.update(target,{revision:b.revision+1,verified:b.value,reviewedBy:uid,reviewedAt:Date.now()});
+      });
+      return ok({profile:view(await target.get())});
+    }
+    if(!['join','edit'].includes(b.op))return fail(400,'Unknown operation.');
+    const ref=people.doc(uid);
+    const result=await db.runTransaction(async tx=>{
+      const previous=await tx.get(ref);
+      if(previous.exists&&b.op==='join')return view(previous);
+      const old=previous.data()||{};
+      const editing=b.op==='edit';
+      const username=editing?key(b.username):'pc_'+randomBytes(6).toString('hex');
+      if(!/^[a-z][a-z0-9_]{2,23}$/.test(username)||/^(admin|support|moderator|pikfinder|pikcircle|official|verified)$/.test(username))throw Error('handle');
+      const displayName=editing?clean(b.displayName,60):'Creator '+username.slice(-5);
+      if(!displayName||displayName.includes('@'))throw Error('display');
+      const reservation=names.doc(username);
+      if(username!==old.username){
+        if(old.customHandle)throw Error("locked");
+        const taken=await tx.get(reservation);
+        if(taken.exists&&taken.get('uid')!==uid)throw Error('taken');
+        tx.set(reservation,{uid});
+      }
+      const next={customHandle:!!old.customHandle||(editing&&username!==old.username),username,displayName,nameKey:key(displayName),createdAt:old.createdAt||Date.now(),
+        revision:(old.revision||0)+1,verified:false,skills:[],bio:'',avatarUrl:'',coverUrl:'',portfolioUrl:''};
+      if(editing){
+        next.bio=clean(b.bio,500);
+        next.skills=Array.isArray(b.skills)?b.skills.slice(0,12).map(v=>clean(v,32)).filter(Boolean):[];
+        for(const f of ['avatarUrl','coverUrl','portfolioUrl']){
+          if(b[f]==='/favicon.svg'&&f==='avatarUrl')continue;
+          next[f]=safeUrl(b[f]);if(b[f]&&!next[f])throw Error('url');
+        }
+      }else{
+        const legacy=await db.collection('community_profiles').doc(uid).get();
+        if(legacy.exists){
+          const p=legacy.data(),name=clean(p.displayName,60);
+          if(name&&!name.includes('@')){next.displayName=name;next.nameKey=key(name)}
+          next.bio=clean(p.bio,500);
+          next.skills=Array.isArray(p.skills)?p.skills.slice(0,12).map(v=>clean(v,32)).filter(Boolean):[];
+          for(const f of ['avatarUrl','coverUrl','portfolioUrl'])next[f]=safeUrl(p[f]);
+        }
+      }
+      tx.set(ref,next);
+      return view({id:uid,data:()=>next});
+    });
+    return ok({profile:result,admin});
+  }catch(e){
+    const errors={locked:'Custom handles are permanent.',taken:'That handle is already reserved.',changed:'Profile changed. Refresh before reviewing.',handle:'Use 3 to 24 letters, digits or underscores, starting with a letter. Choose a non-reserved handle.',display:'Enter a public name without @.',url:'Only valid HTTPS links are allowed.'};
+    return Object.hasOwn(errors,e.message)?fail(409,errors[e.message]):fail(503,'Creator directory temporarily unavailable.');
+  }
+}

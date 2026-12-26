@@ -1,3 +1,4 @@
+import {Badge,Author} from './People';
 import { useState, useEffect, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -13,7 +14,7 @@ import {
 import { AppContext } from '../context/AppContext';
 import {
   getFeaturedCreators,
-  getTrendingTopics,
+
   fetchCommunityPosts,
   toggleFollowUser,
   isUserFollowing
@@ -35,13 +36,15 @@ export default function CommunityExplore() {
     let isMounted = true;
     async function load() {
       try {
-        const creatorList = getFeaturedCreators();
-        const trendList = getTrendingTopics();
+        const creatorList = await getFeaturedCreators();
+        
         const res = await fetchCommunityPosts({ tab: 'popular', limitCount: 12 });
 
         if (!isMounted) return;
         setCreators(creatorList);
-        setTrending(trendList);
+        const counts=new Map();
+        for(const p of res.posts)for(const t of (Array.isArray(p.tags)?p.tags:[]))if(typeof t==='string')counts.set(t,(counts.get(t)||0)+1);
+        setTrending([...counts].map(([tag,count])=>({tag,count})).sort((a,b)=>b.count-a.count).slice(0,8));
         setPopularPosts(res.posts);
 
         if (user?.uid) {
@@ -186,9 +189,9 @@ export default function CommunityExplore() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.15rem', fontWeight: '800', color: 'var(--text)' }}>
             <Sparkle size={20} weight="fill" style={{ color: 'var(--primary)' }} />
-            <span>Featured Creators</span>
+            <span>New creators</span>
           </div>
-          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Curated weekly</span>
+          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Recently joined</span>
         </div>
 
         <div
@@ -225,7 +228,7 @@ export default function CommunityExplore() {
                       to={`/community/profile/${c.username}`}
                       style={{ fontWeight: '700', fontSize: '0.96rem', color: 'var(--text)', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}
                     >
-                      {c.displayName}
+                      {c.displayName}<Badge person={c}/>
                     </Link>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>@{c.username}</div>
                   </div>
@@ -258,7 +261,7 @@ export default function CommunityExplore() {
                 {/* Bottom row: followers + follow button */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                    <strong style={{ color: 'var(--text)' }}>{c.followersCount}</strong> followers
+                    <strong style={{ color: 'var(--text)' }}>@{c.username}</strong>
                   </span>
                   <button
                     type="button"
@@ -300,7 +303,7 @@ export default function CommunityExplore() {
                 <div style={{ fontWeight: '700', fontSize: '0.94rem', color: 'var(--primary)', marginBottom: '2px' }}>
                   #{t.tag}
                 </div>
-                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{t.count} posts this week</div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{t.count} recent posts</div>
               </div>
               <ArrowRight size={16} style={{ color: 'var(--text-muted)' }} />
             </Link>
@@ -361,7 +364,7 @@ export default function CommunityExplore() {
                       fontSize: '0.78rem'
                     }}
                   >
-                    <span>{post.authorName}</span>
+                    <span><Author uid={post.authorId} name={post.authorName}/></span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <Heart size={14} weight="fill" style={{ color: '#ec4899' }} /> {post.likeCount || 0}

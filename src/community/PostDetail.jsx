@@ -1,3 +1,4 @@
+import {Author} from './People';
 // src/community/PostDetail.jsx
 import { useState, useEffect, useContext } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -352,7 +353,7 @@ export default function PostDetail() {
         {/* Header */}
         <header className="pikcircle-post-header">
           <div className="pikcircle-author-meta">
-            <Link to={`/community/profile/${post.authorUsername}`}>
+            <Link to={`/community/profile/${"id-"+post.authorId}`}>
               <img
                 src={post.authorAvatar}
                 alt={post.authorName}
@@ -363,11 +364,11 @@ export default function PostDetail() {
             <div className="pikcircle-author-info">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Link
-                  to={`/community/profile/${post.authorUsername}`}
+                  to={`/community/profile/${"id-"+post.authorId}`}
                   className="pikcircle-author-name"
                   style={{ fontSize: '1.05rem' }}
                 >
-                  {post.authorName}
+                  <Author uid={post.authorId} name={post.authorName}/>
                 </Link>
 
                 {/* Follow author button if not own post */}
@@ -394,7 +395,7 @@ export default function PostDetail() {
               </div>
 
               <div className="pikcircle-author-handle">
-                <span>@{post.authorUsername}</span>
+                <span><Author uid={post.authorId} handle/></span>
                 <span>•</span>
                 <time dateTime={new Date(post.createdAt).toISOString()}>
                   {formatTime(post.createdAt)}
@@ -688,7 +689,7 @@ export default function PostDetail() {
                 <div key={comment.commentId} style={{ display: 'flex', flexDirection: 'column' }}>
                   {/* Root comment */}
                   <div className="pikcircle-comment-item">
-                    <Link to={`/community/profile/${comment.authorUsername}`}>
+                    <Link to={`/community/profile/${"id-"+comment.authorId}`}>
                       <img
                         src={comment.authorAvatar}
                         alt={comment.authorName}
@@ -699,10 +700,10 @@ export default function PostDetail() {
                     <div className="pikcircle-comment-content">
                       <div className="pikcircle-comment-author-row">
                         <Link
-                          to={`/community/profile/${comment.authorUsername}`}
+                          to={`/community/profile/${"id-"+comment.authorId}`}
                           style={{ fontWeight: '700', fontSize: '0.88rem', color: 'var(--text)' }}
                         >
-                          {comment.authorName}
+                          <Author uid={comment.authorId} name={comment.authorName}/>
                         </Link>
                         <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                           • {formatTime(comment.createdAt)}
@@ -824,7 +825,7 @@ export default function PostDetail() {
                     const isReplyAuthor = user?.uid === reply.authorId;
                     return (
                       <div key={reply.commentId} className="pikcircle-comment-item is-reply">
-                        <Link to={`/community/profile/${reply.authorUsername}`}>
+                        <Link to={`/community/profile/${"id-"+reply.authorId}`}>
                           <img
                             src={reply.authorAvatar}
                             alt={reply.authorName}
@@ -835,10 +836,10 @@ export default function PostDetail() {
                         <div className="pikcircle-comment-content">
                           <div className="pikcircle-comment-author-row">
                             <Link
-                              to={`/community/profile/${reply.authorUsername}`}
+                              to={`/community/profile/${"id-"+reply.authorId}`}
                               style={{ fontWeight: '700', fontSize: '0.84rem', color: 'var(--text)' }}
                             >
-                              {reply.authorName}
+                              <Author uid={reply.authorId} name={reply.authorName}/>
                             </Link>
                             <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                               • {formatTime(reply.createdAt)}

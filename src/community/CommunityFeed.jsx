@@ -37,6 +37,7 @@ export default function CommunityFeed() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [feedError,fail]=useState(false);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -55,6 +56,7 @@ export default function CommunityFeed() {
   // Load posts whenever filters change
   useEffect(() => {
     let isCurrent = true;
+    fail(false);
     fetchCommunityPosts({
       category: activeCategory,
       tab: activeTab,
@@ -72,7 +74,7 @@ export default function CommunityFeed() {
       })
       .catch((err) => {
         if (!isCurrent) return;
-        console.error('[PikCircle] Error loading posts:', err);
+        fail(true); setPosts([]);console.error('[PikCircle] Error loading posts:', err);
         setLoading(false);
       });
 
@@ -161,6 +163,7 @@ export default function CommunityFeed() {
     <div className="pikcircle-feed-wrapper">
       <h1 style={{ fontSize: '1.35rem', fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 12px', color: 'var(--text)' }}>Community</h1>
       {/* Feed Filter Header */}
+      {feedError&&<p role="alert">Feed unavailable. <button onClick={()=>window.location.reload()}>Reload</button></p>}
       <div className="pikcircle-feed-header">
         <div className="pikcircle-feed-tabs-row">
           {/* Tabs */}
@@ -269,7 +272,7 @@ export default function CommunityFeed() {
           src={
             user?.photoURL ||
             user?.avatarUrl ||
-            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
+            '/favicon.svg'
           }
           alt={user?.displayName || 'Your avatar'}
           className="pikcircle-user-avatar"
@@ -350,7 +353,7 @@ export default function CommunityFeed() {
       )}
 
       {/* Empty State */}
-      {!loading && posts.length === 0 && (
+      {!loading && !feedError && posts.length === 0 && (
         <div className="pikcircle-empty-box">
           <ChatCircleDots className="pikcircle-empty-icon" weight="duotone" />
           <h3 className="pikcircle-empty-title">

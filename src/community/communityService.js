@@ -1,3 +1,4 @@
+import {directory,findCreator,searchPeople} from './directory';
 import { loadApprovedPosts } from './publicFeed.js';
 // src/community/communityService.js
 // Central service for PikCircle creative community.
@@ -57,7 +58,7 @@ const SEED_PROFILES = [
     uid: 'user_elena_ux',
     username: 'elenarostova',
     displayName: 'Elena Rostova',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    avatarUrl: '/favicon.svg&auto=format&fit=crop&q=80',
     coverUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80',
     bio: 'Product Designer @ FinTech. Obsessed with micro-interactions, design systems & accessible typography.',
     disciplines: ['UI/UX Design', 'Design Systems', 'Web Design'],
@@ -125,7 +126,7 @@ const SEED_POSTS = [
     authorId: 'user_elena_ux',
     authorName: 'Elena Rostova',
     authorUsername: 'elenarostova',
-    authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    authorAvatar: '/favicon.svg&auto=format&fit=crop&q=80',
     type: 'showcase',
     title: 'AuraPay — Clean, High-Contrast Global Banking Web App UI',
     content: 'Just wrapped up the dashboard redesign for AuraPay! We focused on dark mode contrast ratios, progressive disclosure for multi-currency transactions, and zero-latency analytics cards. Would love your thoughts on the typography hierarchy and balance between violet accents and data cards!',
@@ -211,7 +212,7 @@ const SEED_POSTS = [
     authorId: 'user_elena_ux',
     authorName: 'Elena Rostova',
     authorUsername: 'elenarostova',
-    authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    authorAvatar: '/favicon.svg&auto=format&fit=crop&q=80',
     type: 'discussion',
     title: 'How are you organizing color tokens across multi-brand design systems in 2026?',
     content: 'Curious how other product teams handle tier-2 semantic tokens vs component-level overrides when supporting both light/dark themes and white-label client palettes. Do you keep semantic aliases flat or nest by interactive state? Share your team conventions!',
@@ -296,7 +297,7 @@ const SEED_COMMENTS = [
     authorId: 'user_elena_ux',
     authorName: 'Elena Rostova',
     authorUsername: 'elenarostova',
-    authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    authorAvatar: '/favicon.svg&auto=format&fit=crop&q=80',
     content: 'Thanks Akira! Yes, all primary text cards pass 7.2:1 contrast ratio against the #0a0a0c background, and the glow is purely decorative!',
     likeCount: 8,
     parentCommentId: 'c_1',
@@ -355,7 +356,7 @@ if (typeof window !== 'undefined') {
  * Fetch feed posts with filtering, tab selection, and pagination
  */
 export async function fetchCommunityPosts({
-  liveOnly = false,
+  liveOnly = true,
   tab = 'for-you',
   category = 'all',
   searchQuery = '',
@@ -375,7 +376,7 @@ export async function fetchCommunityPosts({
         return filterAndSortPosts(firestorePosts, { tab, category, searchQuery, tag, postType, currentUserId, limitCount, page });
       }
     } catch (err) {
-      console.warn('[PikCircle] Firestore read failed or uninitialized:', err?.message || err);
+      if(liveOnly) throw err;
     }
   }
 
@@ -474,12 +475,11 @@ export async function getPostById(postId) {
         return { postId: snap.id, ...snap.data() };
       }
     } catch (err) {
-      console.warn('[PikCircle] Error fetching single post from Firestore:', err);
+      throw err;
     }
   }
 
-  const posts = getLocal(LOCAL_POSTS_KEY, SEED_POSTS);
-  return posts.find(p => p.postId === postId) || null;
+  return null;
 }
 
 /**
@@ -489,12 +489,13 @@ export async function createCommunityPost(postData, currentUser) {
   if (!currentUser) throw new Error('You must be signed in to publish a post.');
 
   const postId = 'post_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+  const creator=(await directory('',{op:'join'})).profile;
   const newPost = {
     postId,
     authorId: currentUser.uid,
-    authorName: currentUser.displayName || currentUser.name || 'Anonymous Designer',
-    authorUsername: currentUser.username || (currentUser.email ? currentUser.email.split('@')[0] : 'creator'),
-    authorAvatar: currentUser.photoURL || currentUser.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+    authorName: creator.displayName,
+    authorUsername: creator.username,
+    authorAvatar: creator.avatarUrl,
     type: postData.type || 'showcase',
     title: postData.title.trim(),
     content: postData.content.trim(),
@@ -511,7 +512,9 @@ export async function createCommunityPost(postData, currentUser) {
     status: 'approved'
   };
 
-  // Sync to Firestore if ready
+  if (!isFirebaseConfigured || !db) {
+    throw new Error('PikCircle unavailable. Your post has not been published.');
+  }
   if (isFirebaseConfigured && db) {
     try {
       await setDoc(doc(db, 'community_posts', postId), {
@@ -548,7 +551,7 @@ export async function deleteCommunityPost(postId, currentUserId) {
     try {
       await deleteDoc(doc(db, 'community_posts', postId));
     } catch (err) {
-      console.warn('[PikCircle] Firestore post deletion failed:', err);
+      throw new Error('Could not save this action. Please retry.',{cause:err});
     }
   }
 
@@ -599,7 +602,7 @@ export async function updateCommunityPost(postId, updatedFields, currentUser) {
         updatedAt: serverTimestamp()
       });
     } catch (err) {
-      console.warn('[PikCircle] Firestore update post failed:', err);
+      throw new Error('Could not save this action. Please retry.',{cause:err});
     }
   }
 
@@ -762,18 +765,11 @@ export async function fetchComments(postId) {
   if (isFirebaseConfigured && db) {
     try {
       const commentsRef = collection(db, 'community_comments');
-      const q = query(commentsRef, where('postId', '==', postId), orderBy('createdAt', 'asc'));
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        return snap.docs.map(d => ({ commentId: d.id, ...d.data() }));
-      }
-    } catch (err) {
-      console.warn('[PikCircle] Firestore comments fetch failed:', err);
-    }
+      const snap = await getDocs(query(commentsRef, where('postId','==',postId),limit(300)));
+      return snap.docs.map(d=>({...d.data(),commentId:d.id})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
+    } catch(err){throw new Error('Comments unavailable.',{cause:err})}
   }
-
-  const comments = getLocal(LOCAL_COMMENTS_KEY, SEED_COMMENTS);
-  return comments.filter(c => c.postId === postId);
+  return [];
 }
 
 /**
@@ -784,13 +780,14 @@ export async function addComment(postId, { content, parentCommentId = null }, cu
   if (!content || !content.trim()) throw new Error('Comment content cannot be empty.');
 
   const commentId = 'c_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+  const creator=(await directory('',{op:'join'})).profile;
   const newComment = {
     commentId,
     postId,
     authorId: currentUser.uid,
-    authorName: currentUser.displayName || currentUser.name || 'Designer',
-    authorUsername: currentUser.username || (currentUser.email ? currentUser.email.split('@')[0] : 'creator'),
-    authorAvatar: currentUser.photoURL || currentUser.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+    authorName: creator.displayName,
+    authorUsername: creator.username,
+    authorAvatar: creator.avatarUrl,
     content: content.trim(),
     parentCommentId: parentCommentId || null,
     likeCount: 0,
@@ -804,7 +801,7 @@ export async function addComment(postId, { content, parentCommentId = null }, cu
         createdAt: serverTimestamp()
       });
     } catch (err) {
-      console.warn('[PikCircle] Firestore addComment failed:', err);
+      throw new Error('Could not save this action. Please retry.',{cause:err});
     }
   }
 
@@ -860,7 +857,7 @@ export async function updateComment(commentId, postId, newContent, currentUserId
         updatedAt: serverTimestamp()
       });
     } catch (err) {
-      console.warn('[PikCircle] Firestore comment update failed:', err);
+      throw new Error('Could not save this action. Please retry.',{cause:err});
     }
   }
 
@@ -889,7 +886,7 @@ export async function deleteComment(commentId, postId, currentUserId) {
     try {
       await deleteDoc(doc(db, 'community_comments', commentId));
     } catch (err) {
-      console.warn('[PikCircle] Firestore comment delete failed:', err);
+      throw new Error('Could not save this action. Please retry.',{cause:err});
     }
   }
 
@@ -949,7 +946,7 @@ export async function toggleFollowUser(currentUserId, targetUserId, currentUser)
         await deleteDoc(followRef);
       }
     } catch (err) {
-      console.warn('[PikCircle] Firestore follow sync failed:', err);
+      setLocal(LOCAL_FOLLOWS_KEY,follows);throw new Error('Could not update following.',{cause:err});
     }
   }
 
@@ -977,64 +974,12 @@ export function isUserFollowing(currentUserId, targetUserId) {
 /**
  * Get Creator Profile by username or UID
  */
-export async function getCreatorProfile(usernameOrUid) {
-  const norm = usernameOrUid.toLowerCase().replace('@', '');
-  const profiles = getLocal(LOCAL_PROFILES_KEY, SEED_PROFILES);
-  let profile = profiles.find(p => p.username?.toLowerCase() === norm || p.uid === usernameOrUid);
-
-  if (profile) return profile;
-
-  // Synthesize default profile if user exists in auth/firebase
-  return {
-    uid: usernameOrUid,
-    username: norm,
-    displayName: norm.charAt(0).toUpperCase() + norm.slice(1),
-    avatarUrl: `https://api.dicebear.com/7.x/shapes/svg?seed=${norm}`,
-    coverUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80',
-    bio: 'Digital Creator & Member of PikCircle.',
-    disciplines: ['UI/UX Design', 'Visual Art'],
-    skills: ['Figma', 'Typography'],
-    portfolioUrl: '',
-    socialLinks: {},
-    followersCount: 12,
-    followingCount: 45,
-    postsCount: 0,
-    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 30
-  };
+export const getCreatorProfile = findCreator;
+export async function updateCreatorProfile(uid,profileData){
+  const {profile}=await directory('',{...profileData,op:'edit'});
+  if(profile.uid!==uid)throw Error('Your account changed. Reload the page.');
+  return profile;
 }
-
-/**
- * Update current user's profile
- */
-export async function updateCreatorProfile(uid, profileData) {
-  const profiles = getLocal(LOCAL_PROFILES_KEY, SEED_PROFILES);
-  const index = profiles.findIndex(p => p.uid === uid);
-  let updatedProfile;
-
-  if (index >= 0) {
-    updatedProfile = { ...profiles[index], ...profileData, updatedAt: Date.now() };
-    profiles[index] = updatedProfile;
-  } else {
-    updatedProfile = { uid, ...profileData, createdAt: Date.now() };
-    profiles.push(updatedProfile);
-  }
-
-  setLocal(LOCAL_PROFILES_KEY, profiles);
-
-  if (isFirebaseConfigured && db) {
-    try {
-      await setDoc(doc(db, 'community_profiles', uid), updatedProfile, { merge: true });
-    } catch (err) {
-      console.warn('[PikCircle] Firestore profile update failed:', err);
-    }
-  }
-
-  return updatedProfile;
-}
-
-/**
- * Notifications Management
- */
 export function createNotification(notifData) {
   const notifId = 'notif_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
   const newNotif = {
@@ -1105,7 +1050,7 @@ export async function submitCommunityReport({ reporterId, targetType, targetId, 
         createdAt: serverTimestamp()
       });
     } catch (err) {
-      console.warn('[PikCircle] Firestore report failed:', err);
+      throw new Error('Could not save this action. Please retry.',{cause:err});
     }
   }
 
@@ -1216,21 +1161,9 @@ function compressToDataUrl(file, onProgress) {
 /**
  * Get Featured Creators
  */
-export function getFeaturedCreators() {
-  const profiles = getLocal(LOCAL_PROFILES_KEY, SEED_PROFILES);
-  return profiles.slice(0, 5);
-}
+export function getFeaturedCreators(){return searchPeople()}
 
 /**
  * Get Trending Topics
  */
-export function getTrendingTopics() {
-  return [
-    { tag: 'FigmaVariables', count: 184, category: 'ui-ux' },
-    { tag: 'Glassmorphism', count: 142, category: 'motion-design' },
-    { tag: 'DesignTokens', count: 129, category: 'ui-ux' },
-    { tag: 'Spline3D', count: 98, category: 'motion-design' },
-    { tag: 'BrandIdentity', count: 86, category: 'branding' },
-    { tag: 'FreelanceRates', count: 74, category: 'careers' }
-  ];
-}
+export function getTrendingTopics(){return []}

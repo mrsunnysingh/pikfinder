@@ -1,3 +1,4 @@
+import '../styles/workspacePages.css';
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -24,7 +25,7 @@ function Article({ a, defaultOpen }) {
   const cat = HELP_CATEGORIES.find(c => c.id === a.cat);
   return (
     <div className={`help-article ${open ? 'open' : ''}`}>
-      <button className="help-article-q" onClick={() => setOpen(o => !o)}>
+      <button aria-expanded={open} className="help-article-q" onClick={() => setOpen(o => !o)}>
         <span>{a.title}</span>
         <span className="help-article-meta">{cat && <em>{cat.label}</em>}<CaretDown className="help-caret" /></span>
       </button>
@@ -56,54 +57,38 @@ export default function Help() {
     if (cat !== 'all' && a.cat !== cat) return false;
     if (!q) return true;
     const hay = (a.title + ' ' + (a.tags || []).join(' ') + ' ' + a.blocks.map(b => Array.isArray(b.c) ? b.c.join(' ') : b.c).join(' ')).toLowerCase();
-    return hay.includes(q);
+    return q.split(/\s+/).every(word => hay.includes(word));
   }), [q, cat]);
 
   return (
-    <div className="helpc">
-      <header className="helpc-hero">
+    <div className="helpc pf-guides">
+      <header className="guide-cover"><small>PikFinder Help Center</small>
         <h1>How can we help?</h1>
-        <p>Guides, best practices and developer docs for everything in PikFinder.</p>
+        <p>Search for a task or browse guides by product.</p>
         <div className="helpc-search">
           <MagnifyingGlass size={20} />
-          <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Search help articles… (e.g. export, crop, Zoho, API)" aria-label="Search help" />
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search help articles… (e.g. export, crop, Zoho, API)" aria-label="Search help" />
           {query && <button className="helpc-search-x" onClick={() => setQuery('')} aria-label="Clear"><X size={16} /></button>}
         </div>
+        <div className="guide-suggest"><span>Try</span>{['Export','PDF','Zoho','API'].map(term=><button key={term} onClick={()=>{setCat('all');setQuery(term)}}>{term}</button>)}</div>
       </header>
-
-      {/* Category grid (hidden while searching) */}
-      {!q && cat === 'all' && (
-        <div className="helpc-cats">
-          {HELP_CATEGORIES.map(c => {
+      <div className="guide-layout">
+        <nav aria-label="Help topics">
+          {[{id:'all',label:'All guides',icon:'MagnifyingGlass'},...HELP_CATEGORIES].map(c=>{
             const Icon = ICONS[c.icon] || Rocket;
-            return (
-              <button key={c.id} className="helpc-cat" onClick={() => setCat(c.id)}>
-                <span className="helpc-cat-ic"><Icon size={24} weight="duotone" /></span>
-                <strong>{c.label}</strong>
-                <span>{c.blurb}</span>
-              </button>
-            );
+            return <button key={c.id} aria-pressed={cat===c.id} onClick={()=>setCat(c.id)}><Icon size={18}/>{c.label}</button>
           })}
-        </div>
-      )}
-
-      {/* Filter chips */}
-      <div className="helpc-chips">
-        <button className={cat === 'all' ? 'active' : ''} onClick={() => setCat('all')}>All</button>
-        {HELP_CATEGORIES.map(c => (
-          <button key={c.id} className={cat === c.id ? 'active' : ''} onClick={() => setCat(c.id)}>{c.label}</button>
-        ))}
-      </div>
-
-      {/* Results */}
-      <div className="helpc-results">
+        </nav>
+        <section className="helpc-results">
+          <div className="guide-count"><h2>{q?'Search results':HELP_CATEGORIES.find(c=>c.id===cat)?.label || 'All guides'}</h2><span aria-live="polite">{results.length} {results.length===1?'article':'articles'}</span></div>
         {results.length === 0 && (
           <div className="helpc-empty">
             <p>No articles match “{query}”.</p>
             <Link to="/contact" className="btn-primary"><EnvelopeSimple size={16} /> Ask support</Link>
           </div>
         )}
-        {results.map((a, i) => <Article key={a.id} a={a} defaultOpen={!!q && i < 3} />)}
+        {results.map((a) => <Article key={a.id+q+cat} a={a} defaultOpen={!!q && results.length===1} />)}
+        </section>
       </div>
 
       <div className="helpc-footer">

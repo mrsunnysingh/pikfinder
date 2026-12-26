@@ -1,5 +1,6 @@
+import '../styles/workspacePages.css';
 import React, { useState, useMemo, useEffect, useContext } from 'react';
-import { Buildings, DownloadSimple, FileSvg, FilePng, FilePdf, PaintBrush, SquaresFour, Plugs, Question, Sparkle, ClockCounterClockwise, Trash, MagnifyingGlass, ShieldCheck, UploadSimple, Plus } from '@phosphor-icons/react';
+import { Buildings, DownloadSimple, FileSvg, FilePng, FilePdf, PaintBrush, SquaresFour, Plugs, Question, Sparkle, ClockCounterClockwise, Trash, MagnifyingGlass, ArrowsOut, UploadSimple } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { useSeo } from '../hooks/useSeo';
 import { SITE_URL } from '../tools/registry';
@@ -252,29 +253,24 @@ export default function BusinessHub() {
   };
 
   return (
-    <div className="subpage-wrap biz-hub">
+    <div className="subpage-wrap biz-hub pf-docs">
       <header className="biz-hub-head">
         <div>
-          <span className="biz-hub-eyebrow"><Buildings weight="fill" /> Document Generator</span>
-          <h1>Documents that fill themselves in</h1>
-          <p>Pick a template, add your details, and export a finished certificate, invoice or card in seconds - or connect Zoho to auto-fill from your records.</p>
-          <div className="biz-hub-badges">
-            <span><ShieldCheck size={14} weight="fill" /> No design skills needed</span>
-            <span><Sparkle size={14} weight="fill" /> {CATALOGUE.length} premium templates</span>
-            <span><FilePdf size={14} weight="fill" /> SVG · PNG · PDF</span>
-          </div>
+          <span className="biz-hub-eyebrow"><Buildings weight="fill" /> Business tools</span>
+          <h1>Document Generator</h1>
+          <p>Choose a design, fill in the details by hand or from Zoho, then export a PDF, PNG or SVG.</p>
         </div>
-        <Link to="/business/help" className="biz-hub-help"><Question size={16} /> Help &amp; guide</Link>
+        <Link to="/business/help" className="biz-hub-help"><Question size={16} /> Generator guide</Link>
       </header>
 
       <div className="biz-tabs" role="tablist">
-        <button role="tab" className={`biz-tab ${view === 'templates' ? 'active' : ''}`} onClick={() => setView('templates')}>
+        <button role="tab" aria-selected={view === 'templates'} className={`biz-tab ${view === 'templates' ? 'active' : ''}`} onClick={() => setView('templates')}>
           <SquaresFour size={16} /> Templates
         </button>
-        <button role="tab" className={`biz-tab ${view === 'connections' ? 'active' : ''}`} onClick={() => setView('connections')}>
+        <button role="tab" aria-selected={view === 'connections'} className={`biz-tab ${view === 'connections' ? 'active' : ''}`} onClick={() => setView('connections')}>
           <Plugs size={16} /> Connections
         </button>
-        <button role="tab" className={`biz-tab ${view === 'exports' ? 'active' : ''}`} onClick={() => { setHistory(loadExports()); setView('exports'); }}>
+        <button role="tab" aria-selected={view === 'exports'} className={`biz-tab ${view === 'exports' ? 'active' : ''}`} onClick={() => { setHistory(loadExports()); setView('exports'); }}>
           <ClockCounterClockwise size={16} /> Documents{history.length ? ` (${history.length})` : ''}
         </button>
       </div>
@@ -303,10 +299,7 @@ export default function BusinessHub() {
         <aside className="biz-templates">
           <div className="biz-templates-head">{shown.length} template{shown.length !== 1 ? 's' : ''}</div>
           <div className="biz-templates-grid">
-            <button className="biz-tpl biz-tpl-new" onClick={() => setBuilder(true)} title="Upload your own design">
-              <span className="biz-tpl-new-ic"><Plus size={22} /></span>
-              <span className="biz-tpl-name">Upload your design</span>
-            </button>
+            {!shown.length && <p className="doc-empty">No matching templates. Try a different category or search term.</p>}
             {shown.map((t) => (
               <button key={t.id} className={`biz-tpl ${t.id === id ? 'active' : ''}`} onClick={() => setId(t.id)} title={t.name}>
                 <span className="biz-tpl-preview" style={{ aspectRatio: `${t.dims.w} / ${t.dims.h}` }}>
@@ -328,6 +321,11 @@ export default function BusinessHub() {
 
         <section className="biz-editor">
           <div className="biz-preview">
+            <button className="doc-zoom" onClick={e=>e.currentTarget.nextElementSibling.showModal()}><ArrowsOut size={16}/> Preview</button>
+            <dialog className="doc-lightbox" aria-label="Document preview">
+              <form method="dialog"><button className="btn-outline">Close preview</button></form>
+              <img src={svgUrl(previewSvg)} alt={template.name}/>
+            </dialog>
             <img src={svgUrl(previewSvg)} alt={`${template.name} preview`} />
           </div>
 

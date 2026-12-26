@@ -11,7 +11,7 @@
 .pikcircle-root .pikcircle-layout-grid{grid-template-columns:212px minmax(0,1fr) 300px;gap:22px}
 .pikcircle-root .pc-writing{grid-template-columns:212px minmax(0,820px)}
 .pikcircle-main-col{min-width:0;overflow-wrap:anywhere}
-.pikcircle-root .pikcircle-brand-banner,.pikcircle-root .pikcircle-compose-btn{display:none}
+.pikcircle-root .pikcircle-brand-banner,.pikcircle-left-sidebar .pikcircle-compose-btn{display:none}
 .pikcircle-root :is(.pikcircle-feed-header,.pikcircle-side-card,.pikcircle-quick-composer,.pikcircle-post-card,.pikcircle-profile-header,.pc-directory,.pikcircle-empty-box){background:var(--bg-elevated);border:1px solid var(--border);border-radius:20px;box-shadow:0 6px 24px #21164e06}
 .pikcircle-root .pikcircle-nav-item.active,.pikcircle-root .pikcircle-tab-btn.active{background:color-mix(in srgb,#8d76ff 16%,var(--bg-elevated));color:var(--text);font-weight:700}
 .pikcircle-root .pikcircle-feed-tabs-row{flex-wrap:wrap;gap:12px}
@@ -55,3 +55,9 @@
 .pikcircle-root .pikcircle-feed-header{padding:12px}
 .pikcircle-root .pikcircle-search-input-wrap{flex-basis:100%}
 }
+
+.pc-choose{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;margin-bottom:20px;border:1px solid #9872ff42;background:color-mix(in srgb,var(--bg-elevated) 90%,#907aff);border-radius:15px;font-size:14px}
+.pc-choose a{color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.pc-check{display:block;margin:7px 0;font-size:13px;font-weight:600}
+.pc-check[data-ok=true]{color:light-dark(#087350,#6fe0bf)}
+.pikcircle-root .pikcircle-compose-btn:disabled{opacity:.55;cursor:not-allowed}

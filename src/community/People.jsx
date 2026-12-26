@@ -1,7 +1,7 @@
 import {createPortal} from 'react-dom';
 import './verified.css';
 import {useState,useEffect,useContext,createContext} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useLocation} from 'react-router-dom';
 import {SealCheck,MagnifyingGlass,ArrowUpRight,Plus} from '@phosphor-icons/react';
 import {AppContext} from '../context/AppContext';
 import {directory,searchPeople,byId} from './directory';
@@ -43,6 +43,7 @@ export function Author({uid,name,handle=false,avatar=false,...props}){
   return handle?'@'+person.username:<>{person.displayName}<Badge person={person}/></>;
 }
 export function CircleFrame({children}){
+  const {pathname}=useLocation();
   const {user}=useContext(AppContext);
   const [member,set]=useState(null),[error,fail]=useState(''),[retry,again]=useState(0);
   useEffect(()=>{
@@ -58,6 +59,10 @@ export function CircleFrame({children}){
       <div className="pc-links">{current&&<Link to={'/community/profile/'+current.profile.username}><img width="28" height="28" style={{borderRadius:"50%",objectFit:"cover",verticalAlign:"middle"}} src={current.profile.avatarUrl} alt=""/> {current.profile.displayName}<Badge person={current.profile}/></Link>}
       <Link className="pc-publish" to="/community/create"><Plus size={17} weight="bold"/>New post</Link></div>
     </header>
+    {current&&!current.profile.customHandle&&pathname==='/community'&&<div className="pc-choose">
+      <span>Make your profile easy to find with a unique @username.</span>
+      <Link to={'/community/profile/'+current.profile.username+'?choose=1'}>Choose username &rarr;</Link>
+    </div>}
     {error&&<p role="alert">{error} <button onClick={()=>again(n=>n+1)}>Retry</button></p>}
     {children}
   </Member.Provider>

@@ -14,6 +14,7 @@ const safeUrl=x=>{
   return '';
 };
 const validUid=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(x);
+const validHandle=name=>/^[a-z][a-z0-9_]{2,23}$/.test(name)&&!/^(admin|support|moderator|pikfinder|pikcircle|official|verified)$/.test(name);
 function view(d){
   const p=d.data();
   return {uid:d.id,username:p.username,displayName:p.displayName,avatarUrl:p.avatarUrl||'/favicon.svg',
@@ -45,6 +46,12 @@ export async function circle(req,res){
     try{({uid}=await auth.verifyIdToken(/^Bearer (.+)$/.exec(req.headers.authorization||'')?.[1]||'',true))}
     catch{return fail(401,'Sign in again to continue.')}
     const b=req.body||{},admin=uid===process.env.ADMIN_UID;
+    if(b.op==='availability'){
+      const name=key(b.username);
+      if(!validHandle(name))return fail(400,'Choose a valid, non-reserved username.');
+      const record=await names.doc(name).get();
+      return ok({available:!record.exists||record.get('uid')===uid});
+    }
     if(b.op==='access')return ok({admin});
     if(b.op==='queue'){
       if(!admin)return fail(403,'Admin access required.');
@@ -106,7 +113,7 @@ export async function circle(req,res){
       const old=previous.data()||{};
       const editing=b.op==='edit';
       const username=editing?key(b.username):'pc_'+randomBytes(6).toString('hex');
-      if(!/^[a-z][a-z0-9_]{2,23}$/.test(username)||/^(admin|support|moderator|pikfinder|pikcircle|official|verified)$/.test(username))throw Error('handle');
+      if(!validHandle(username))throw Error('handle');
       const reservation=names.doc(username);
       if(username!==old.username){
         if(old.customHandle)throw Error("locked");

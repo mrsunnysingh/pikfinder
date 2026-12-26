@@ -4,7 +4,7 @@ import {query,collection,where,limit,getDocs} from 'firebase/firestore';
 import {db} from '../firebase';
 // src/community/CreatorProfile.jsx
 import { useState, useEffect, useContext } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CalendarBlank,
   PencilSimple,
@@ -29,6 +29,8 @@ import PostCard from './PostCard';
 
 export default function CreatorProfile() {
   const { username } = useParams();
+  const [params]=useSearchParams();
+  const [check,setCheck]=useState(null);
   const { isLoggedIn, user, toggleAuthModal } = useContext(AppContext);
   const toast = useToast();
 
@@ -73,6 +75,7 @@ export default function CreatorProfile() {
         if (!isMounted) return;
         if(!p){setProblem('Creator not found.');return}
         setProfile(p);
+        if(params.get('choose')==='1'&&user?.uid===p.uid&&!p.customHandle)setEditModalOpen(true);
         setEditForm({
           username:p.username,
           bio: p.bio || '',
@@ -129,8 +132,25 @@ export default function CreatorProfile() {
     }
   };
 
+  const candidate=editForm.username||'';
+  const changing=!!profile&&candidate!==profile.username;
+  const valid=/^[a-z][a-z0-9_]{2,23}$/.test(candidate);
+  const checked=check?.name===candidate?check:null;
+  useEffect(()=>{
+    if(!editModalOpen||!changing||!valid)return;
+    let active=true;
+    const timer=setTimeout(async()=>{
+      try{
+        const result=await directory('',{op:'availability',username:candidate});
+        if(active)setCheck({name:candidate,ok:result.available,text:result.available?'Username available':'Already taken. Try another username.'});
+      }catch(e){if(active)setCheck({name:candidate,ok:false,text:e.message})}
+    },350);
+    return()=>{active=false;clearTimeout(timer)};
+  },[candidate,changing,valid,editModalOpen]);
+
   const handleSaveProfile = async (e) => {
     e.preventDefault();
+    if(changing&&(!valid||!checked?.ok||!window.confirm('Use @'+candidate+' as your permanent PikCircle username?')))return;
     setSavingProfile(true);
     try {
       const skillsArray = editForm.skills
@@ -405,9 +425,10 @@ export default function CreatorProfile() {
 
             <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="pikcircle-form-group">
-                <label className="pikcircle-form-label">Public handle
-                  <input required pattern="[a-z][a-z0-9_]{2,23}" className="pikcircle-text-input" value={editForm.username} readOnly={profile.customHandle} onChange={e=>setEditForm({...editForm,username:e.target.value.toLowerCase()})}/>
+                <label className="pikcircle-form-label">PikCircle username
+                  <input required pattern="[a-z][a-z0-9_]{2,23}" className="pikcircle-text-input" value={editForm.username} readOnly={profile.customHandle} autoComplete="off" spellCheck={false} maxLength={24} onChange={e=>{setCheck(null);setEditForm({...editForm,username:e.target.value.trim().replace(/^@/,'').toLowerCase()})}}/>
                 </label>
+                <span className="pc-check" role="status" data-ok={checked?.ok}>{changing?(!valid?'Start with a letter and use 3 to 24 letters, digits or underscores.':checked?.text||'Checking availability...'):'@'+profile.username}</span>
                 <small>Choose a permanent handle once. Use 3 to 24 lowercase letters, digits or underscores. Start with a letter. Your name and photo come from your PikFinder account. Only the blue badge requires admin approval.</small>
                 <Link to="/settings">Edit name and photo in account settings</Link>
               </div>
@@ -468,7 +489,7 @@ export default function CreatorProfile() {
                 </button>
                 <button
                   type="submit"
-                  disabled={savingProfile}
+                  disabled={savingProfile||(changing&&(!valid||!checked?.ok))}
                   className="pikcircle-compose-btn"
                   style={{ width: 'auto', padding: '10px 24px' }}
                 >

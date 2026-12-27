@@ -67,6 +67,16 @@ function productPage(url, product) {
 export default {
   fetch(request,env) {
     const url = new URL(request.url);
+    // No ad delivery outside the initial India rollout. Never cache across regions.
+    if (url.pathname === '/api/publisher-settings') {
+      const allowed = request.cf?.country === 'IN' &&
+        ['pikfinder.com','www.pikfinder.com'].includes(url.hostname);
+      const slot = id => allowed && /^\d{6,12}$/.test(id || '') ? String(id) : null;
+      return Response.json({
+        article: slot(env.ADSENSE_ARTICLE_SLOT),
+        tools: slot(env.ADSENSE_TOOLS_SLOT)
+      }, {headers:{'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'}});
+    }
     const product = products.get(url.hostname);
     if(product && !routes.test(url.pathname) && !url.pathname.startsWith('/logos/') && (brands[product[1]] || !['/robots.txt','/sitemap.xml'].includes(url.pathname)) && !url.pathname.endsWith('.js') && !url.pathname.endsWith('.svg')) {
       return productPage(url,product);

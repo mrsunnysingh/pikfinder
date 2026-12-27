@@ -118,7 +118,7 @@ export default function FreeTools() {
                 ))}
               </div>
             </section>
-            {ci === 1 && <AdBanner slot="" style={{ marginBottom: '64px' }} />}
+            {ci === 1 && !query.trim() && selectedCategory === "all" && <AdBanner placement="tools" />}
           </React.Fragment>
         ))}
 

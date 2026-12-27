@@ -10,7 +10,8 @@ export default function PrivacyChoices(){
   const [custom,setCustom]=useState(false);
   const panel=useRef(null);
   const showAds=!!adsId && !navigator.globalPrivacyControl;
-  const publisher=typeof window.__tcfapi==='function' && !navigator.globalPrivacyControl;
+  const publisher=!navigator.globalPrivacyControl && window.top===window &&
+    ['www.pikfinder.com','pikfinder.com'].includes(location.hostname);
   useEffect(()=>{
     const open=()=>{setDraft(saved||{});setCustom(true)};
     const sync=e=>{if(e.key===null||e.key==='pf-privacy-v1')setSaved(preferences())};
@@ -29,7 +30,7 @@ export default function PrivacyChoices(){
   }
   return <aside ref={panel} className="pf-cookie" tabIndex={-1} aria-label="Cookie preferences">
     <strong>Cookie preferences</strong>
-    <p>Essential storage keeps the site working. With your permission, Google Analytics measures visits{showAds?' and Google Ads measures purchases from ads':''}{publisher?'. Google AdSense can also show ads on eligible pages':''}. You can change your choice in the footer. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
+    <p>Essential storage keeps the site working. With your permission, Google Analytics measures visits{showAds?' and Google Ads measures purchases from ads':''}{publisher?'. Google AdSense can use cookies and device identifiers to show and measure ads on eligible pages':''}. You can change your choice in the footer. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
     {custom && <fieldset><legend>Optional services</legend>
       {[['analytics','Google Analytics'],...(showAds?[['ads','Google Ads conversion measurement']]:[]),...(publisher?[['publisher','Google AdSense']]:[])].map(([id,name])=>
       <label key={id}><input type="checkbox" checked={!!draft[id]} onChange={e=>setDraft({...draft,[id]:e.target.checked})}/>{name}</label>)}

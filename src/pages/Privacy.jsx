@@ -40,7 +40,7 @@ export default function Privacy() {
         <ul>
           <li>Google Analytics can use cookies, device identifiers, page views and purchase events to measure usage after you opt in.</li>
           <li>When configured and allowed, Google Ads can use click identifiers, cookies, order references, values and currency to measure which campaigns led to purchases. Our measurement tags keep ad personalisation disabled.</li>
-          <li>Where enabled, Google AdSense may display ads on eligible pages. Its publisher consent process is separate from measuring our own campaigns.</li>
+          <li>With permission, Google AdSense may use cookies, IP addresses and device identifiers to deliver and measure ads on selected articles and the tools directory. Google and its partners may use prior browsing activity to personalise ads. You can refuse this separately from Analytics or change your choice in Cookie settings.</li>
         </ul>
         <p>Use Cookie settings in the footer to change your choice for future visits. Clearing site data removes the saved preference. Learn <a href="https://policies.google.com/technologies/partner-sites">how Google uses partner site data</a> or open <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
         <button type="button" className="btn-outline" onClick={()=>window.dispatchEvent(new Event('pf-cookie-settings'))}>Cookie settings</button>

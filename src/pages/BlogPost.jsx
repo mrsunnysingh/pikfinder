@@ -1,3 +1,4 @@
+import AdBanner from '../components/AdBanner';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -140,6 +141,7 @@ export default function BlogPost() {
 
       <Markdown body={post.body || ''} />
 
+      <AdBanner key={url} placement="article" isEmpty={(post.body || "").trim().length < 800} />
       <div className="blog-share-footer">
         <span className="blog-share-cta">Enjoyed this? Share it</span>
         <ShareBar url={url} title={post.title} />

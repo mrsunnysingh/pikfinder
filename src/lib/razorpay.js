@@ -72,7 +72,7 @@ export async function payWithRazorpay(o = {}) {
             }),
           });
           const vd = await vr.json().catch(() => ({}));
-          resolve(vr.ok && vd.ok ? { ok: true, orderId: vd.orderId, paymentId: vd.paymentId } : { ok: false, error: vd.error || 'verify_failed' });
+          resolve(vr.ok && vd.ok ? { ok: true, orderId: vd.orderId || order.orderId, paymentId: vd.paymentId } : { ok: false, error: vd.error || 'verify_failed' });
         } catch {
           resolve({ ok: false, error: 'verify_failed' });
         }

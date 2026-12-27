@@ -1,3 +1,4 @@
+import {purchase} from '../lib/measurement';
 import {useContext,useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowRight, Check, Buildings, User, Sparkle} from '@phosphor-icons/react';
@@ -46,6 +47,7 @@ export default function AccessPlans(){
       return <section key={id} className={'access-option access-'+id}>
         <h2><Icon size={22}/>{title}</h2>
         {id==='pro'?<><strong aria-live="polite">{annual?'\u20B91,990':'\u20B9199'}<small>/{annual?'year':'month'}</small></strong><p>{annual?'365 days / Save \u20B9398':'31 days of access'}</p></>:<><strong>{price}</strong><p>{workspace?'Your current workspace':note}</p></>}
+        {id==='pro' && <p><Link to="/terms#billing">Payment and refund information</Link></p>}
         <ul>{items.map(item=><li key={item}><Check size={17} weight="bold"/>{item}</li>)}</ul>
         {id==='pro' && !user?.isPremium && ready===null ? <p>Checking checkout availability...</p> :
         id==='pro' && !user?.isPremium && (!ready || !isFirebaseConfigured) ? <p>Checkout unavailable. <Link to="/contact">Contact support</Link></p> :
@@ -54,12 +56,13 @@ export default function AccessPlans(){
           amount={annual?199000:19900} plan={annual?'creator-pro-yearly':'creator-pro-monthly'}
           description={'Creator Pro / '+(annual?'365 days':'31 days')}
           label={annual?'Pay \u20B91,990 once':'Pay \u20B9199 once'}
-          onPaid={()=>window.location.assign('/pricing')}/> :
+          onPaid={result=>purchase(result.orderId,annual?1990:199,()=>window.location.assign('/pricing'))}/> :
         path?<Link to={path} onClick={()=>select(id)}>{workspace?'Open dashboard':label}<ArrowRight/></Link>:
           <button type="button" disabled={!authReady} onClick={()=>select(id)}>{label}<ArrowRight/></button>}
       </section>;
     })}</div>
     <section className="access-faq"><h2>Before you start</h2>
+      <p>Creator Pro is a one-time purchase. Review the <Link to="/terms#billing">payment and refund information</Link> and <Link to="/privacy">privacy policy</Link>. For billing help, <Link to="/contact">contact PikFinder</Link>.</p>
       <details><summary>Does Creator Pro renew automatically?</summary><p>No. Pay once through Razorpay for 31 or 365 days. Review our <Link to="/terms">terms</Link> before paying.</p></details>
       <details><summary>Will I be charged for creating an account?</summary><p>No. Creating a personal account does not start a subscription or require a payment card.</p></details>
       <details><summary>Can I use stock images for client projects?</summary><p>Check the source license for each asset before publishing. Visit the <Link to="/licenses">License Center</Link> for guidance.</p></details>

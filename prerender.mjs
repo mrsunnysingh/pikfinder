@@ -560,23 +560,29 @@ const RICH_PAGES = [
         <p>How PikFinder handles your data. In short: we collect the minimum, process tool files locally in your browser, and never sell your personal data.</p>
       </header>
       <div class="legal-container">
-        <p class="legal-updated">Last updated: July 2026</p>
+        <p class="legal-updated">Last updated 27 December 2026</p>
         <h2>1. Information we collect</h2>
         <ul>
           <li><strong>Account information:</strong> Your name, email address, and optional avatar when you sign up or edit your profile.</li>
           <li><strong>Activity you create:</strong> Saved favorites, collections, and search/download history stored in your account.</li>
           <li><strong>Contact messages:</strong> Information submitted through the contact form (name, email, category, message).</li>
-          <li><strong>Local browser preferences:</strong> Your theme choice (light/dark/system) stored in browser localStorage. Files processed in our free image and PDF tools remain 100% on your device.</li>
+          <li><strong>Local browser preferences:</strong> Your theme choice (light/dark/system) stored in browser localStorage.</li>
         </ul>
-        <h2>2. How we use it</h2>
-        <p>We use your information to authenticate your account, sync saved content, respond to support messages, measure aggregate site performance (Google Analytics), and display advertising via Google AdSense for non-Premium visitors. We never sell or rent your personal data.</p>
-        <h2>3. Where it is stored</h2>
-        <p>Optional user account profiles and saved collections are stored using Google Firebase (Authentication and Cloud Firestore). Contact messages may be stored in Firestore or forwarded via our configured contact delivery workflow.</p>
-        <h2>4. Third Parties &amp; Google AdSense Advertising</h2>
-        <p>We integrate trusted services to operate PikFinder: Google Firebase (authentication and database), <strong>Google Analytics</strong> (aggregated traffic analytics), <strong>Google AdSense</strong> (advertising), media provider APIs (Unsplash, Pexels, Pixabay, Openverse, Wikimedia Commons, Iconify), and Razorpay if you choose an optional paid plan.</p>
-        <p><strong>Google AdSense &amp; DoubleClick Cookies:</strong> Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to PikFinder or other websites. Google's use of advertising cookies enables it and its partners to serve ads to users based on their visit to PikFinder and/or other sites on the Internet. You may opt out of personalized advertising by visiting <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google Ads Settings</a> or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">aboutads.info</a>.</p>
-        <h2>5. Cookies and Local Storage</h2>
-        <p>We use browser local storage for essential site preferences such as keeping you signed in and remembering your theme selection. We also use analytics and advertising cookies via Google Analytics and Google AdSense. Where required by GDPR, CCPA, and regional privacy regulations, we honor user consent and opt-out choices.</p>
+        <h2>2. How PikFinder uses information</h2>
+        <p>Sunny Kumar Singh operates PikFinder. We use account and activity data to provide your workspace, respond to support requests, process purchases and protect the service. We do not sell personal data. Optional measurement is explained below.</p>
+        <h2>3. Storage and sharing</h2>
+        <p>Firebase provides sign-in and data storage. Contact messages may be delivered by email or stored in a private spreadsheet. Public PikCircle posts, usernames and profile details can be seen and copied by others. Do not publish confidential records.</p>
+        <p>Local editing and online services work differently. A file opened for local editing stays in the browser during that operation. Cloud features, AI requests, public links and integrations can send the content or identifiers needed to complete your request to service providers.</p>
+        <h2>4. Service providers</h2>
+        <p>Cloudflare and Vercel handle hosting and API requests. Media searches can pass search terms to providers such as Unsplash, Pexels, Pixabay and Openverse. Google provides Firebase, fonts and optional measurement. AI features may send prompts to Google Gemini. Zoho integrations access authorised records and Razorpay processes checkout. External services may receive technical information such as your IP address and browser type.</p>
+        <h2>5. Cookies and advertising choices</h2>
+        <p>Essential storage supports sign-in, preferences, saved work and your privacy choices. Optional Google measurement is off by default. You can reject optional services and still use free tools. We store your choice in this browser for up to 180 days when storage is available.</p>
+        <ul>
+          <li>Google Analytics can use cookies, device identifiers, page views and purchase events to measure usage after you opt in.</li>
+          <li>When configured and allowed, Google Ads can use click identifiers, cookies, order references, values and currency to measure which campaigns led to purchases. Our measurement tags keep ad personalisation disabled.</li>
+          <li>Where enabled, Google AdSense may display ads on eligible pages. Its publisher consent process is separate from measuring our own campaigns.</li>
+        </ul>
+        <p>Use Cookie settings in the footer to change your choice for future visits. Clearing site data removes the saved preference. Learn <a href="https://policies.google.com/technologies/partner-sites">how Google uses partner site data</a> or open <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
         <h2>6. Your Rights &amp; Data Deletion</h2>
         <p>You may review or update your account profile anytime, opt out of personalized cookies, or request complete deletion of your account and associated data via our <a href="/contact">Contact page</a> or by emailing <a href="mailto:support@pikfinder.com">support@pikfinder.com</a>.</p>
         <h2>7. Children’s Privacy</h2>
@@ -595,11 +601,14 @@ const RICH_PAGES = [
         <p>The rules and guidelines for using PikFinder. Please read them carefully.</p>
       </header>
       <div class="legal-container">
-        <p class="legal-updated">Last updated: July 2026</p>
+        <p class="legal-updated">Last updated 27 December 2026</p>
         <h2>1. Acceptance of Terms</h2>
         <p>By accessing or using PikFinder ("the Service"), you agree to be bound by these Terms of Service. If you do not agree, please discontinue use of the Service.</p>
         <h2>2. What PikFinder Provides</h2>
         <p>PikFinder aggregates free stock media discovery from third-party providers (including Unsplash, Pexels, Pixabay, Openverse, Wikimedia Commons, and Iconify) and provides browser-based image/PDF tools and Creator Studio. We do not own third-party stock media; each item carries its own license supplied by the original provider. Review the applicable terms in our <a href="/licenses">License Center</a> before publishing assets.</p>
+        <h2 id="billing">Paid access and billing support</h2>
+        <p>PikFinder is operated by Sunny Kumar Singh. Basic media search and selected browser tools are free. Creator Pro is an optional one-time Razorpay payment for 31 or 365 days of ad-free access. It does not renew automatically. Check the amount, currency and access period on the <a href="/pricing">pricing page</a> and at checkout before paying. A Zoho quote request does not start a paid plan.</p>
+        <p>For a duplicate payment, missing access or a refund request, <a href="/contact">contact support</a> with the order reference, payment date and issue. Do not send card details, passwords or one-time codes. Submitting a request does not guarantee a refund. Applicable consumer rights remain unaffected.</p>
         <h2>3. Accounts &amp; Acceptable Use</h2>
         <p>You must be at least 13 years old to create an account and are responsible for keeping login credentials secure. You agree not to disrupt the Service, scrape endpoints abusively, or use design tools to create unlawful or infringing material.</p>
         <h2>4. Intellectual Property &amp; Disclaimers</h2>

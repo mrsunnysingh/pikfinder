@@ -18,7 +18,7 @@ export default function Terms() {
       </header>
 
       <div className="legal-container">
-        <p className="legal-updated">Last updated: July 2026</p>
+        <p className="legal-updated">Last updated 27 December 2026</p>
 
         <h2>1. Acceptance of terms</h2>
         <p>By accessing or using Pik Finder ("the Service"), you agree to be bound by these Terms of Service. If you do not agree, please do not use the Service.</p>
@@ -26,6 +26,9 @@ export default function Terms() {
         <h2>2. What Pik Finder is</h2>
         <p>Pik Finder is a platform that helps you discover media aggregated from third-party providers (Unsplash, Pexels, Pixabay, Openverse, and others) and provides browser-based design tools and a Creator Studio. We do not own, host, or license most of this media; each item carries its own license and attribution, supplied by the original provider and shown on the item. Not all media is copyright-free, and some requires attribution or restricts commercial use - review the applicable license (see the <Link to="/licenses">License Center</Link>) before use.</p>
 
+        <h2 id="billing">Paid access and billing support</h2>
+        <p>PikFinder is operated by Sunny Kumar Singh. Basic media search and selected browser tools are free. Creator Pro is an optional one-time Razorpay payment for 31 or 365 days of ad-free access. It does not renew automatically. Check the amount, currency and access period on the <a href="/pricing">pricing page</a> and at checkout before paying. A Zoho quote request does not start a paid plan.</p>
+        <p>For a duplicate payment, missing access or a refund request, <a href="/contact">contact support</a> with the order reference, payment date and issue. Do not send card details, passwords or one-time codes. Submitting a request does not guarantee a refund. Applicable consumer rights remain unaffected.</p>
         <h2>3. Accounts</h2>
         <ul>
           <li>You may create an account to save favorites, collections, and history. You must provide a valid email address and verify it before signing in.</li>

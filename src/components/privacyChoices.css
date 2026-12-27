@@ -1,0 +1,8 @@
+.pf-cookie{position:fixed;z-index:1200;bottom:16px;left:16px;width:min(470px,calc(100vw - 32px));box-sizing:border-box;max-height:76dvh;overflow:auto;background:var(--card-bg,#fff);color:var(--text);border:1px solid var(--border);padding:20px;border-radius:18px;box-shadow:0 12px 50px #14103426;font-size:14px;line-height:1.5}
+.pf-cookie strong{font-size:17px}.pf-cookie p{margin:8px 0 14px}.pf-cookie a,.pf-settings{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.pf-cookie div,.pf-cookie label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.pf-cookie fieldset{border:0;margin:0 0 12px;padding:0}.pf-cookie label{padding:5px 0}
+.pf-cookie button{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:inherit;padding:10px;border-radius:10px}
+.pf-cookie button:nth-child(-n+2){background:#593ac4;color:white;flex:1;white-space:nowrap}
+.pf-settings{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left}
+@media(max-width:480px){.pf-cookie{padding:14px;bottom:10px;font-size:13px}.pf-cookie button{padding:9px}}

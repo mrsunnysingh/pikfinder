@@ -68,6 +68,14 @@ export default function ToolPage() {
         </Suspense>
       </ToolShell>
 
+      {['compress-image','compress-pdf','image-to-pdf','pdf-to-jpg'].includes(slug) && (
+        <section className="tool-seo-section">
+          <h2>Using this tool for free</h2>
+          <p>This browser tool requires no installation or payment. Creator Pro is an optional ad-free plan. <Link to="/pricing">Compare plans</Link>.</p>
+          <p>Keep your original file and check the result before sharing it. {slug.startsWith('compress') && 'The final size depends on your source file and settings.'}</p>
+          <p>Provided by <Link to="/about">PikFinder</Link>. <Link to="/privacy">Privacy policy</Link> · <Link to="/terms">Terms</Link> · <Link to="/contact">Contact support</Link></p>
+        </section>
+      )}
       {done && (
         <div className="tool-toast" role="status">
           <CheckCircle size={18} weight="fill" /> Downloaded - the tool is ready for your next file.

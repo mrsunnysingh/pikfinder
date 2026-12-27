@@ -70,6 +70,7 @@ export default function Footer() {
             <Link to="/legal">Legal & Licensing</Link>
             <Link to="/terms">Terms of Service</Link>
             <Link to="/privacy">Privacy Policy</Link>
+            <button className="pf-settings" onClick={()=>window.dispatchEvent(new Event("pf-cookie-settings"))}>Cookie settings</button>
             <Link to="/licenses">License Center</Link>
             <Link to="/dmca">DMCA Policy</Link>
           </div>

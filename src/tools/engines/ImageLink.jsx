@@ -82,11 +82,33 @@ export default function ImageLink(){
     setStatus('Preparing preview...');
     try{setPreview(await encode(file));setStatus('')}catch(e){setStatus(e.message)}
   }
-  return <div className="image-link">
+  return <div className="pf-url-maker">
+    <div className="il-heading">
+      <h2>{preview?'Review your image':'Select an image'}</h2>
+      <span>{preview?'Local preview':'10 MB max'}</span>
+    </div>
+    <div className="il-stage">
+    {!preview && <svg className="il-art" aria-hidden="true" viewBox="0 0 160 110">
+      <g transform="rotate(11 84 54)"><rect x="38" y="13" width="100" height="80" rx="11" fill="#b4a6fa"/></g>
+      <g transform="rotate(-9 70 56)">
+        <rect x="18" y="15" width="102" height="80" rx="11" fill="white" stroke="#d1c8f9"/>
+        <rect x="25" y="22" width="88" height="66" rx="6" fill="#e1dcff"/>
+        <circle cx="88" cy="41" r="11" fill="#ff9769"/>
+        <path d="M25 75L54 44L96 88H31Q25 88 25 82Z" fill="#8975ec"/>
+        <path d="M25 81Q47 84 75 65T113 58V82Q113 88 107 88H31Q25 88 25 81Z" fill="#4537a4"/>
+      </g>
+      <circle cx="119" cy="78" r="23" fill="#282055" stroke="white" strokeWidth="3"/>
+      <path d="M114 76L110 80A6 6 0 0 0 118 89L123 84M124 80L128 76A6 6 0 0 0 120 67L115 72M114 83L124 73" stroke="white" strokeWidth="3" strokeLinecap="round" fill="none"/>
+    </svg>}
     {preview?<div className="il-preview"><img src={preview.src} alt="Image to share"/><span>{preview.width} x {preview.height} WebP</span><button className="btn-outline" onClick={()=>setPreview(null)}>Choose another</button></div>:
-      <Dropzone onFiles={pick} accept="image/jpeg,image/png,image/webp" label="Choose an image or drop it here" hint="JPG, PNG or WebP up to 10 MB"/>}
+      <Dropzone onFiles={pick} accept="image/jpeg,image/png,image/webp" label="Browse images" hint="Drop or paste a JPG, PNG or WebP here"/>}
+    </div>
     {status&&<p role="status">{status}</p>}
-    <p>Preview stays on your device. Creating a link uploads a compressed WebP copy. Anyone with the URL can view, save or forward it. Only share images you have permission to publish.</p>
-    {authReady && (user?.uid?<MyLinks key={user.uid} uid={user.uid} preview={preview} clear={()=>setPreview(null)}/>:<button className="btn-primary" onClick={()=>toggleAuthModal('login','image_link')}>Sign in to create or manage links</button>)}
+    <div className="il-notice">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+      <div><strong>Anyone with the link can view it</strong>
+      <p>Preview stays on this device. Creating a link uploads a compressed WebP copy that others can save or forward. Only share images you have permission to publish.</p></div>
+    </div>
+    {authReady && (user?.uid?<MyLinks key={user.uid} uid={user.uid} preview={preview} clear={()=>setPreview(null)}/>:<button className="btn-primary" onClick={()=>toggleAuthModal('login','image_link')}>Sign in to create or manage links &#8594;</button>)}
   </div>
 }

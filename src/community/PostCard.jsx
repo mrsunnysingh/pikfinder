@@ -1,3 +1,4 @@
+import {usePostCounts} from './usePostCounts';
 import {Author} from './People';
 // src/community/PostCard.jsx
 import { useState, useContext } from 'react';
@@ -18,8 +19,6 @@ import { AppContext } from '../context/AppContext';
 import {
   POST_TYPES,
   COMMUNITY_CATEGORIES,
-  toggleLikePost,
-  isPostLikedByUser,
   toggleSavePost,
   isPostSavedByUser,
   deleteCommunityPost
@@ -35,8 +34,8 @@ export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {
   const navigate = useNavigate();
 
   const [currentPost, setCurrentPost] = useState(post);
-  const [isLiked, setIsLiked] = useState(() => isPostLikedByUser(post.postId, user?.uid));
-  const [likeCount, setLikeCount] = useState(post.likeCount || 0);
+  const {isLiked,likeCount,commentCount,busy:likeBusy,like}=usePostCounts(post.postId,user,post,toast);
+
   const [isSaved, setIsSaved] = useState(() => isPostSavedByUser(post.postId, user?.uid));
   const [saveCount, setSaveCount] = useState(post.saveCount || 0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -56,20 +55,7 @@ export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {
       return;
     }
     // Optimistic UI
-    const prevLiked = isLiked;
-    const prevCount = likeCount;
-    setIsLiked(!prevLiked);
-    setLikeCount(prevCount + (prevLiked ? -1 : 1));
-
-    try {
-      const res = await toggleLikePost(post.postId, user);
-      setIsLiked(res.isLiked);
-      setLikeCount(res.likeCount);
-    } catch (err) {
-      setIsLiked(prevLiked);
-      setLikeCount(prevCount);
-      toast(err.message || 'Like failed', 'error');
-    }
+    await like();
   };
 
   const handleSave = async (e) => {
@@ -299,7 +285,7 @@ export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {
           <button
             type="button"
             className={`pikcircle-action-btn like-btn ${isLiked ? 'active' : ''}`}
-            onClick={handleLike}
+            onClick={handleLike} disabled={likeBusy} aria-pressed={isLiked}
             title={isLiked ? 'Unlike' : 'Like'}
           >
             <Heart size={18} weight={isLiked ? 'fill' : 'bold'} />
@@ -313,7 +299,7 @@ export default function PostCard({ post, onDelete = () => {}, onUpdate = () => {
             title="Join discussion"
           >
             <ChatCircle size={18} weight="bold" />
-            <span>{currentPost.commentCount || 0}</span>
+            <span>{commentCount}</span>
           </Link>
         </div>
 

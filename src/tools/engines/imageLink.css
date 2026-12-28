@@ -30,3 +30,14 @@
   .pf-url-maker .il-notice{gap:8px}
   .pf-url-maker>button.btn-primary{padding:12px}
 }
+.pf-url-maker .il-published{margin:22px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;padding:18px;border:1px solid var(--border);border-radius:20px;background:var(--bg-elevated)}
+.pf-url-maker .il-image{display:grid;align-content:center;gap:12px;background:var(--bg-inset);border-radius:14px;text-align:center;padding:14px}
+.pf-url-maker .il-image img{width:100%;object-fit:contain;max-height:310px;border-radius:10px}
+.pf-url-maker .il-formats h3{margin:4px 0 18px}
+.pf-url-maker .il-formats>div{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
+.pf-url-maker .il-formats label{flex:1;min-width:0;font-size:14px;font-weight:600}
+.pf-url-maker .il-formats input{display:block;margin-top:6px;width:100%;height:44px;padding:0 12px;background:var(--bg-inset);border:1px solid var(--border);border-radius:10px;color:var(--text);font-weight:400}
+.pf-url-maker .il-formats button{background:#5742cd;color:white;border:0;border-radius:10px;min-width:74px;height:44px;font-weight:600;cursor:pointer}
+.pf-url-maker .il-row .il-thumb{padding:0;border:0;border-radius:12px;cursor:pointer;flex:none}
+.pf-url-maker .il-thumb[aria-pressed=true]{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:780px){.pf-url-maker .il-published{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}.pf-url-maker .il-image img{max-height:210px}}

@@ -1,3 +1,4 @@
+import '../styles/accountPanel.css';
 import React, { useContext, useState } from 'react';
 import { AppContext } from '../context/AppContext';
 import { useToast } from '../components/Toast';
@@ -101,14 +102,23 @@ export default function Settings() {
   };
 
   return (
-    <div className="settings-page">
+    <div className="settings-page pf-account">
       <header className="page-header settings-header">
-        <h1>Settings</h1>
+        <h1>Account settings</h1>
         <p>Manage your profile, preferences, and account.</p>
       </header>
+      <div className="account-layout">
+      <nav aria-label="Settings sections"><a href="#account-0">Profile</a>
+<a href="#account-1">Appearance</a>
+<a href="#account-2">Notifications</a>
+<a href="#account-3">Figma plugin</a>
+<a href="#account-4">Invite friends</a>
+<a href="#account-5">Providers</a>
+<a href="#account-6">Danger zone</a></nav>
+      <div className="account-sections">
 
       {/* PROFILE */}
-      <section className="settings-section">
+      <section id="account-0" className="settings-section">
         <div className="settings-section-title"><User weight="fill" /> Profile</div>
 
         <div className="settings-row avatar-row">
@@ -171,7 +181,7 @@ export default function Settings() {
       </section>
 
       {/* SYSTEM PREFERENCES */}
-      <section className="settings-section">
+      <section id="account-1" className="settings-section">
         <div className="settings-section-title"><GlobeSimple weight="fill" /> Appearance</div>
         <div className="settings-row">
           <span className="settings-label">Theme</span>
@@ -183,7 +193,7 @@ export default function Settings() {
       </section>
 
       {/* NOTIFICATIONS */}
-      <section className="settings-section">
+      <section id="account-2" className="settings-section">
         <div className="settings-section-title"><Bell weight="fill" /> Notifications</div>
         <div className="settings-row toggle-row">
           <div>
@@ -195,7 +205,7 @@ export default function Settings() {
       </section>
 
       {/* FIGMA PLUGIN */}
-      <section className="settings-section">
+      <section id="account-3" className="settings-section">
         <div className="settings-section-title"><PuzzlePiece weight="fill" /> Figma plugin</div>
         {(user?.isPremium || !PAYMENTS_ENABLED) ? (
           <div className="settings-row">
@@ -220,7 +230,7 @@ export default function Settings() {
       </section>
 
       {/* INVITE FRIENDS */}
-      <section className="settings-section">
+      <section id="account-4" className="settings-section">
         <div className="settings-section-title"><User weight="fill" /> Invite friends</div>
         <div className="settings-row">
           <div>
@@ -237,12 +247,12 @@ export default function Settings() {
       </section>
 
       {/* PROVIDER STATUS */}
-      <section className="settings-section">
+      <section id="account-5" className="settings-section">
         <ProviderStatus />
       </section>
 
       {/* DANGER ZONE */}
-      <section className="settings-section danger">
+      <section id="account-6" className="settings-section danger">
         <div className="settings-section-title danger"><Warning weight="fill" /> Danger zone</div>
         {!confirmDelete ? (
           <div className="settings-row toggle-row">
@@ -264,6 +274,7 @@ export default function Settings() {
           </div>
         )}
       </section>
+      </div></div>
     </div>
   );
 }

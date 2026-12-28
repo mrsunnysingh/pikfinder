@@ -1,3 +1,4 @@
+import {usePostCounts} from './usePostCounts';
 import {Author} from './People';
 // src/community/PostDetail.jsx
 import { useState, useEffect, useContext } from 'react';
@@ -27,8 +28,6 @@ import {
   addComment,
   updateComment,
   deleteComment,
-  toggleLikePost,
-  isPostLikedByUser,
   toggleSavePost,
   isPostSavedByUser,
   toggleFollowUser,
@@ -58,8 +57,8 @@ export default function PostDetail() {
   const [commentSort, setCommentSort] = useState('newest'); // 'newest' | 'oldest'
 
   // Like & Save state
-  const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
+  const {isLiked,likeCount,commentCount,busy:likeBusy,like,changeComments}=usePostCounts(postId,user,post,toast);
+
   const [isSaved, setIsSaved] = useState(false);
   const [saveCount, setSaveCount] = useState(0);
   const [isFollowingAuthor, setIsFollowingAuthor] = useState(false);
@@ -88,9 +87,9 @@ export default function PostDetail() {
         }
 
         setPost(found);
-        setLikeCount(found.likeCount || 0);
+
         setSaveCount(found.saveCount || 0);
-        setIsLiked(isPostLikedByUser(postId, user?.uid));
+
         setIsSaved(isPostSavedByUser(postId, user?.uid));
         if (user?.uid && found.authorId) {
           setIsFollowingAuthor(isUserFollowing(user.uid, found.authorId));
@@ -126,20 +125,7 @@ export default function PostDetail() {
       toggleAuthModal('login');
       return;
     }
-    const prevLiked = isLiked;
-    const prevCount = likeCount;
-    setIsLiked(!prevLiked);
-    setLikeCount(prevCount + (prevLiked ? -1 : 1));
-
-    try {
-      const res = await toggleLikePost(post.postId, user);
-      setIsLiked(res.isLiked);
-      setLikeCount(res.likeCount);
-    } catch (err) {
-      setIsLiked(prevLiked);
-      setLikeCount(prevCount);
-      toast(err.message || 'Like failed', 'error');
-    }
+    await like();
   };
 
   const handleSave = async () => {
@@ -218,7 +204,7 @@ export default function PostDetail() {
       const added = await addComment(post.postId, { content: newCommentText }, user);
       setComments((prev) => [...prev, added]);
       setNewCommentText('');
-      setPost((prev) => ({ ...prev, commentCount: (prev.commentCount || 0) + 1 }));
+      changeComments(1);
       toast('Comment posted!', 'success');
     } catch (err) {
       toast(err.message || 'Failed to post comment', 'error');
@@ -244,7 +230,7 @@ export default function PostDetail() {
       setComments((prev) => [...prev, added]);
       setReplyText('');
       setReplyingToId(null);
-      setPost((prev) => ({ ...prev, commentCount: (prev.commentCount || 0) + 1 }));
+      changeComments(1);
       toast('Reply posted!', 'success');
     } catch (err) {
       toast(err.message || 'Failed to post reply', 'error');
@@ -256,7 +242,7 @@ export default function PostDetail() {
     try {
       await deleteComment(commentId, post.postId, user.uid);
       setComments((prev) => prev.filter((c) => c.commentId !== commentId));
-      setPost((prev) => ({ ...prev, commentCount: Math.max(0, (prev.commentCount || 0) - 1) }));
+      changeComments(-1);
       toast('Comment deleted.', 'info');
     } catch (err) {
       toast(err.message || 'Failed to delete comment', 'error');
@@ -551,7 +537,7 @@ export default function PostDetail() {
             <button
               type="button"
               className={`pikcircle-action-btn like-btn ${isLiked ? 'active' : ''}`}
-              onClick={handleLike}
+              onClick={handleLike} disabled={likeBusy} aria-pressed={isLiked}
             >
               <Heart size={20} weight={isLiked ? 'fill' : 'regular'} />
               <span>{likeCount}</span>
@@ -560,7 +546,7 @@ export default function PostDetail() {
             {/* Comment count display */}
             <div className="pikcircle-action-btn">
               <ChatCircle size={20} weight="regular" />
-              <span>{post.commentCount || 0}</span>
+              <span>{commentCount}</span>
             </div>
 
             {/* Save */}

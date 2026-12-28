@@ -1,0 +1,38 @@
+.settings-page.pf-account{max-width:1060px;width:100%;padding:calc(var(--nav-height,72px) + 26px) clamp(16px,3vw,32px) 64px;gap:24px;color:var(--text)}
+.pf-account .settings-header{padding:0;text-align:left;margin:0}
+.pf-account .settings-header h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.05em;margin-bottom:8px}
+.pf-account .settings-header p{font-size:16px}
+.pf-account .account-layout{display:grid;grid-template-columns:192px minmax(0,1fr);gap:28px;align-items:start}
+.pf-account .account-layout>nav{position:sticky;top:calc(var(--nav-height,72px) + 20px);display:grid;gap:4px}
+.pf-account .account-layout>nav a{padding:11px 15px;display:block;border-radius:12px;font-size:15px;font-weight:600;color:var(--text-muted);text-decoration:none;white-space:nowrap}
+.pf-account .account-layout>nav a:is(:hover,:focus-visible){background:var(--accent-soft);color:var(--text)}
+.pf-account:has(#account-0:target) nav a[href="#account-0"],
+.pf-account:has(#account-1:target) nav a[href="#account-1"],
+.pf-account:has(#account-2:target) nav a[href="#account-2"],
+.pf-account:has(#account-3:target) nav a[href="#account-3"],
+.pf-account:has(#account-4:target) nav a[href="#account-4"],
+.pf-account:has(#account-5:target) nav a[href="#account-5"],
+.pf-account:has(#account-6:target) nav a[href="#account-6"]{background:#5640ca;color:white}
+.pf-account .account-sections{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.pf-account .settings-section{scroll-margin-top:120px;border-radius:20px;padding:clamp(18px,3vw,30px);background:var(--bg-elevated);box-shadow:0 5px 20px #24105006;overflow-wrap:anywhere}
+.pf-account .settings-section:target{border-color:#9986ec}
+.pf-account .settings-section-title{font-size:21px;letter-spacing:-.035em;display:flex;align-items:center;gap:12px}
+.pf-account .settings-section-title svg{width:36px;height:36px;padding:8px;border-radius:11px;background:var(--accent-soft)}
+.pf-account .settings-row{padding:18px 0;gap:12px}
+.pf-account .settings-row>*{min-width:0;max-width:100%}
+.pf-account .settings-input,.pf-account .settings-input-col{max-width:380px;min-width:0}
+.pf-account .settings-input{padding:12px 14px;border-radius:12px;font-size:16px;background:var(--bg)}
+.pf-account .settings-input:focus{outline:2px solid #8977e4;outline-offset:2px}
+.pf-account .toggle-row .switch{flex-shrink:0}
+.pf-account .settings-section.danger{border-color:#df56564a}
+@media(max-width:880px){
+.pf-account .account-layout{display:block;min-width:0}
+.pf-account .account-layout>nav{position:static;display:flex;overflow-x:auto;margin-bottom:18px;padding-bottom:6px}
+.pf-account .account-layout>nav a{border:1px solid var(--border)}
+}
+@media(max-width:560px){
+.pf-account .settings-row:not(.toggle-row){flex-direction:column;align-items:stretch}
+.pf-account .settings-input,.pf-account .settings-input-col{width:100%;max-width:none;flex:auto}
+.pf-account .avatar-edit,.pf-account .avatar-edit-btns,.pf-account .url-row{flex-wrap:wrap}
+.pf-account .settings-actions button{width:100%}
+}

@@ -7,6 +7,7 @@ import FilterSheet from '../components/search/FilterSheet';
 import { useSeo } from '../hooks/useSeo';
 import { SITE_URL } from '../tools/registry';
 import '../styles/search.css';
+import '../styles/discoveryPanel.css';
 
 const VALID_TYPES = new Set(['photo', 'video', 'icon']);
 const TYPE_TABS = [
@@ -205,9 +206,13 @@ export default function Search() {
             : '';
 
   return (
-    <div className="sx-page">
+    <div className="sx-page pf-discovery" data-browse={!q}>
       <div className="sx-top">
         <div className="sx-wrap">
+          {!q && <div className="discover-intro">
+            <h1>Find free stock <span>{type==='video'?'videos':type==='icon'?'icons':'photos'}</span></h1>
+            <p>Search by subject, mood or style. Check the source and license on each result.</p>
+          </div>}
           {q && <h1 style={{fontSize:'clamp(20px, 2.2vw, 32px)',letterSpacing:'-.035em',overflowWrap:'anywhere',margin:'0 0 14px',color:'var(--sx-ink)'}}>{q}</h1>}
           <form className="sx-query" onSubmit={handleSubmit} role="search" aria-label="Search the library">
             <MagnifyingGlass className="sx-query-icon" size={18} aria-hidden="true" />
@@ -223,7 +228,7 @@ export default function Search() {
               autoComplete="off"
               spellCheck="false"
               defaultValue={q}
-              placeholder="Search assets"
+              placeholder={type==='video'?'Search videos':type==='icon'?'Search icons':'Search photos'}
             />
             {q && (
               <button type="button" className="sx-query-clear" onClick={clearQuery} aria-label="Clear search text">
@@ -328,12 +333,11 @@ export default function Search() {
           />
         ) : (
           <div className="sx-start">
-            <h1 className="sx-start-title">Search free stock media</h1>
-            <p className="sx-start-text">Photos and videos from Pexels, Pixabay, Unsplash, Openverse and Wikimedia Commons, plus open-source icons. Every result shows its source and license.</p>
+            <h2 className="sx-start-title">Explore by theme</h2>
             <div className="sx-start-links">
-              {['Editorial portraits', 'Minimal interiors', 'Product photography', 'Mountain landscapes'].map((ex) => (
-                <button key={ex} type="button" className="sx-chip" onClick={() => update((next) => { next.set('q', ex); next.delete('page'); })}>
-                  {ex}
+              {(type==='icon'?['Nature','Business','Communication','Travel']:['Mountain landscapes','Modern architecture','Abstract shapes','Ocean waves']).map((ex) => (
+                <button key={ex} type="button" className="discover-theme" onClick={() => update((next) => { next.set('q', ex); next.delete('page'); })}>
+                  <span aria-hidden="true"/>{ex}
                 </button>
               ))}
             </div>

@@ -39,6 +39,7 @@ function MyLinks({uid,preview,clear}){
   const [busy,setBusy]=useState(true);
   const [message,setMessage]=useState('');
   const [copied,setCopied]=useState('');
+  const [selected,setSelected]=useState('');
   useEffect(()=>{
     let active=true;
     request(uid).then(rows=>{if(active)setLinks(rows)}).catch(e=>{if(active)setMessage(e.message)}).finally(()=>{if(active)setBusy(false)});
@@ -50,19 +51,44 @@ function MyLinks({uid,preview,clear}){
     try{
       const rows=id?await request(uid,'DELETE',id):await request(uid,'POST','manage',preview.src.split(',')[1]);
       setLinks(rows);
-      if(!id)clear();
+      if(!id){setSelected(rows[0]?.id);clear();requestAnimationFrame(()=>document.querySelector('.pf-url-maker .il-published')?.scrollIntoView({block:'center'}))}
       setMessage(id?'Link deleted.':'Your link is ready. Copy it below.');
     }catch(e){setMessage(e.message)}finally{setBusy(false)}
   }
+  const active=links.find(row=>row.id===selected)||links[0];
+  const direct=active?'https://www.pikfinder.com/i/'+active.id+'.webp':'';
+  const formats=[
+    ['Direct URL',direct],
+    ['Markdown','![Image]('+direct+')'],
+    ['BBCode','[img]'+direct+'[/img]'],
+    ['HTML','<img src="'+direct+'" alt="Image">']
+  ];
   return <>
     {preview && <button className="btn-primary" disabled={busy||links.length>=10} onClick={()=>update()}>Upload &amp; create public link</button>}
     <p role="status">{busy?'Please wait...':message}</p>
+    {active && !preview && <section className="il-published">
+      <div className="il-image">
+        <a href={direct} target="_blank" rel="noopener noreferrer"><img src={direct} alt="Open full image"/></a>
+        <small>WebP · {formatBytes(active.size)} · Public</small>
+      </div>
+      <div className="il-formats">
+        <h3>Copy Image Links</h3>
+        {formats.map(([label,value])=><div key={label}>
+          <label>{label}<input aria-label={label} readOnly value={value} onFocus={e=>e.target.select()}/></label>
+          <button type="button" aria-label={'Copy '+label} onClick={async()=>{
+            try{await navigator.clipboard.writeText(value);setCopied(value)}
+            catch{setMessage('Select the field and copy it manually.')}
+          }}>{copied===value?'Copied':'Copy'}</button>
+        </div>)}
+      </div>
+    </section>}
     <h3>My image links ({links.length}/10)</h3>
+    {!!links.length && !preview && <p>Select a thumbnail to see all four link formats.</p>}
     {links.length===10 && <p>Delete an existing image to create a new link.</p>}
     {links.map(item=>{
       const url='https://www.pikfinder.com/i/'+item.id+'.webp';
       return <div className="il-row" key={item.id}>
-        <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} loading="lazy" alt="Open shared image"/></a>
+        <button type="button" className="il-thumb" aria-pressed={item.id===active?.id} onClick={()=>{setSelected(item.id);setCopied('');document.querySelector('.pf-url-maker .il-published')?.scrollIntoView({block:'center'})}} disabled={!!preview}><img src={url} loading="lazy" alt="Preview and copy image links"/></button>
         <div><small>{new Date(item.created).toLocaleDateString()} / {formatBytes(item.size)}</small>
           <input readOnly aria-label="Direct image URL" value={url} onFocus={e=>e.target.select()}/>
         </div>

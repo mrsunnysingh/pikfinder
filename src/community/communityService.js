@@ -9,6 +9,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  runTransaction,
+  getCountFromServer,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -495,7 +497,7 @@ export async function createCommunityPost(postData, currentUser) {
     authorId: currentUser.uid,
     authorName: creator.displayName,
     authorUsername: creator.username,
-    authorAvatar: creator.avatarUrl,
+    authorAvatar: creator.avatarUrl || currentUser.photoURL || '',
     type: postData.type || 'showcase',
     title: postData.title.trim(),
     content: postData.content.trim(),
@@ -617,7 +619,17 @@ export async function updateCommunityPost(postId, updatedFields, currentUser) {
 /**
  * Toggle like on a post
  */
-export async function toggleLikePost(postId, currentUser) {
+export async function readCounts(postId,userId){
+  if(!isFirebaseConfigured || !db)return null;
+  const count = async name => (await getCountFromServer(query(collection(db,name),where('postId','==',postId)))).data().count;
+  const [likes,comments,liked]=await Promise.all([
+    count('community_likes'),count('community_comments'),
+    userId ? getDoc(doc(db,'community_likes',postId+'_'+userId)).then(d=>d.exists()) : false
+  ]);
+  return {likes,comments,liked};
+}
+
+export async function toggleLikePost(postId, currentUser, desired, previousCount) {
   if (!currentUser) throw new Error('Sign in required to like posts.');
 
   const userId = currentUser.uid;
@@ -627,9 +639,23 @@ export async function toggleLikePost(postId, currentUser) {
 
   let newLikedState = !isLiked;
   let delta = newLikedState ? 1 : -1;
+  if(isFirebaseConfigured && db){
+    const ref=doc(db,'community_likes',postId+'_'+userId);
+    const result=await runTransaction(db,async tx=>{
+      const exists=(await tx.get(ref)).exists();
+      const next=desired ?? !exists;
+      if(next!==exists){
+        if(next)tx.set(ref,{postId,userId,createdAt:serverTimestamp()});
+        else tx.delete(ref);
+      }
+      return {next,delta:Number(next)-Number(exists)};
+    });
+    newLikedState=result.next;
+    delta=result.delta;
+  }
 
   if (newLikedState) {
-    userLikesMap[userId] = [...userLikes, postId];
+    userLikesMap[userId] = [...new Set([...userLikes, postId])];
   } else {
     userLikesMap[userId] = userLikes.filter(id => id !== postId);
   }
@@ -637,10 +663,10 @@ export async function toggleLikePost(postId, currentUser) {
 
   // Update post like count in local cache
   const posts = getLocal(LOCAL_POSTS_KEY, SEED_POSTS);
-  let updatedLikeCount = 0;
+  let updatedLikeCount = Math.max(0,(previousCount||0)+delta);
   const updatedPosts = posts.map(p => {
     if (p.postId === postId) {
-      const count = Math.max(0, (p.likeCount || 0) + delta);
+      const count = Math.max(0, (previousCount ?? p.likeCount ?? 0) + delta);
       updatedLikeCount = count;
       return { ...p, likeCount: count };
     }
@@ -648,23 +674,9 @@ export async function toggleLikePost(postId, currentUser) {
   });
   setLocal(LOCAL_POSTS_KEY, updatedPosts);
 
-  // Sync like document to Firestore if available
-  if (isFirebaseConfigured && db) {
-    try {
-      const likeRef = doc(db, 'community_likes', `${postId}_${userId}`);
-      if (newLikedState) {
-        await setDoc(likeRef, { postId, userId, createdAt: serverTimestamp() });
-      } else {
-        await deleteDoc(likeRef);
-      }
-    } catch (err) {
-      console.warn('[PikCircle] Firestore like sync failed:', err);
-    }
-  }
-
   // Trigger notification for author if liked (and not own post)
   const targetPost = posts.find(p => p.postId === postId);
-  if (newLikedState && targetPost && targetPost.authorId !== userId) {
+  if (delta===1 && targetPost && targetPost.authorId !== userId) {
     createNotification({
       recipientId: targetPost.authorId,
       actorId: userId,
@@ -787,7 +799,7 @@ export async function addComment(postId, { content, parentCommentId = null }, cu
     authorId: currentUser.uid,
     authorName: creator.displayName,
     authorUsername: creator.username,
-    authorAvatar: creator.avatarUrl,
+    authorAvatar: creator.avatarUrl || currentUser.photoURL || '',
     content: content.trim(),
     parentCommentId: parentCommentId || null,
     likeCount: 0,
@@ -877,8 +889,8 @@ export async function deleteComment(commentId, postId, currentUserId) {
 
   const comments = getLocal(LOCAL_COMMENTS_KEY, SEED_COMMENTS);
   const target = comments.find(c => c.commentId === commentId);
-  if (!target) return true;
-  if (target.authorId !== currentUserId) {
+  if (!target && !(isFirebaseConfigured && db)) return true;
+  if (target && target.authorId !== currentUserId) {
     throw new Error('You can only delete your own comments.');
   }
 

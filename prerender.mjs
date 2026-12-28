@@ -832,6 +832,7 @@ for (const post of blogPosts) {
 // ---- Homepage (/): write full static SEO-rich HTML into dist/index.html ----
 {
   const featuredTools = [
+    { name: 'Image to Link', desc: 'Create a public image URL from JPG, PNG or WebP and share it on WhatsApp or by email.', href: '/tools/image-to-link' },
     { name: 'Background Remover', desc: 'Instant AI background removal directly in your browser. 100% private with zero file uploads.', href: '/tools/background-remover' },
     { name: 'Image Compressor', desc: 'Compress JPG, PNG, and WebP images to exact target KB sizes without noticeable loss.', href: '/tools/compress-image' },
     { name: 'Image Upscaler', desc: 'Super-resolve low-resolution photos and illustrations up to 4x sharpness locally.', href: '/tools/image-upscaler' },

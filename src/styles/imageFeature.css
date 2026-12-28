@@ -1,0 +1,9 @@
+.pf-image-feature{display:flex;align-items:center;gap:18px;background:linear-gradient(110deg,#241c49,#47329e);border-radius:20px;margin:18px 0 24px;padding:24px clamp(18px,3vw,36px);color:white;text-decoration:none}
+.pf-link-symbol,.pf-link-action{display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pf-link-symbol{background:#c8f5da;color:#183f32;width:54px;height:54px;border-radius:17px;transform:rotate(-7deg)}
+.pf-link-copy{display:grid;gap:5px;flex:1;color:#e7e2fb;font-size:15px;line-height:1.45}
+.pf-link-copy strong{color:white;font-size:clamp(21px,2vw,28px);letter-spacing:-.04em;line-height:1.15}
+.pf-link-action{background:#fff;color:#241c49;padding:13px 18px;gap:12px;font-size:15px;font-weight:650;border-radius:30px}
+.pf-image-feature:hover .pf-link-action{background:#c8f5da}
+.pf-image-feature:focus-visible{outline:3px solid #8964ff;outline-offset:4px}
+@media(max-width:700px){.pf-image-feature{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:20px}.pf-link-symbol{width:42px;height:42px;align-self:start}.pf-link-copy{font-size:14px}.pf-link-action{grid-column:1/-1}}

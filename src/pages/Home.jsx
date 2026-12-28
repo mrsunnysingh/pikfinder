@@ -1,7 +1,7 @@
 import {useSeo} from '../hooks/useSeo';
 import { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { MagnifyingGlass, ArrowUpRight } from '@phosphor-icons/react';
+import { MagnifyingGlass, ArrowUpRight, LinkSimple } from '@phosphor-icons/react';
 import { AppContext } from '../context/AppContext';
 import { useToast } from '../components/Toast';
 import { searchMedia } from '../lib/mediaApi';
@@ -9,6 +9,7 @@ import { fetchCommunityPosts } from '../community/communityService';
 import { Button } from '../components/ui/Button';
 import QuickExport, { ClientProjects, ReviewPage, CampaignPanel } from '../components/QuickExport';
 import '../styles/creative.css';
+import '../styles/imageFeature.css';
 import { Skeleton } from '../components/ui/States';
 import JustifiedGallery from '../components/ui/JustifiedGallery';
 
@@ -52,6 +53,7 @@ const IMAGE_PREP_TOOLS = [
     desc: 'Inspect and strip EXIF camera info and GPS tags from photos.',
     local: true,
   },
+  {name:'Image to Link',slug:'/tools/image-to-link',desc:'Create a direct, public image URL and manage your uploads.',local:false},
 ];
 
 const DOC_PREP_TOOLS = [
@@ -290,6 +292,15 @@ function DiscoveryHome() {
         </div>
       </section>
 
+      <div className="lt-container">
+        <Link to="/tools/image-to-link" className="pf-image-feature">
+          <span className="pf-link-symbol"><LinkSimple size={30} weight="bold"/></span>
+          <span className="pf-link-copy"><strong>Image to Link</strong>
+            <span>Share a JPG, PNG or WebP with one public link. No sign-in needed to view.</span>
+          </span>
+          <span className="pf-link-action">Create a free link <ArrowUpRight size={18}/></span>
+        </Link>
+      </div>
       <nav className="lt-container pf-shortcuts" aria-label="Quick tools">
         {IMAGE_PREP_TOOLS.filter((_,i)=>[0,1,2,4].includes(i)).map(tool=><Link key={tool.slug} to={tool.slug}>{tool.name.replace('Image Format Converter','Convert image')} <ArrowUpRight size={17}/></Link>)}
       </nav>

@@ -60,8 +60,8 @@ const convertTool = (from, to, desc, extra = {}) =>
 
 export const TOOLS = [
   t({
-    slug:'image-to-link',name:'Image to Link',short:'Image to Link',category:'web',engine:'image-link',
-    description:'Turn a JPG, PNG or WebP into a shareable image URL. Preview first, then sign in to upload and manage your links.',
+    slug:'image-to-link',seoTitle:'Image to Link | Free Image URL Generator for JPG, PNG & WebP | PikFinder',name:'Image to Link',short:'Image to Link',category:'web',engine:'image-link',
+    description:'Create a free image URL from JPG, PNG or WebP. Sign in to upload, copy a direct link for WhatsApp or email, and delete it later. Viewers need no account.',
     keywords:['image to link','image to URL','share image online','photo link generator'],
     howTo:['Choose or paste an image up to 10 MB.','Review the WebP preview and sign in.','Select Upload & create public link, then copy the direct URL.'],
     faq:[

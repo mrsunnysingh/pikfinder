@@ -24,7 +24,7 @@ export default function ToolPage() {
   const jsonLd = useMemo(() => (tool ? buildToolJsonLd(tool, url) : null), [tool, url]);
 
   useSeo({
-    title: tool ? `${tool.name} - Free Online Tool | PikFinder` : 'Tool not found | PikFinder',
+    title: tool ? tool.seoTitle || `${tool.name} - Free Online Tool | PikFinder` : 'Tool not found | PikFinder',
     description: tool?.description,
     canonical: url,
     jsonLd,

@@ -1,4 +1,3 @@
-import {ArrowRight,Copy,Globe,LinkSimple,ShareNetwork,Trash} from '@phosphor-icons/react';
 import React,{useContext,useEffect,useState} from 'react';
 import {AppContext} from '../../context/AppContext';
 import {auth} from '../../firebase';
@@ -35,60 +34,43 @@ async function request(uid,method='GET',id='manage',data){
   return result.links;
 }
 
-function MyLinks({uid,preview,clear,stage,login,ready}){
+function MyLinks({uid,preview,clear}){
   const [links,setLinks]=useState([]);
-  const [busy,setBusy]=useState(uid?'Loading links...':'');
+  const [busy,setBusy]=useState(true);
   const [message,setMessage]=useState('');
   const [copied,setCopied]=useState('');
-  const [latest,setLatest]=useState('');
   useEffect(()=>{
-    if(!uid)return;
     let active=true;
-    request(uid).then(rows=>{if(active)setLinks(rows)}).catch(e=>{if(active)setMessage(e.message)}).finally(()=>{if(active)setBusy('')});
+    request(uid).then(rows=>{if(active)setLinks(rows)}).catch(e=>{if(active)setMessage(e.message)}).finally(()=>{if(active)setBusy(false)});
     return ()=>{active=false};
   },[uid]);
   async function update(id){
     if(id && !confirm('Delete this image? Everyone with the link will lose access.'))return;
-    setBusy(id?'Deleting link...':'Creating your link...');setMessage('');setCopied('');
+    setBusy(true);setMessage('');setCopied('');
     try{
       const rows=id?await request(uid,'DELETE',id):await request(uid,'POST','manage',preview.src.split(',')[1]);
       setLinks(rows);
-      if(!id){
-        setLatest(rows.find(row=>!links.some(old=>old.id===row.id))?.id);
-        clear();
-      }
-      setMessage(id?'Link deleted.':'Link ready. Copy or share it below.');
-    }catch(e){setMessage(e.message)}finally{setBusy('')}
+      if(!id)clear();
+      setMessage(id?'Link deleted.':'Your link is ready. Copy it below.');
+    }catch(e){setMessage(e.message)}finally{setBusy(false)}
   }
   return <>
-    <div className="il-work">
-      {stage(busy==='Creating your link...')}
-      <div className="il-info">
-        <LinkSimple size={32} weight="bold"/>
-        <h2>{preview?'Ready to share?':'One image, one link.'}</h2>
-        <p>{preview?'Your preview is still on this device.':'Choose an image to preview it on this device. Sign in to publish or manage links.'}</p>
-        <dl><div><dt>Output</dt><dd>WebP</dd></div><div><dt>Visibility</dt><dd><Globe size={16}/> Public</dd></div></dl>
-        <p>Uploading creates a compressed copy anyone with the URL can view, save or forward. Only share images you have permission to publish.</p>
-        {ready && (uid?<button disabled={!!busy||!preview||links.length>=10} onClick={()=>update()}><LinkSimple size={18}/>Upload &amp; create public link</button>:<button onClick={login}>Sign in to share <ArrowRight size={18}/></button>)}
-      </div>
-    </div>
-    {uid && <section className="il-links">
-      <h2>My image links <span>{links.length} / 10</span></h2>
-      <p role="status">{busy||message||(!links.length?'Your published links will appear here.':'')}</p>
-      {links.length>=10 && <p>Delete an existing image to create a new link.</p>}
-      {[...links].sort((a,b)=>Number(b.id===latest)-Number(a.id===latest)).map(item=>{
-        const url='https://www.pikfinder.com/i/'+item.id+'.webp';
-        return <div className="il-row" key={item.id}>
-          <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} loading="lazy" alt="Open shared image"/></a>
-          <div><small>{item.id===latest?'New  /  ':''}{new Date(item.created).toLocaleDateString()}  /  {formatBytes(item.size)}</small>
-            <input readOnly aria-label="Direct image URL" value={url} onFocus={e=>e.target.select()}/>
-          </div>
-          <button className="il-copy" onClick={async()=>{try{await navigator.clipboard.writeText(url);setCopied(item.id)}catch{setMessage('Select the URL and copy it manually.')}}}><Copy size={17}/>{copied===item.id?'Copied':'Copy link'}</button>
-          {navigator.share && <button onClick={()=>navigator.share({url}).catch(()=>setMessage('Sharing cancelled or unavailable. You can copy the link instead.'))}><ShareNetwork size={17}/>Share</button>}
-          <button disabled={!!busy} onClick={()=>update(item.id)}><Trash size={17}/>Delete</button>
+    {preview && <button className="btn-primary" disabled={busy||links.length>=10} onClick={()=>update()}>Upload &amp; create public link</button>}
+    <p role="status">{busy?'Please wait...':message}</p>
+    <h3>My image links ({links.length}/10)</h3>
+    {links.length===10 && <p>Delete an existing image to create a new link.</p>}
+    {links.map(item=>{
+      const url='https://www.pikfinder.com/i/'+item.id+'.webp';
+      return <div className="il-row" key={item.id}>
+        <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} loading="lazy" alt="Open shared image"/></a>
+        <div><small>{new Date(item.created).toLocaleDateString()} / {formatBytes(item.size)}</small>
+          <input readOnly aria-label="Direct image URL" value={url} onFocus={e=>e.target.select()}/>
         </div>
-      })}
-    </section>}
+        <button className="btn-primary" onClick={async()=>{try{await navigator.clipboard.writeText(url);setCopied(item.id)}catch{setMessage('Select the URL and copy it manually.')}}}>{copied===item.id?'Copied':'Copy link'}</button>
+        {navigator.share && <button className="btn-outline" onClick={()=>navigator.share({url}).catch(()=>{})}>Share</button>}
+        <button className="btn-outline" disabled={busy} onClick={()=>update(item.id)}>Delete</button>
+      </div>
+    })}
   </>;
 }
 
@@ -96,26 +78,15 @@ export default function ImageLink(){
   const {user,authReady,toggleAuthModal}=useContext(AppContext);
   const [preview,setPreview]=useState(null);
   const [status,setStatus]=useState('');
-  const sequence=React.useRef(0);
   async function pick([file]){
-    const token=++sequence.current;
     setStatus('Preparing preview...');
-    try{
-      const image=await encode(file);
-      if(token===sequence.current){setPreview({...image,name:file.name});setStatus('')}
-    }catch(e){if(token===sequence.current)setStatus(e.message)}
+    try{setPreview(await encode(file));setStatus('')}catch(e){setStatus(e.message)}
   }
-  const clear=()=>setPreview(null);
-  const stage=uploading=><div className="il-stage">
-    {preview?<div className="il-preview">
-      <img src={preview.src} alt="Image to share"/>
-      <strong>{preview.name}</strong>
-      <span>{preview.width} x {preview.height} px  /  WebP</span>
-      <button disabled={uploading} onClick={clear}>Choose another</button>
-    </div>:<Dropzone onFiles={pick} accept="image/jpeg,image/png,image/webp" label="Choose an image" hint="Drop or paste a JPG, PNG or WebP up to 10 MB"/>}
-    {status&&<p role="status">{status}</p>}
-  </div>;
   return <div className="image-link">
-    <MyLinks key={user?.uid||'guest'} uid={user?.uid} ready={authReady} preview={preview} clear={clear} stage={stage} login={()=>toggleAuthModal('login','image_link')}/>
+    {preview?<div className="il-preview"><img src={preview.src} alt="Image to share"/><span>{preview.width} x {preview.height} WebP</span><button className="btn-outline" onClick={()=>setPreview(null)}>Choose another</button></div>:
+      <Dropzone onFiles={pick} accept="image/jpeg,image/png,image/webp" label="Choose an image or drop it here" hint="JPG, PNG or WebP up to 10 MB"/>}
+    {status&&<p role="status">{status}</p>}
+    <p>Preview stays on your device. Creating a link uploads a compressed WebP copy. Anyone with the URL can view, save or forward it. Only share images you have permission to publish.</p>
+    {authReady && (user?.uid?<MyLinks key={user.uid} uid={user.uid} preview={preview} clear={()=>setPreview(null)}/>:<button className="btn-primary" onClick={()=>toggleAuthModal('login','image_link')}>Sign in to create or manage links</button>)}
   </div>
 }

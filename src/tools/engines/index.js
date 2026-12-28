@@ -3,6 +3,7 @@ import { lazy } from 'react';
 // Every engine is lazy-loaded so heavy dependencies (ONNX, Tesseract, pdfjs,
 // AVIF wasm, HEIC decoder) only download on the tool page that needs them.
 export const ENGINES = {
+  'image-link': lazy(() => import('./ImageLink')),
   compress: lazy(() => import('./CompressEngine')),
   'filesize-increase': lazy(() => import('./FileSizeIncreaseEngine')),
   resize: lazy(() => import('./ResizeEngine')),

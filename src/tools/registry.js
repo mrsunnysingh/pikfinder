@@ -59,6 +59,17 @@ const convertTool = (from, to, desc, extra = {}) =>
   });
 
 export const TOOLS = [
+  t({
+    slug:'image-to-link',name:'Image to Link',short:'Image to Link',category:'web',engine:'image-link',
+    description:'Turn a JPG, PNG or WebP into a shareable image URL. Preview first, then sign in to upload and manage your links.',
+    keywords:['image to link','image to URL','share image online','photo link generator'],
+    howTo:['Choose or paste an image up to 10 MB.','Review the WebP preview and sign in.','Select Upload & create public link, then copy the direct URL.'],
+    faq:[
+      {q:'Who can see my image?',a:'Anyone with the link can view and save it without signing in. Do not share sensitive files. Report misuse through Contact with the link.'},
+      {q:'Will the original file be uploaded?',a:'Only a compressed, static WebP copy is uploaded, up to 2048 pixels on the longest edge. The original filename is not included.'},
+      {q:'Can I remove a link?',a:'Sign in and select Delete under My image links. This removes the hosted copy but cannot recall copies saved by others. Each account can keep up to 10 active links.'}
+    ]
+  }),
   // ============ COMPRESS ============
   t({
     slug: 'compress-image', name: 'Compress Image', short: 'Compress Image', category: 'compress', engine: 'compress',

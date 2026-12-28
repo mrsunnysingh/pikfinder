@@ -1,3 +1,4 @@
+import { imageLinks } from './_lib/imageLinks.js';
 import { applyCors, json } from './_lib/http.js';
 import { requireUser } from './_lib/authUser.js';
 import { rateLimit, clientIp } from './_lib/ratelimit.js';
@@ -397,4 +398,9 @@ export function createQrHandler(deps = {}) {
   };
 }
 
-export default createQrHandler();
+const qrHandler = createQrHandler();
+// Share one serverless entry point for QR and image links.
+export default function handler(req,res){
+  if(req.query?.image !== undefined)return imageLinks(req,res);
+  return qrHandler(req,res);
+}

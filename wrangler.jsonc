@@ -10,6 +10,7 @@
       "/sitemap.xml",
       "/api/*",
       "/q/*",
+      "/i/*",
       "/",
       "/community",
       "/community/*",

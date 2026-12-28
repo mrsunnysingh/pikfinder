@@ -557,7 +557,7 @@ const RICH_PAGES = [
     body: `
       <header class="page-header">
         <h1>Privacy Policy</h1>
-        <p>How PikFinder handles your data. In short: we collect the minimum, process tool files locally in your browser, and never sell your personal data.</p>
+        <p>How PikFinder handles your data. In short: we collect the minimum, process local edits in your browser, and never sell your personal data.</p>
       </header>
       <div class="legal-container">
         <p class="legal-updated">Last updated 27 December 2026</p>
@@ -573,6 +573,7 @@ const RICH_PAGES = [
         <h2>3. Storage and sharing</h2>
         <p>Firebase provides sign-in and data storage. Contact messages may be delivered by email or stored in a private spreadsheet. Public PikCircle posts, usernames and profile details can be seen and copied by others. Do not publish confidential records.</p>
         <p>Local editing and online services work differently. A file opened for local editing stays in the browser during that operation. Cloud features, AI requests, public links and integrations can send the content or identifiers needed to complete your request to service providers.</p>
+        <p>Image to Link stores a compressed image in Firestore with your account ID and link details until you delete it or it is removed. Anyone with the URL can access the image. Deletion cannot remove copies others have saved.</p>
         <h2>4. Service providers</h2>
         <p>Cloudflare and Vercel handle hosting and API requests. Media searches can pass search terms to providers such as Unsplash, Pexels, Pixabay and Openverse. Google provides Firebase, fonts and optional measurement. AI features may send prompts to Google Gemini. Zoho integrations access authorised records and Razorpay processes checkout. External services may receive technical information such as your IP address and browser type.</p>
         <h2>5. Cookies and advertising choices</h2>

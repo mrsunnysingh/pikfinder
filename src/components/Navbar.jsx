@@ -20,6 +20,7 @@ const TOOLS_MENU = {
     { label: 'Smart Batch Processor', desc: 'Bulk resize, compress, convert & ZIP', to: '/tools/smart-batch-processor' },
     { label: 'PikFinder WebKit', desc: 'Responsive srcset, AVIF/WebP & favicons', to: '/tools/pikfinder-webkit' },
     { label: 'Product Image Studio', desc: 'AI cutouts, white/custom bg & SKU export', to: '/tools/product-image-studio' },
+    { label: 'Image to Link', desc: 'Upload a photo and copy its public URL', to: '/tools/image-to-link' },
     { label: 'Compress Image', desc: 'Exact KB limits or quality slider', to: '/tools/compress-image' },
     { label: 'Background Remover', desc: 'Cutouts inside your browser', to: '/tools/background-remover' },
     { label: 'All Free Tools', desc: 'Browse complete image and PDF index', to: '/tools' },

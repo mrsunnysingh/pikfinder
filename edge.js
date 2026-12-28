@@ -3,8 +3,8 @@ import { discovery, productHead } from './productHead.js';
 const backend = 'https://pikfinder.vercel.app';
 const routes = /^\/(api|q)\//;
 
-export async function proxy(request) {
-  const url = new URL(request.url);
+export async function proxy(request, target) {
+  const url = target || new URL(request.url);
   if (!routes.test(url.pathname)) return new Response(null, {status:404});
   // Never forward site cookies, Cloudflare credentials or client routing headers.
   const headers = new Headers();
@@ -67,6 +67,11 @@ function productPage(url, product) {
 export default {
   fetch(request,env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/i/')) {
+      const id = /^\/i\/([a-f0-9]{32})\.webp$/.exec(url.pathname)?.[1];
+      if(!id || !['GET','HEAD'].includes(request.method))return new Response('Image unavailable',{status:404});
+      return proxy(request,new URL('/api/qr?image='+id,backend));
+    }
     // No ad delivery outside the initial India rollout. Never cache across regions.
     if (url.pathname === '/api/publisher-settings') {
       const allowed = request.cf?.country === 'IN' &&

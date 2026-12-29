@@ -1,3 +1,4 @@
+import { shareTags } from './shareTags.js';
 import { brands } from './src/productBrands.js';
 
 export function discovery(path, file) {
@@ -19,7 +20,7 @@ export function productHead(path) {
       offers:{'@type':'Offer',price:'0',priceCurrency:'INR'}}
   ];
   const head = '<link rel="canonical" href="'+url+'"><link rel="icon" type="image/svg+xml" href="/logos/pik/'+logo+'.svg"><link rel="apple-touch-icon" href="'+image+'">'+
-    '<meta name="description" content="'+description+'"><meta property="og:site_name" content="'+name+'"><meta property="og:title" content="'+title.replaceAll('&','&amp;')+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+url+'"><meta property="og:image" content="'+image+'"><meta property="og:type" content="website"><meta name="twitter:card" content="summary">'+
+    '<meta name="description" content="'+description+'"><meta property="og:site_name" content="'+name+'"><meta property="og:title" content="'+title.replaceAll('&','&amp;')+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+url+'"><meta property="og:type" content="website">'+shareTags(path)+
     '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':graph})+'</script>';
   const body = '<article style="max-width:720px;margin:auto;padding:40px 24px 64px;font:17px/1.6 system-ui;color:#28273a"><img width="46" height="46" src="/logos/pik/'+logo+'.svg" alt=""> <strong>'+name+'</strong><h1>'+heading+'</h1><p>'+description+'</p><p>'+guide+'</p><nav>'+links.map(([href,label])=>'<a style="display:inline-block;margin-right:20px;color:#5136ba" href="https://www.pikfinder.com'+href+'">'+label+'</a>').join('')+'</nav></article>';
   return {head,body};

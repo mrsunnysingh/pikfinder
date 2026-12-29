@@ -1,3 +1,5 @@
+import { buildCards } from './scripts/shareCards.mjs';
+import { shareTags } from './shareTags.js';
 import { brands } from './src/productBrands.js';
 import { Resvg } from '@resvg/resvg-js';
 import * as about from './src/pages/aboutContent.js';
@@ -17,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
 const DIST = join(ROOT, 'dist');
+buildCards(DIST, Resvg, readFileSync, writeFileSync);
 for (const logo of ['pikfinder','pikcircle','pik-pdf','pik-studio']) {
   const base = join(DIST, 'logos', 'pik', logo);
   const svg = readFileSync(base+'.svg');
@@ -190,14 +193,14 @@ function headTags({ title, description, path }) {
     `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:url" content="${url}">`,
     `<meta property="og:type" content="website">`,
-    `<meta name="twitter:card" content="summary_large_image">`,
+    shareTags(path),
     `<meta name="twitter:title" content="${esc(title)}">`,
     `<meta name="twitter:description" content="${esc(description)}">`,
   ].join('\n    ');
 }
 
 function renderPage({ title, description, path, ld = '', body = '', replaceHead = true, noindex = false }) {
-  let html = baseTemplate;
+  let html = baseTemplate.replace(/<meta\s+(?:property="og:image[^"]*"|name="twitter:(?:image[^"]*|card)")[^>]*>/g, '');
   if (!isAdAllowedRoute(path)) {
     html = stripAdSenseScript(html);
   }
@@ -212,7 +215,8 @@ function renderPage({ title, description, path, ld = '', body = '', replaceHead 
       '</head>',
       `    ${robotsMeta}${headTags({ title, description, path })}\n    ${ld}\n  </head>`
     );
-  } else if (ld || robotsMeta) {
+  } else {
+    html = html.replace('</head>', shareTags(path) + '</head>');
     html = html.replace('</head>', `    ${robotsMeta}${ld}\n  </head>`);
   }
   if (body) {

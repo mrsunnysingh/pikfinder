@@ -1,3 +1,4 @@
+import { shareTags } from './shareTags.js';
 import { brands } from './src/productBrands.js';
 import { discovery, productHead } from './productHead.js';
 const backend = 'https://pikfinder.vercel.app';
@@ -27,7 +28,7 @@ export async function proxy(request, target) {
 const products = new Map([
   ['studio.pikfinder.com', [brands['/studio'].title,'/studio']],
   ['pdf.pikfinder.com', [brands['/pdf-editor'].title,'/pdf-editor']],
-  ['pikcircle.pikfinder.com', ['PikCircle','/community']]
+  ['pikcircle.pikfinder.com', ['PikCircle | Design Feedback and Creative Community','/community']]
 ]);
 
 function productPage(url, product) {
@@ -53,7 +54,7 @@ function productPage(url, product) {
     '/community/explore':'Explore creative work, topics and designers on PikCircle.'
   }[publicPath];
   const productInfo = brand && productHead(path);
-  const metadata=brand?productInfo.head:publicPage?'<link rel="canonical" href="'+canonical+'"><meta name="description" content="'+description+'"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'"><meta property="og:image" content="https://www.pikfinder.com/og-image.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">':'';
+  const metadata=brand?productInfo.head:publicPage?'<link rel="canonical" href="'+canonical+'"><meta name="description" content="'+description+'"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'"><meta property="og:type" content="website">'+shareTags(path):'';
   return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>'+title.replaceAll('&','&amp;')+'</title>'+metadata+(brand?'':'<link rel="icon" href="/logos/pik/pikcircle.svg">')+'<style>body{margin:0}iframe{border:0;width:100%;height:100dvh;display:block}body>a{position:fixed;bottom:12px;left:12px;padding:12px;background:white;color:#503acc;font:15px system-ui;border-radius:10px}</style></head><body><iframe title="'+(brand?.name || title)+'" allow="fullscreen; clipboard-read; clipboard-write; web-share" referrerpolicy="origin"></iframe>'+(productInfo?.body || '')+'<a hidden>Open directly on PikFinder</a><script data-cfasync="false" src="/product-shell.js"></script></body></html>', {
     headers:{
       'Content-Type':'text/html; charset=utf-8',

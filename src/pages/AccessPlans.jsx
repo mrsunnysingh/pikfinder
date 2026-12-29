@@ -6,14 +6,38 @@ import {AppContext} from '../context/AppContext';
 import {useSeo} from '../hooks/useSeo';
 import {SITE_URL} from '../tools/registry';
 import RazorpayButton from '../components/RazorpayButton';
-import {isFirebaseConfigured} from '../firebase';
+import {auth,isFirebaseConfigured} from '../firebase';
 import '../styles/accessPlans.css';
 
 const options=[
   {id:'account',icon:User,title:'Free',price:'\u20B90',note:'With a PikFinder account',items:['Save favorites for later','Organize assets into collections','Use image tools and Studio'],label:'Create free account'},
-  {id:'pro',icon:Sparkle,title:'Creator Pro',items:['Everything in Free','Ad-free workspace','One payment, no automatic renewal'],label:'Sign in to upgrade'},
+  {id:'pro',icon:Sparkle,title:'Creator Pro',items:['Everything in Free','Ad-free workspace','PikFinder and Pik.ai for Figma','One payment, no automatic renewal'],label:'Sign in to upgrade'},
   {id:'pilot',icon:Buildings,title:'Zoho integration',price:'Custom',note:'Quote based on your workflow',items:['Discuss your CRM or Creator setup','Map record fields to a branded document','Agree on scope and cost before starting'],label:'Request a quote',to:'/contact?topic=zoho-pilot'}
 ];
+
+function PluginAccess(){
+  const [key,setKey]=useState('');
+  const [status,setStatus]=useState('');
+  async function reveal(){
+    try{
+      setStatus('Checking your plan...');
+      const token=await auth.currentUser.getIdToken();
+      const response=await fetch('/api/razorpay/plugin-key',{method:'POST',headers:{Authorization:'Bearer '+token}});
+      const result=await response.json();
+      if(!response.ok||!result.key)throw Error();
+      setKey(result.key);
+      setStatus('');
+    }catch{setStatus('Could not confirm your Pro plan. Refresh and try again.');}
+  }
+  return <section className="access-faq" id="figma">
+    <h2>Figma plugins</h2>
+    <p>Paste your private key in PikFinder or Pik.ai to activate Creator Pro. Keep it private.</p>
+    {key?<><input aria-label="Plugin key" readOnly value={key} onFocus={e=>e.target.select()}/>
+    <button onClick={async()=>{try{await navigator.clipboard.writeText(key);setStatus('Copied')}catch{setStatus('Select the key and copy it manually.')}}}>Copy key</button>
+    <button onClick={()=>{setKey('');setStatus('')}}>Hide</button></>:<button onClick={reveal}>Show plugin key</button>}
+    <p role="status">{status}</p>
+  </section>;
+}
 
 export default function AccessPlans(){
   const {user,isLoggedIn,toggleAuthModal,authReady}=useContext(AppContext);
@@ -61,6 +85,7 @@ export default function AccessPlans(){
           <button type="button" disabled={!authReady} onClick={()=>select(id)}>{label}<ArrowRight/></button>}
       </section>;
     })}</div>
+    {isLoggedIn && user?.isPremium && <PluginAccess key={user.uid}/>}
     <section className="access-faq"><h2>Before you start</h2>
       <p>Creator Pro is a one-time purchase. Review the <Link to="/terms#billing">payment and refund information</Link> and <Link to="/privacy">privacy policy</Link>. For billing help, <Link to="/contact">contact PikFinder</Link>.</p>
       <details><summary>Does Creator Pro renew automatically?</summary><p>No. Pay once through Razorpay for 31 or 365 days. Review our <Link to="/terms">terms</Link> before paying.</p></details>

@@ -185,25 +185,37 @@ async function verifyPayment(req, res) {
   return json(res, 200, { ok: true, orderId, paymentId });
 }
 
-// Public licence check for external surfaces (e.g. the Figma plugin). The "key"
-// is the user's Firebase uid, which premium users copy from their PikFinder
-// Settings. We only ever return a boolean entitlement — never any personal data.
-async function verifyLicense(req, res) {
-  const key = String((req.body && (req.body.key || req.body.license)) || req.query.key || '').trim();
-  if (!key || key.length > 128) return json(res, 200, { ok: true, pro: false });
-  try {
-    const db = getAdminDb();
-    if (!db) return json(res, 200, { ok: true, pro: false });
-    const snap = await db.collection('users').doc(key).get();
-    if (!snap.exists) return json(res, 200, { ok: true, pro: false });
-    const u = snap.data() || {};
-    const end = u?.subscription?.currentPeriodEnd ? Date.parse(u.subscription.currentPeriodEnd) : 0;
-    const pro = !!u.isPremium && (!end || end > Date.now());
-    return json(res, 200, { ok: true, pro, plan: (u?.subscription?.plan) || null, expires: (u?.subscription?.currentPeriodEnd) || null });
-  } catch (e) {
-    console.error('[razorpay] verifyLicense failed:', e?.message || e);
-    return json(res, 200, { ok: true, pro: false });
+// Keys live in an Admin-only collection. Never accept public account IDs as keys.
+async function pluginAccess(req,res,issue) {
+  res.setHeader('Cache-Control','no-store');
+  const db=getAdminDb();
+  if(!db) return json(res,503,{ok:false,error:'unavailable'});
+  const licences=db.collection('pluginLicences');
+  let uid;
+  if(issue){
+    uid=(await requireUser(req))?.uid;
+    if(!uid) return json(res,401,{ok:false,error:'auth_required'});
+  }else{
+    const key=String(req.body?.key||'').trim().toUpperCase();
+    if(!/^PF1-[A-F0-9]{48}$/.test(key)) return json(res,200,{ok:true,pro:false});
+    const match=await licences.where('key','==',key).limit(1).get();
+    uid=match.docs[0]?.id;
+    if(!uid) return json(res,200,{ok:true,pro:false});
   }
+  const data=(await db.collection('users').doc(uid).get()).data();
+  const expires=data?.subscription?.currentPeriodEnd;
+  const pro=data?.isPremium===true && Date.parse(expires)>Date.now();
+  if(!pro) return json(res,issue?403:200,{ok:true,pro:false});
+  if(!issue) return json(res,200,{ok:true,pro:true,expires});
+  const ref=licences.doc(uid);
+  const key=await db.runTransaction(async tx=>{
+    const existing=(await tx.get(ref)).data()?.key;
+    if(existing) return existing;
+    const value='PF1-'+crypto.randomBytes(24).toString('hex').toUpperCase();
+    tx.set(ref,{key:value});
+    return value;
+  });
+  return json(res,200,{ok:true,key,expires});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -359,7 +371,7 @@ export default async function handler(req, res) {
   try {
     if (action === 'create-order') return await createOrder(req, res);
     if (action === 'verify-payment') return await verifyPayment(req, res);
-    if (action === 'verify-license') return await verifyLicense(req, res);
+    if (action === 'plugin-key' || action === 'verify-license') return await pluginAccess(req,res,action === 'plugin-key');
     if (action === 'create-subscription') return await createSubscription(req, res);
     if (action === 'verify-subscription') return await verifySubscription(req, res);
     if (action === 'webhook') return await handleWebhook(req, res);

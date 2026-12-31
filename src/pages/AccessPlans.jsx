@@ -1,5 +1,6 @@
+import {useCreatorPricing,inr} from '../hooks/useCreatorPricing';
 import {purchase} from '../lib/measurement';
-import {useContext,useEffect,useState} from 'react';
+import {useContext,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowRight, Check, Buildings, User, Sparkle} from '@phosphor-icons/react';
 import {AppContext} from '../context/AppContext';
@@ -17,15 +18,9 @@ const options=[
 
 export default function AccessPlans(){
   const {user,isLoggedIn,toggleAuthModal,authReady}=useContext(AppContext);
-  const [annual,setAnnual]=useState(false);
-  const [ready,setReady]=useState(null);
-  useEffect(()=>{
-    const controller=new AbortController();
-    fetch('/api/health',{cache:'no-store',signal:controller.signal})
-      .then(r=>r.json()).then(({checkout})=>setReady(Boolean(checkout?.liveKeys && checkout?.firebaseAdmin)))
-      .catch(()=>{if(!controller.signal.aborted)setReady(false)});
-    return ()=>controller.abort();
-  },[]);
+  const [annual,setAnnual]=useState(()=>new URLSearchParams(window.location.search).get("period")==="yearly");
+  const {ready,pricing}=useCreatorPricing();
+  const amount=annual?pricing?.yearly:pricing?.monthly;
   useSeo({title:'PikFinder pricing | Free, Creator Pro and Zoho',description:'Compare free tools, Creator Pro pricing and custom Zoho integrations.',canonical:SITE_URL+'/pricing'});
   function select(id){
     try{window.gtag?.('event','plan_select',{plan_id:id});}catch{ /* Navigation works without analytics. */ }
@@ -39,24 +34,24 @@ export default function AccessPlans(){
     </header>
     <div className="plan-period" role="group" aria-label="Creator Pro billing period">
       <button aria-pressed={!annual} onClick={()=>setAnnual(false)}>Monthly</button>
-      <button aria-pressed={annual} onClick={()=>setAnnual(true)}>Yearly <span>Save 2 months</span></button>
+      <button aria-pressed={annual} onClick={()=>setAnnual(true)}>Yearly {!pricing?.sale && <span>Save 2 months</span>}</button>
     </div>
     <div className="access-grid">{options.map(({id,icon:Icon,title,price,note,items,label,to})=>{
       const workspace=id==='account'&&isLoggedIn;
       const path=workspace?'/dashboard':to;
       return <section key={id} className={'access-option access-'+id}>
         <h2><Icon size={22}/>{title}</h2>
-        {id==='pro'?<><strong aria-live="polite">{annual?'\u20B91,990':'\u20B9199'}<small>/{annual?'year':'month'}</small></strong><p>{annual?'365 days / Save \u20B9398':'31 days of access'}</p></>:<><strong>{price}</strong><p>{workspace?'Your current workspace':note}</p></>}
+        {id==='pro'?<>{pricing?.sale && <p><b>New Year Sale</b> · <s>{inr(annual?199000:19900)}</s></p>}<strong aria-live="polite">{amount?inr(amount):'...'}<small>/{annual?'year':'month'}</small></strong><p>{annual?'365 days':'31 days'} of access</p>{pricing?.sale && <p>Ends 7 January 2027 at 11:59 pm IST</p>}</>:<><strong>{price}</strong><p>{workspace?'Your current workspace':note}</p></>}
         {id==='pro' && <p><Link to="/terms#billing">Payment and refund information</Link></p>}
         <ul>{items.map(item=><li key={item}><Check size={17} weight="bold"/>{item}</li>)}</ul>
         {id==='pro' && !user?.isPremium && ready===null ? <p>Checking checkout availability...</p> :
         id==='pro' && !user?.isPremium && (!ready || !isFirebaseConfigured) ? <p>Checkout unavailable. <Link to="/contact">Contact support</Link></p> :
         id==='pro' && user?.isPremium ? <Link to="/dashboard">Current plan <ArrowRight/></Link> :
         id==='pro' && isLoggedIn ? <RazorpayButton
-          amount={annual?199000:19900} plan={annual?'creator-pro-yearly':'creator-pro-monthly'}
+          amount={amount} plan={annual?'creator-pro-yearly':'creator-pro-monthly'}
           description={'Creator Pro / '+(annual?'365 days':'31 days')}
-          label={annual?'Pay \u20B91,990 once':'Pay \u20B9199 once'}
-          onPaid={result=>purchase(result.orderId,annual?1990:199,()=>window.location.assign('/pricing'))}/> :
+          label={'Pay '+inr(amount)+' once'}
+          onPaid={result=>purchase(result.orderId,amount/100,()=>window.location.assign('/pricing'))}/> :
         path?<Link to={path} onClick={()=>select(id)}>{workspace?'Open dashboard':label}<ArrowRight/></Link>:
           <button type="button" disabled={!authReady} onClick={()=>select(id)}>{label}<ArrowRight/></button>}
       </section>;

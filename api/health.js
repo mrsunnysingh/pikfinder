@@ -1,3 +1,4 @@
+import { creatorPricing } from './_lib/creatorPricing.js';
 // api/health.js — GET /api/health
 // Lightweight liveness + configuration probe. Confirms the serverless functions
 // are actually executing (not being swallowed by the SPA rewrite) and reports
@@ -22,8 +23,10 @@ export default function handler(req, res) {
       measurementId: process.env.VITE_FIREBASE_MEASUREMENT_ID,
     });
   }
+  res.setHeader('Cache-Control','no-store');
   return json(res, 200, {
     status: 'ok',
+    pricing: creatorPricing(),
     time: new Date().toISOString(),
     checkout: {
       liveKeys: Boolean(process.env.RAZORPAY_KEY_ID?.trim().replace(/^['"]/, '').startsWith('rzp_live_') && process.env.RAZORPAY_KEY_SECRET),

@@ -1,3 +1,4 @@
+import { priceFor } from '../_lib/creatorPricing.js';
 // api/razorpay/[action].js
 // Single serverless function for Razorpay Standard Checkout, routed by the
 // dynamic path segment (req.query.action): /api/razorpay/create-order and
@@ -14,25 +15,6 @@ import { crmRecordPayment } from '../_lib/zoho.js';
 const RZP_BASE = 'https://api.razorpay.com/v1';
 const cleanKey = value => (value || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
 const keys = () => ({ id: cleanKey(process.env.RAZORPAY_KEY_ID), secret: cleanKey(process.env.RAZORPAY_KEY_SECRET) });
-
-// Server-authoritative price catalogue. The browser sends a plan id; the server
-// decides the amount so a tampered client can't pay ₹1 for Pro. Amounts are in
-// the currency's smallest unit (paise for INR, cents for USD). Keep in sync with
-// src/pages/Billing.jsx PRICING.
-const CATALOG = {
-  'creator-pro-monthly': { INR: 19900, USD: 400 },
-  'creator-pro-yearly': { INR: 199000, USD: 3900 },
-};
-const SUPPORTED_CURRENCIES = ['INR', 'USD'];
-
-// Resolve {amount, currency} for a plan, or null if the plan/currency is unknown.
-function priceFor(plan, currency) {
-  const row = CATALOG[String(plan || '')];
-  if (!row) return null;
-  const cur = SUPPORTED_CURRENCIES.includes(currency) ? currency : 'INR';
-  const amount = row[cur];
-  return amount ? { amount, currency: cur } : null;
-}
 
 // Best-effort payment tracking in Firestore (admin writes bypass security rules).
 // Never blocks the payment flow if Firestore isn't configured.
@@ -65,7 +47,7 @@ async function settle(payment) {
   const result = await db.runTransaction(async tx => {
     const rec = (await tx.get(ref)).data();
     if (!rec || rec.amount !== payment.amount || rec.currency !== payment.currency ||
-        !rec.uid || priceFor(rec.plan, rec.currency)?.amount !== rec.amount) return false;
+        !rec.uid || priceFor(rec.plan, rec.currency, Date.parse(rec.quotedAt || rec.createdAt))?.amount !== rec.amount) return false;
     if (rec.entitlementGranted) return rec.paymentId === payment.id ? 'done' : false;
     const profile = db.collection('users').doc(rec.uid);
     const previous = (await tx.get(profile)).data()?.subscription;
@@ -120,9 +102,12 @@ async function createOrder(req, res) {
   const user = await requireUser(req);
   if (!user?.uid) return json(res,401,{ok:false,detail:'Sign in before checking out.'});
   if (!getAdminDb() || !id.startsWith('rzp_live_')) return json(res,503,{ok:false,detail:'Live checkout is unavailable.'});
-  const priced = priceFor(plan,reqCurrency);
+  const quotedAt = Date.now();
+  const priced = priceFor(plan,reqCurrency,quotedAt);
   if (!priced || reqCurrency !== 'INR') return json(res,400,{ok:false,error:'unknown_plan'});
   const { amount, currency } = priced;
+  if (body.amount !== amount) return json(res,409,{ok:false,error:'price_changed',
+    detail:'The price has changed. Refresh the page and confirm the updated total.'});
   const receipt = String(body.receipt || `rcpt_${Date.now()}`).slice(0, 40);
 
   const auth = Buffer.from(`${id}:${secret}`).toString('base64');
@@ -143,7 +128,7 @@ async function createOrder(req, res) {
   }
 
   await getAdminDb().collection('payments').doc(data.id).create({
-    orderId: data.id, amount, currency, receipt,
+    orderId: data.id, amount, currency, receipt, quotedAt: new Date(quotedAt).toISOString(),
     plan: plan || null, notes,
     uid: user?.uid || null, email: user?.email || notes.email || null,
     status: 'created', provider: 'razorpay', createdAt: new Date().toISOString(),

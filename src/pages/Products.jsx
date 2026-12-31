@@ -1,3 +1,4 @@
+import {useCreatorPricing,inr} from '../hooks/useCreatorPricing';
 import React, { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -157,6 +158,7 @@ const itemVariants = {
 };
 
 export default function Products() {
+  const {pricing}=useCreatorPricing();
   const [billingCycle, setBillingCycle] = useState('monthly');
   const navigate = useNavigate();
   const { isLoggedIn, user, toggleAuthModal } = useContext(AppContext);
@@ -169,7 +171,7 @@ export default function Products() {
     if (id === 'free' || !PAYMENTS_ENABLED) { navigate('/studio'); return; }
 
     if (!isLoggedIn) { toggleAuthModal('login'); return; }
-    navigate('/billing');
+    navigate('/pricing?period='+billingCycle);
   };
 
   return (
@@ -234,7 +236,7 @@ export default function Products() {
                 className={billingCycle === 'yearly' ? 'active' : ''}
                 onClick={() => setBillingCycle('yearly')}
               >
-                Yearly <span className="save-badge">Save 20%</span>
+                Yearly {pricing?.sale && <span className="save-badge">New Year Sale</span>}
               </button>
             </div>
           </section>
@@ -265,8 +267,8 @@ export default function Products() {
               <p className="plan-description">Everything you need to create without limits - HD exports, AI tools, and premium Studio features.</p>
 
               <div className="price-display">
-                <span className="price-amount">₹199</span>
-                <span className="price-period">/month - or ₹1,990/year</span>
+                <span className="price-amount">{pricing?inr(pricing[billingCycle]):'...'}</span>
+                <span className="price-period">/{billingCycle==='yearly'?'year':'month'}{pricing?.sale && ' · Offer ends 7 Jan 2027 IST'}</span>
               </div>
 
               <div style={{ marginBottom: '24px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: '600' }}>

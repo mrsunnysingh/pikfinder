@@ -12,7 +12,7 @@ import '../styles/accessPlans.css';
 
 const options=[
   {id:'account',icon:User,title:'Free',price:'\u20B90',note:'With a PikFinder account',items:['Save favorites for later','Organize assets into collections','Use image tools and Studio'],label:'Create free account'},
-  {id:'pro',icon:Sparkle,title:'Creator Pro',items:['Everything in Free','Ad-free workspace','One payment, no automatic renewal'],label:'Sign in to upgrade'},
+  {id:'pro',icon:Sparkle,title:'Creator Pro',items:['Everything in Free','Ad-free workspace','Split a design into 2 to 10 carousel slides','Export five social sizes as PNGs or PDF','One payment, no automatic renewal'],label:'Sign in to upgrade'},
   {id:'pilot',icon:Buildings,title:'Zoho integration',price:'Custom',note:'Quote based on your workflow',items:['Discuss your CRM or Creator setup','Map record fields to a branded document','Agree on scope and cost before starting'],label:'Request a quote',to:'/contact?topic=zoho-pilot'}
 ];
 
@@ -46,7 +46,7 @@ export default function AccessPlans(){
         <ul>{items.map(item=><li key={item}><Check size={17} weight="bold"/>{item}</li>)}</ul>
         {id==='pro' && !user?.isPremium && ready===null ? <p>Checking checkout availability...</p> :
         id==='pro' && !user?.isPremium && (!ready || !isFirebaseConfigured) ? <p>Checkout unavailable. <Link to="/contact">Contact support</Link></p> :
-        id==='pro' && user?.isPremium ? <Link to="/dashboard">Current plan <ArrowRight/></Link> :
+        id==='pro' && user?.isPremium ? <Link to="/dashboard/social-exports">Open social exports <ArrowRight/></Link> :
         id==='pro' && isLoggedIn ? <RazorpayButton
           amount={amount} plan={annual?'creator-pro-yearly':'creator-pro-monthly'}
           description={'Creator Pro / '+(annual?'365 days':'31 days')}

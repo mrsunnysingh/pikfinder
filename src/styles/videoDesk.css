@@ -98,3 +98,74 @@
  .pv-work .pv-start h1{display:none}
  .pv-work .pv-timeline strong{display:none}
 }
+
+/* PikVideo cutting room */
+.pv.pv{--mint:#7ce4ce;--panel:#181a1d;--line:#303337;--muted:#a3a9b0;background:#101113}
+.pv.pv.pv>header{background:#151619;border-bottom:1px solid #303237;padding-block:8px}
+.pv.pv.pv>header :is(button,select),.pv.pv-work :is(fieldset,.pv-player) :is(button,select,input:not([type=range]),textarea){
+ background:#24272b;border-color:#35383c;border-radius:7px;font-size:12px
+}
+.pv.pv.pv>header :is(button,select){padding:7px 10px}
+.pv.pv.pv>header option{background:#16181a}
+.pv.pv.pv>header .pv-accent,.pv.pv-work .pv-player button:nth-child(2){background:var(--mint);color:#102923;border-color:transparent}
+.pv.pv .pv-status{background:#202629;color:#bcddd7}
+.pv .pv-status:empty,.pv-work.cut-empty :is(.pv-player,.pv-timeline,.pv-inspector){display:none}
+.pv-work .vd-tools{background:#151619}
+.pv.pv-work :is(.vd-tools,.vd-segments,.cut-bin,header) button[aria-pressed=true]{background:#223a37;color:var(--mint);border-color:#35534e}
+.pv.pv-work .pv-screen{background:#0e0f11}
+.pv.pv-work .pv-screen.cut-drop{outline:2px dashed var(--mint);outline-offset:-8px;background:#152925}
+.pv-work .pv-library .pv-upload{padding:13px;background:#1c2928;color:#a2f3e3;border-color:#46716a}
+.pv.pv-work .pv-start{width:min(92%,660px);padding:0;text-align:left}
+.pv.pv-work .pv-start h1{display:block;font-size:clamp(22px,4cqw,34px);letter-spacing:-.04em;margin:0 0 6px}
+.pv-work .cut-import{border:1px dashed #474c50;border-radius:15px;background:#151719;text-align:center;padding:clamp(14px,5cqh,38px)}
+.pv-work .cut-import .pv-upload{position:relative;background:var(--mint);color:#0b2520;padding:10px 18px;overflow:hidden}
+.pv-work .cut-picks>div{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:12px}
+.pv-work .cut-picks button{background:transparent;border:none;padding:0;color:#bcc1c8;font-size:12px}
+.pv-work .cut-picks button:hover{color:var(--mint)}
+.pv-work .cut-picks div+div button{flex:1;min-width:0;flex-direction:column;align-items:start}
+.pv-work .pv-screen .cut-picks canvas{position:static;width:100%;max-width:none;height:clamp(76px,22cqh,185px);object-fit:cover;border-radius:9px;box-shadow:none}
+.pv-work .cut-picks button:hover canvas{outline:2px solid var(--mint)}
+.pv-work .cut-bin{max-height:32dvh;overflow:auto;margin-bottom:10px;scrollbar-width:thin}
+.pv.pv-work .cut-bin button{width:100%;margin:2px 0;padding:5px 8px;text-align:left}
+.cut-bin canvas{width:28px;height:35px;border-radius:3px}
+.cut-bin span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv-work .pv-track{background:#101214;border-radius:7px;margin:7px 0;padding-inline:6px}
+.pv-work .pv-track i{background:white}
+.pv-work .pv-player span{font-family:ui-monospace,monospace}
+@media(min-width:901px){
+ .pv.pv-work{grid-template-columns:68px clamp(222px,18vw,284px) minmax(0,1fr) clamp(226px,18vw,294px)}
+ .pv.pv-work:is(.cut-empty,.cut-wide){grid-template-columns:68px clamp(222px,18vw,284px) minmax(0,1fr) 0}
+ .pv-work.cut-wide .pv-inspector{display:none}
+}
+@container (max-height:420px){
+ .pv-work .cut-picks div+div{display:none}
+ .pv-work .cut-picks>div:first-child{justify-content:center;margin-top:8px}
+ .pv-work .cut-picks strong{display:none}
+ .pv-work .cut-picks button{padding:6px}
+ .pv-work .cut-import{padding:8px}
+ .pv-work .cut-import p{display:none}
+}
+@container (max-height:160px){
+ .pv-work .cut-import h1{display:none!important}
+ .pv-work .pv-start{display:flex;justify-content:center;align-items:center}
+}
+@media(max-width:900px){
+ .pv.pv-work fieldset :is(input:not([type=range]),select,textarea){font-size:16px}
+ .pv.pv.pv>header :is(button,select){padding:7px 5px}
+ .pv.pv-work.cut-empty{grid-template-rows:auto auto 32dvh auto auto minmax(170px,1fr)}
+ .pv.pv-work.cut-empty .pv-library{max-height:none}
+}
+@media(max-width:900px) and (orientation:landscape) and (max-height:540px){
+ .pv.pv-work.cut-empty{grid-template-rows:auto auto auto minmax(115px,1fr) auto}
+}
+
+.pv.pv-work .pv-start .cut-import .pv-upload input{padding:0}
+.pv.pv-work .pv-library .cut-bin button[aria-pressed=true],.pv.pv-work .pv-inspector .vd-segments button[aria-pressed=true]{background:#223a37;color:var(--mint)}
+.pv.pv-work .pv-player button:nth-child(2){color:var(--mint)}
+@container (max-height:420px){
+ .pv-work .cut-picks>div+div{display:none}
+ .pv-work .cut-picks button{min-height:36px}
+}
+@media(max-width:900px) and (orientation:portrait){
+ .pv.pv-work.cut-empty{grid-template-rows:auto auto minmax(185px,32dvh) auto auto minmax(170px,1fr)}
+}

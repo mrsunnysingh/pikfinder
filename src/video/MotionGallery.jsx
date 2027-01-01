@@ -5,7 +5,7 @@ import {collections} from './collections';
 import {paintMotion} from './motion';
 import {loadPlayer,composition} from './hyperframes';
 
-function Poster({item,active=false}){
+export function Poster({item,active=false}){
   const node=useRef(null);
   useEffect(()=>{
     let frame,start=performance.now();

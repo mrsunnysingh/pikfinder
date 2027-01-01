@@ -1,5 +1,11 @@
 [
   {
+    "id": "pikvideo-home-export-v2",
+    "title": "Start a reel from the homepage",
+    "body": "Pick a motion template or bring your own clips. Track export progress and preview your video before downloading.",
+    "link": "/video-editor"
+  },
+  {
     "id": "motion-library-01",
     "title": "12 motion templates in PikVideo",
     "body": "Choose a three-scene reel, change its colours and text, then export a video or save its motion titles for HyperFrames. Four designs are free.",

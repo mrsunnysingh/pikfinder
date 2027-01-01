@@ -1,0 +1,26 @@
+.pv .ve-room{margin:auto;padding:0;border-radius:24px;width:min(440px,94vw);max-height:92dvh;overflow:auto;background:#fff;color:#211d36;border:0;box-shadow:0 28px 120px #170d4655;color-scheme:light}
+.ve-room::backdrop{background:#131123a8;backdrop-filter:blur(10px)}
+.ve-room .ve-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ve-room>.ve-top{padding:14px 20px;background:linear-gradient(104deg,#ebe4ff,#d9f6fc);min-height:60px;font-weight:650}
+.ve-top span{display:flex;gap:8px;align-items:center}
+.ve-room .ve-body{padding:22px 26px 26px}
+.pv .ve-body h2{font-size:27px;letter-spacing:-.045em;margin:0;color:#20173b}
+.pv .ve-body p{color:#625c72;font-size:14px;margin:10px 0 16px}
+.pv .ve-room :is(select,input:not([type=checkbox])){display:block;width:100%;background:#f8f7fc;border-color:#dfdcea;font-size:16px;margin:6px 0 14px}
+.ve-room label{font-size:14px;font-weight:600}
+.pv .ve-room button{background:none;color:inherit;border-color:#dedbe8}
+.pv .ve-room .ve-primary{display:flex;text-decoration:none;align-items:center;justify-content:center;gap:8px;width:100%;font-weight:600;padding:13px;border-radius:12px;background:#6941db;color:white;margin:14px 0}
+.pv .ve-room :is(video,canvas:not([hidden])){display:block;width:auto;max-width:100%;max-height:38vh;margin:10px auto 18px;border-radius:12px;background:#171525}
+.pv .ve-room progress{width:100%;height:12px;accent-color:#7241db}
+.pv .ve-room strong,.pv .ve-room a{color:#6034cf}
+.ve-room [role=status]{color:#9b3535;font-size:14px}
+.pv.pv>header{background:linear-gradient(112deg,#195c9c,#673ed1 55%,#8542ce);border:0;color:white}
+.pv.pv>header :is(button,select){background:#ffffff12;color:white;border-color:#ffffff47;font-weight:600}
+.pv.pv>header option{background:#211936}
+.pv.pv>header :is(.mv-product,.logo-word-accent){color:#fff}
+.pv.pv>header .pv-accent{background:white;color:#462590}
+.pv.pv .pv-library nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.pv.pv .pv-library nav button{flex-direction:column;padding:10px 2px;gap:5px;border:0;border-radius:11px;background:transparent}
+.pv.pv .pv-library nav button svg{font-size:21px}
+.pv.pv .pv-library nav button:is(:hover,[aria-pressed=true]){background:#423267;color:#eee7ff}
+@media(max-width:600px){.pv.pv .pv-library nav{grid-template-columns:repeat(2,minmax(0,1fr))}.pv.pv>header :is(button,select){font-size:12px;padding:8px 7px}}

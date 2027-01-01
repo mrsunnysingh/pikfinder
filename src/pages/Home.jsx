@@ -1,3 +1,4 @@
+import HomeVideo from '../components/HomeVideo';
 import {useSeo} from '../hooks/useSeo';
 import { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -315,6 +316,7 @@ function DiscoveryHome() {
           {projectsOpened && <ClientProjects/>}
         </details>
       </div>
+      <HomeVideo/>
       {/* Section 2: In the library now (Justified contact sheet) */}
       <section className="lt-band-64" aria-labelledby="home-library-heading">
         <div className="lt-container">

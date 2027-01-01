@@ -1,3 +1,5 @@
+
+import {collections} from '../video/collections';
 import Logo from '../components/Logo';
 import MotionGallery from '../video/MotionGallery';
 import {downloadProject} from '../video/hyperframes';
@@ -12,6 +14,8 @@ import {asset,fromAsset,title,formats,styles,uid,duration,paint,play,dimensions,
 import {draft,pack,unpack,speech} from '../video/project';
 import '../styles/pikVideo.css';
 import '../styles/motionGallery.css';
+import ExportRoom from '../video/ExportRoom';
+import {Images,MagnifyingGlass,TextT,Palette} from '@phosphor-icons/react';
 
 const stamp=n=>Math.max(0,n).toFixed(1)+'s';
 const emptyBrand={name:'',color:'#ffffff',logo:null};
@@ -25,16 +29,22 @@ function Upload({accept,onFiles,label,multiple=false}){
 export default function PikVideo(){
   useSeo({title:'PikVideo | Online video editor for reels and slideshows',description:'Trim and combine clips, animate photos, add music and export videos in your browser with PikFinder.',canonical:'https://www.pikfinder.com/video-editor'});
   const {hasPro}=useContext(AppContext);
-  const [clips,set]=useState([]),[index,pick]=useState(0),[position,at]=useState(0),[ratio,shape]=useState('9:16');
+  const [entry]=useState(()=>{
+    const params=new URLSearchParams(window.location.search);
+    const item=collections.find(t=>!t.pro&&String(t.id)===params.get('template'));
+    return {rows:item?item.scenes.map(design=>({...title(design.text,'Classic'),end:3,fade:false,design,name:item.name})):[],edit:!!item||params.get('start')==='blank'};
+  });
+  const [exporting,showExport]=useState(false);
+  const [clips,set]=useState(entry.rows),[index,pick]=useState(0),[position,at]=useState(0),[ratio,shape]=useState('9:16');
   const [brand,style]=useState(emptyBrand),[music,track]=useState(null),[volume,mix]=useState(.35);
-  const [panel,tab]=useState('Templates'),[query,search]=useState(''),[results,found]=useState([]),[script,write]=useState(''),[language,lang]=useState('English');
-  const [busy,lock]=useState(''),[status,say]=useState(''),[ai,enabled]=useState(false),[quality,resolution]=useState(720),[small,compress]=useState(false);
+  const [panel,tab]=useState(entry.edit?'Media':'Templates'),[query,search]=useState(''),[results,found]=useState([]),[script,write]=useState(''),[language,lang]=useState('English');
+  const [busy,lock]=useState(''),[status,say]=useState(''),[ai,enabled]=useState(false);
   const [cursor,move]=useState(null),[undo,remember]=useState([]);
   const canvas=useRef(),engine=useRef({}),resources=useRef(new Set()),controller=useRef(),running=useRef(false);
   const selected=clips[index],total=clips.reduce((v,c)=>v+duration(c),0);
   const current=cursor?.i??index;
   const clock=clips.slice(0,current).reduce((v,c)=>v+duration(c),0)+(cursor?.t??position);
-  const watching=busy==='Playing'||busy==='Exporting';
+  const watching=busy==='Playing';
   const proOnly=!hasPro&&(brand.name||brand.logo||clips.some(c=>c.design?.pro||themes.indexOf(c.style)>1||c.motion==='type'||c.captions?.length||c.cutout));
   function register(a){resources.current.add(a);return a}
   useEffect(()=>{
@@ -44,7 +54,7 @@ export default function PikVideo(){
     return ()=>{document.removeEventListener('visibilitychange',hide);controller.current?.abort();stopAll(resources.current);for(const a of resources.current)URL.revokeObjectURL(a.url);engine.current.audio?.close()};
   },[]);
   useEffect(()=>{
-    if(watching||!selected)return;
+    if(watching||exporting||!selected)return;
     let active=true;
     const c=canvas.current;[c.width,c.height]=dimensions(ratio,540);
     async function preview(){
@@ -53,7 +63,7 @@ export default function PikVideo(){
     }
     preview().catch(()=>{if(active)say('Unable to preview this file.')});
     return ()=>{active=false};
-  },[selected,position,ratio,brand,watching,busy]);
+  },[selected,position,ratio,brand,watching,busy,exporting]);
   function select(i,t=0){pick(i);at(t)}
   function change(next,i=index,t=0){
     if(next.length>40)throw Error('Use up to 40 clips per project.');
@@ -89,21 +99,14 @@ export default function PikVideo(){
     const point=selected.start+position*selected.speed;
     change([...clips.slice(0,index),{...selected,end:point},{...selected,start:point,id:uid()},...clips.slice(index+1)],index+1);
   }
-  function start(exporting){
+  function start(){
     if(!selected)return;
-    if(exporting&&proOnly){say('This draft uses Pro settings. Remove them or upgrade to export.');return}
-    if(exporting&&total>600){say('Trim this project to 10 minutes or less.');return}
-    task(exporting?'Exporting':'Playing',async()=>{
+    task('Playing',async()=>{
       const abort=new AbortController();controller.current=abort;
-      const output=exporting?{res:hasPro?quality:720,small}:null;
-      const c=canvas.current;[c.width,c.height]=dimensions(ratio,output?.res||540);
-      const file=await play({clips,canvas:c,brand,music,volume,index:exporting?0:index,start:exporting?0:position,
-        engine:engine.current,signal:abort.signal,output,progress:(i,t)=>move({i,t})});
-      if(file){
-        const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='PikVideo.'+(file.type.includes('mp4')?'mp4':'webm');
-        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-        say('Export complete. Check your downloads.');
-      }else select(0);
+      const c=canvas.current;[c.width,c.height]=dimensions(ratio,540);
+      await play({clips,canvas:c,brand,music,volume,index,start:position,engine:engine.current,
+        signal:abort.signal,progress:(i,t)=>move({i,t})});
+      select(0);
     });
   }
   function stop(){
@@ -151,6 +154,7 @@ export default function PikVideo(){
   const back=()=>{tab('Media');const last=undo.at(-1);set(last.clips);select(last.index,last.position);remember(undo.slice(0,-1))};
   const upgrade=<Link to="/pricing">Unlock with Creator Pro ↗</Link>;
   return <div className="pv">
+    {exporting&&<ExportRoom clips={clips} engine={engine} music={music} volume={volume} ratio={ratio} brand={brand} hasPro={hasPro} proOnly={proOnly} close={()=>showExport(false)}/>} 
     <header><Link to="/" aria-label="Return to PikFinder"><Logo size={30} animated={false}/><span className="mv-product">Video</span></Link>
       <button disabled={!!busy} aria-pressed={panel==='Templates'} onClick={()=>tab(panel==='Templates'?'Media':'Templates')}>{panel==='Templates'?'Editor':'Templates'}</button>
       <select aria-label="Canvas ratio" disabled={!!busy} value={ratio} onChange={e=>shape(e.target.value)}>{Object.keys(formats).map(r=><option key={r}>{r}</option>)}</select>
@@ -159,13 +163,13 @@ export default function PikVideo(){
         if(await draft()&&!window.confirm('Replace the saved project on this device?'))return;
         await draft(pack(clips,music,brand,ratio,volume));say('Project saved in this browser.');
       })}>Save</button>
-      <button className="pv-accent" disabled={!!busy||!clips.length} onClick={()=>tab('Export')}><DownloadSimple/>Export</button>
+      <button className="pv-accent" disabled={!!busy||!clips.length} onClick={()=>{if(panel==='Templates')tab('Media');showExport(true)}}><DownloadSimple/>Export</button>
     </header>
-    <div className="pv-status" role="status">{busy?busy+(busy==='Exporting'?' in real time. Keep this tab visible.':'…'):status||'Local project · Save before leaving'}</div>
+    <div className="pv-status" role="status">{busy?busy+'…':status||'Local project · Save before leaving'}</div>
     {panel==='Templates'&&<MotionGallery hasPro={hasPro} use={useDesign} onUpload={()=>tab('Media')}/>}
     <div className="pv-layout" style={panel==='Templates'?{display:'none'}:undefined}>
       <fieldset className="pv-library" disabled={!!busy}>
-        <nav>{['Media','Stock','Script','Brand','Export'].map(name=><button key={name} aria-pressed={panel===name} onClick={()=>tab(name)}>{name}</button>)}</nav>
+        <nav>{['Media','Stock','Script','Brand','Export'].map(name=><button key={name} aria-pressed={panel===name} onClick={()=>tab(name)}>{{Media:<Images/>,Stock:<MagnifyingGlass/>,Script:<TextT/>,Brand:<Palette/>,Export:<DownloadSimple/>}[name]}{name}</button>)}</nav>
         {panel==='Media'&&<>
           <h2>Your media</h2>
           <Upload label="Add clips or photos" multiple accept="video/*,image/*" onFiles={files=>task('Importing',()=>importFiles(files))}/>
@@ -218,13 +222,9 @@ export default function PikVideo(){
             <p>Download {motionClips.length} editable motion titles. Other clips, overlays, fades, branding and audio are only included in the video export.</p>
             <button disabled={!!proOnly} onClick={exportMotion}>Download project ZIP</button>
           </>}
-          <h2>Export video</h2><p>Full timeline · {stamp(total)} · {ratio}</p>
-          <select aria-label="Resolution" value={hasPro?quality:720} onChange={e=>resolution(+e.target.value)}>
-            <option value="720">720p</option><option disabled={!hasPro} value="1080">1080p · Pro</option><option disabled={!hasPro} value="2160">2160p · Pro</option>
-          </select>
-          <label><input type="checkbox" checked={small} onChange={e=>compress(e.target.checked)}/> Smaller file (lower bitrate)</label>
-          <p>MP4 or WebM depending on your browser. Up to 10 minutes. High resolutions require a capable device. Export runs in real time with monitoring muted.</p>
-          <button className="pv-accent" onClick={()=>start(true)} disabled={!selected}>Export & download</button>
+          <h2>Video file</h2>
+          <p>Choose the quality, preview the finished video and download it in the export window.</p>
+          <button className="pv-accent" disabled={!selected} onClick={()=>showExport(true)}>Export video</button>
           {!hasPro&&upgrade}
         </>}
       </fieldset>
@@ -239,7 +239,7 @@ export default function PikVideo(){
           </div>}
         </div>
         <div className="pv-player">
-          <button aria-label={watching?'Stop':'Play from selection'} disabled={!selected||!!busy&&!watching} onClick={()=>watching?stop():start(false)}>{watching?<Pause weight="fill"/>:<Play weight="fill"/>}</button>
+          <button aria-label={watching?'Stop':'Play from selection'} disabled={!selected||!!busy&&!watching} onClick={()=>watching?stop():start()}>{watching?<Pause weight="fill"/>:<Play weight="fill"/>}</button>
           <input aria-label="Seek timeline" disabled={!selected||!!busy} type="range" min="0" max={total||1} step=".01" value={clock} onChange={e=>{
             let time=+e.target.value;
             for(let i=0;i<clips.length;i++){const len=duration(clips[i]);if(time<len||i===clips.length-1){select(i,Math.min(time,len-.001));break}time-=len}

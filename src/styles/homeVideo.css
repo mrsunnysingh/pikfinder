@@ -1,0 +1,21 @@
+.hv-section{padding-block:clamp(22px,4vw,56px)}
+.hv-band{display:grid;grid-template-columns:1fr 1.1fr;gap:4%;align-items:center;isolation:isolate;overflow:hidden;position:relative;border-radius:28px;background:radial-gradient(ellipse at 98% 100%,#9ce6e9,transparent 40%),linear-gradient(112deg,#f2eeff 12%,#ded5ff 57%,#b29af6);padding:clamp(28px,4vw,62px);color:#201340}
+.hv-band:before{content:'';position:absolute;width:60%;aspect-ratio:1;right:-6%;top:-40%;border-radius:50%;border:1px solid #fff7;box-shadow:0 0 0 24px #ffffff15,0 0 0 55px #ffffff15,0 0 0 88px #ffffff15;z-index:-1}
+.hv-copy>div:first-child,.hv-actions,.hv-actions a,.hv-reels span{display:flex;align-items:center;gap:9px}
+.hv-copy>div:first-child{font-size:18px;font-weight:700;letter-spacing:-.035em;color:#6035c4}
+.hv-copy h2{color:inherit;font-size:clamp(36px,4.5vw,66px);font-weight:700;letter-spacing:-.062em;line-height:1.01;margin:15px 0;max-width:12ch}
+.hv-copy p{max-width:40ch;color:#54466e;font-size:clamp(15px,1.25vw,18px);line-height:1.55;margin:0 0 23px}
+.hv-actions{flex-wrap:wrap}
+.hv-actions a{padding:13px 19px;border-radius:12px;background:#ffffffa8;font-weight:600;color:#302154;text-decoration:none;font-size:14px}
+.hv-actions a:first-child{background:#6339d8;color:white}
+.hv-actions a:hover{filter:brightness(.94)}
+.hv-reels{display:flex;align-items:center;justify-content:center;padding:5% 0}
+.hv-reels a{display:block;width:32%;position:relative;border-radius:16px;overflow:hidden;box-shadow:0 16px 32px #27165533;transition:translate .2s}
+.hv-reels canvas{display:block;width:100%;height:auto}
+.hv-reels a:first-child{transform:rotate(-9deg) translateX(6%)}
+.hv-reels a:last-child{transform:rotate(9deg) translateX(-6%)}
+.hv-reels a:nth-child(2){transform:translateY(-4%) scale(1.08);z-index:1}
+.hv-reels a:is(:hover,:focus-visible){translate:0 -9px;z-index:2}
+.hv-reels span{position:absolute;right:6%;bottom:5%;background:#141221c9;color:white;font:600 11px system-ui;padding:4px 7px;border-radius:9px;gap:3px}
+@media(max-width:740px){.hv-band{grid-template-columns:1fr;gap:20px;padding:26px 20px}.hv-reels{width:min(96%,420px);margin:auto}.hv-copy h2{max-width:16ch}.hv-actions a{padding:12px;font-size:13px}.hv-reels a{border-radius:10px}}
+@media(prefers-reduced-motion:reduce){.hv-reels a{transition:none}.hv-reels a:is(:hover,:focus-visible){translate:none}}

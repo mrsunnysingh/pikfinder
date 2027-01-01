@@ -18,3 +18,8 @@
 .social-exports canvas{display:block;width:100%;height:auto}
 .social-exports figcaption{font-size:12px;text-align:center;margin-top:8px}
 .social-exports [role=status]{font-weight:600}
+
+.sx-layouts{border-block:1px solid #8884;padding:16px 0}
+.sx-layouts summary{cursor:pointer;font-weight:600}
+.sx-layouts input{font:inherit;background:transparent;color:inherit;padding:11px;border-radius:9px;border:1px solid #8888;min-width:0}
+.sx-layouts button{overflow-wrap:anywhere}

@@ -1,3 +1,4 @@
+import UpdatesBell from './UpdatesBell';
 import { createPortal } from 'react-dom';
 import { useContext, useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
@@ -295,6 +296,7 @@ export default function Navbar() {
           </div>
         </nav>
 
+        {isLoggedIn && <UpdatesBell />}
         <div className="site-header-actions">
           <ThemeToggle />
 

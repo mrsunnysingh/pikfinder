@@ -6,14 +6,15 @@ export const sizes = [
   {name:'Link preview',w:1200,h:630}
 ];
 
-export function framesFor(width,height,{mode,count,format,x,y,zoom,selected}){
+export function framesFor(width,height,{mode,count,format,x,y,zoom,selected,overrides={}}){
   const strip=mode==='carousel';
   const frames=strip?Array.from({length:count},()=>sizes[format]):sizes.filter(s=>selected.includes(s.name));
   return frames.map(({name,w,h},i)=>{
+    const focus=(!strip&&overrides[name])||{x,y,zoom};
     const total=strip?w*count:w;
-    const scale=Math.max(total/width,h/height)*zoom;
-    const left=(width-total/scale)*x;
-    const top=(height-h/scale)*y;
+    const scale=Math.max(total/width,h/height)*focus.zoom;
+    const left=(width-total/scale)*focus.x;
+    const top=(height-h/scale)*focus.y;
     return {name,w,h,sx:left+(strip?i*w/scale:0),sy:top,sw:w/scale,sh:h/scale};
   });
 }

@@ -119,7 +119,7 @@ function findAlphaBounds(canvas) {
 }
 
 export default function ProductStudioEngine() {
-  const { isLoggedIn, favorites, toggleAuthModal } = useContext(AppContext);
+  const { hasPro, isLoggedIn, favorites, toggleAuthModal } = useContext(AppContext);
   const [searchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [removeBg, setRemoveBg] = useState(true);
@@ -266,6 +266,7 @@ export default function ProductStudioEngine() {
           error: '',
           outputBlob: blob,
           outputUrl: outUrl,
+          sellerReady: removeBg && bgMode==='white' && shadowMode==='none' && targetSize===2000 && format==='jpeg' && Number(paddingPct)===7,
           outputName: outName,
           outputSize: blob.size,
         };
@@ -298,6 +299,33 @@ export default function ProductStudioEngine() {
       abortRef.current = null;
     }
   };
+
+  const [sellerMessage,setSellerMessage]=useState('');
+  async function sellerZip(){
+    if(!hasPro||running||zipBusy)return;
+    const ready=items.filter(it=>it.status==='done'&&it.outputBlob&&it.sellerReady);
+    if(!ready.length||ready.length!==items.length){
+      setSellerMessage('Apply the seller preset and process the full batch first.');return;
+    }
+    setZipBusy(true);setSellerMessage('');
+    try{
+      const zip=new JSZip();
+      const canvas=document.createElement('canvas');
+      canvas.width=1080;canvas.height=1080;
+      const ctx=canvas.getContext('2d');
+      for(const [i,it] of ready.entries()){
+        const file=String(i+1).padStart(3,'0')+'-'+it.outputName.replace(/[^A-Za-z0-9_.-]/g,'_').replace(/\.[^.]+$/,'')+'.jpg';
+        zip.file('Amazon-2000/'+file,it.outputBlob);
+        const bitmap=await createImageBitmap(it.outputBlob);
+        ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,1080,1080);bitmap.close();
+        const jpg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
+        if(!jpg)throw Error('JPEG encoding failed');
+        zip.file('Meesho-1080/'+file,jpg);
+      }
+      saveBlob(await zip.generateAsync({type:'blob'}),'seller-photos.zip');
+    }catch{setSellerMessage('Cannot create this ZIP. Try a smaller batch.')}
+    finally{setZipBusy(false)}
+  }
 
   const handleDownloadZip = async () => {
     const ready = items.filter((it) => it.status === 'done' && it.outputBlob);
@@ -423,6 +451,16 @@ export default function ProductStudioEngine() {
             </div>
           )}
 
+          <div className="pa-field">
+            <strong>Seller pack · Creator Pro</strong>
+            <p>White background, no shadow, 2000 px Amazon and 1080 px Meesho squares. Check listing requirements for your category.</p>
+            {hasPro?<><button type="button" className="lt-btn lt-btn-secondary" disabled={running||zipBusy} onClick={()=>{
+              setRemoveBg(true);setBgMode('white');setSizePx(2000);setFormat('jpeg');setPaddingPct(7);setShadowMode('none');
+              setSellerMessage('Process all products, then download both sizes below.');
+            }}>Apply seller preset</button>
+            <button type="button" className="lt-btn lt-btn-secondary" disabled={running||zipBusy} onClick={sellerZip}>Download both sizes</button>
+            <span role="status">{sellerMessage}</span></>:<Link to="/pricing">View Creator Pro pricing</Link>}
+          </div>
           <div className="pa-row-2">
             <div className="pa-field">
               <label htmlFor="ps-size">Square size (px)</label>

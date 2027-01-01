@@ -6,6 +6,7 @@ import { AppContext } from './context/AppContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 const AuthModal = lazy(() => import('./components/AuthModal'));
+const IndiaKits = lazy(() => import('./pages/IndiaKits'));
 const MarriageBiodata = lazy(() => import('./pages/MarriageBiodata'));
 const AccessPlans = lazy(() => import('./pages/AccessPlans'));
 import ScrollToTop from './components/ScrollToTop';
@@ -128,6 +129,9 @@ function App() {
           <Route path="/dmca" element={<Dmca />} />
           <Route path="/status" element={<Status />} />
           <Route path="/billing" element={<Navigate to="/pricing" replace />} />
+          <Route path="/exam-form-kit" element={<IndiaKits key="exam" kind="exam"/>}/>
+          <Route path="/ats-resume-maker" element={<IndiaKits key="resume" kind="resume"/>}/>
+          <Route path="/bulk-certificates-id-cards" element={<IndiaKits key="batch" kind="batch"/>}/>
           <Route path="/marriage-biodata-maker" element={<MarriageBiodata />} />
           <Route path="/pricing" element={<AccessPlans />} />
           <Route path="/waitlist" element={<Navigate to="/pricing" replace />} />

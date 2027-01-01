@@ -365,7 +365,7 @@ export default async function handler(req, res) {
 
   const action = String(req.query.action || '');
   try {
-    if (action === 'bio-order' || action === 'bio-export') return await biodata(req,res,action,keys());
+    if (action === 'bio-order' || action === 'bio-export' || action === 'kit-order' || action === 'kit-export') return await biodata(req,res,action,keys());
     if (action === 'create-order') return await createOrder(req, res);
     if (action === 'verify-payment') return await verifyPayment(req, res);
     if (action === 'admin-plugin-key') return await adminPluginKey(req,res);

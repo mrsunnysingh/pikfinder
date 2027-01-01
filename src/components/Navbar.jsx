@@ -27,6 +27,9 @@ const TOOLS_MENU = {
     { label: 'All Free Tools', desc: 'Browse complete image and PDF index', to: '/tools' },
   ],
   make: [
+    { label: 'Exam Form Kit', desc: 'Exact KB photos, signatures and A4 prints', to: '/exam-form-kit' },
+    { label: 'ATS Resume Maker', desc: 'Job-specific resume PDFs', to: '/ats-resume-maker' },
+    { label: 'Certificates & ID Cards', desc: 'Print up to 100 from Excel', to: '/bulk-certificates-id-cards' },
     { label: 'Marriage Biodata Maker', desc: 'Hindi, Punjabi and English PDF designs', to: '/marriage-biodata-maker' },
     { label: 'Pik PDF Editor', desc: 'Edit, sign and export PDFs', to: '/pdf-editor' },
     { label: 'Pik Studio', desc: 'Canvas design editor, PNG/SVG/PDF export', to: '/studio' },

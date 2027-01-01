@@ -1,3 +1,5 @@
+import {kits} from '../../src/lib/indiaTools.js';
+import {exportKit} from './kitExport.js';
 import crypto from 'node:crypto';
 import {PDFDocument,rgb} from 'pdf-lib';
 import {frame} from '../../src/lib/bioDesign.js';
@@ -11,7 +13,10 @@ export async function biodata(req,res,action,{id,secret}){
   const fail=(code,error)=>json(res,code,{error});
   if(!id||!secret)return fail(503,'Checkout unavailable');
   const {design,digest,order,expires,proof,payment,signature,image}=req.body||{};
-  if(!Number.isInteger(design)||design<3||design>7||typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest))return fail(400,'Invalid design');
+  const kit=action.startsWith('kit-');
+  const valid=kit?typeof design==='string'&&Object.hasOwn(kits,design):Number.isInteger(design)&&design>=3&&design<=7;
+  if(!valid||typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest))return fail(400,'Invalid design');
+  const amount=kit?kits[design].price*100:4900;
   const sign=value=>crypto.createHmac('sha256',secret).update(value).digest('hex');
   const ticket=(key,until)=>sign(['biodata-v1',key,until,design,digest].join('|'));
   async function gateway(path,body){
@@ -22,18 +27,19 @@ export async function biodata(req,res,action,{id,secret}){
     if(!response.ok)throw Error('Gateway unavailable');
     return response.json();
   }
-  if(action==='bio-order'){
-    const created=await gateway('orders',{amount:4900,currency:'INR',receipt:'bio_'+crypto.randomUUID(),notes:{product:'marriage-biodata',design:String(design)}});
+  if(action==='bio-order'||action==='kit-order'){
+    const created=await gateway('orders',{amount,currency:'INR',receipt:(kit?'kit_':'bio_')+crypto.randomUUID(),notes:{product:kit?design:'marriage-biodata',design:String(design)}});
     const until=Date.now()+86400000;
     return json(res,200,{key:id,order:created.id,expires:until,proof:ticket(created.id,until)});
   }
   if(!/^order_[a-zA-Z0-9]+$/.test(order)||!/^pay_[a-zA-Z0-9]+$/.test(payment)||!Number.isSafeInteger(expires)||expires<=Date.now()||
      !same(ticket(order,expires),proof)||!same(sign(order+'|'+payment),signature))return fail(403,'Invalid or expired checkout');
   if(typeof image!=='string'||image.length>3500000)return fail(400,'Invalid page');
-  const bytes=Buffer.from(image,'base64');
+  const bytes=Buffer.from(image,kit?'utf8':'base64');
   if(crypto.createHash('sha256').update(bytes).digest('hex')!==digest)return fail(409,'Page changed');
   const paid=await gateway('payments/'+payment);
-  if(paid.id!==payment||paid.order_id!==order||paid.status!=='captured'||!paid.captured||paid.currency!=='INR'||paid.amount!==4900||paid.amount_refunded)return fail(409,'Payment not yet confirmed. Retry without paying again.');
+  if(paid.id!==payment||paid.order_id!==order||paid.status!=='captured'||!paid.captured||paid.currency!=='INR'||paid.amount!==amount||paid.amount_refunded)return fail(409,'Payment not yet confirmed. Retry without paying again.');
+  if(kit)return exportKit(design,JSON.parse(image),res);
   const pdf=await PDFDocument.create();
   const photo=await pdf.embedJpg(bytes);
   if(photo.width!==1240||photo.height!==1754)return fail(400,'Invalid page size');

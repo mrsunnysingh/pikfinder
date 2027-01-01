@@ -1,3 +1,4 @@
+import {kits} from './src/lib/indiaTools.js';
 import * as bio from './src/lib/bioSeo.js';
 import { buildCards } from './scripts/shareCards.mjs';
 import { shareTags } from './shareTags.js';
@@ -403,6 +404,13 @@ for (const tool of TOOLS) {
   const ld='<script type="application/ld+json" id="seo-jsonld">'+JSON.stringify(schema)+'</script>';
   const body='<section class="tool-page"><h1>Marriage Biodata Maker</h1><p>'+description+'</p><h2>Frequently asked questions</h2>'+faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('')+'</section>';
   writePage(path,renderPage({title,description,path,ld,body}));
+  count++;
+}
+for(const {path,name,desc,price} of Object.values(kits)){
+  const title=name+' | PikFinder';
+  const body='<section class="tool-page"><h1>'+name+'</h1><p>'+desc+'</p><p>One-time export for ₹'+price+' through Razorpay. No login required.</p></section>';
+  const ld='<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'WebApplication',name,description:desc,applicationCategory:'UtilitiesApplication',operatingSystem:'Any',offers:{'@type':'Offer',priceCurrency:'INR',price}})+'</script>';
+  writePage(path,renderPage({title,description:desc,path,body,ld}));
   count++;
 }
 // ---- Tools hub ----
@@ -943,6 +951,7 @@ for (const post of blogPosts) {
     { loc: '/help', priority: '0.7', changefreq: 'monthly' },
     { loc: '/blog', priority: '0.8', changefreq: 'weekly' },
     { loc: '/collections', priority: '0.8', changefreq: 'weekly' },
+    ...Object.values(kits).map(k=>({loc:k.path,priority:'0.8',changefreq:'monthly'})),
     { loc: bio.path, priority:'0.9', changefreq:'monthly' },
     { loc: '/pricing', priority:'0.8', changefreq:'monthly' },
     { loc: '/community/explore', priority:'0.7', changefreq:'daily' },

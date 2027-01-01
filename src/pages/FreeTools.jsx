@@ -1,5 +1,6 @@
 import '../styles/toolDesk.css';
 import React, { useContext, useMemo, useState } from 'react';
+import {kits} from '../lib/indiaTools';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MagnifyingGlass, ArrowRight } from '@phosphor-icons/react';
@@ -45,6 +46,10 @@ export default function FreeTools() {
           <div><small>PIKFINDER / TOOLBOX</small>
             <h1>Free image tools</h1>
             <p>Resize a photo, remove a background or prepare a whole folder for the web.</p>
+            <div style={{display:'flex',flexWrap:'wrap',gap:14,marginBlock:16}}>
+              {Object.values(kits).map(k=><Link key={k.path} to={k.path}>{k.name} · ₹{k.price}</Link>)}
+              <Link to="/tools/product-image-studio">Seller photo packs · Pro</Link>
+            </div>
             <Link to="/marriage-biodata-maker">Create a marriage biodata PDF <ArrowRight/></Link>
           </div>
           <Link to="/tools/smart-batch-processor">Process multiple images <ArrowRight/></Link>

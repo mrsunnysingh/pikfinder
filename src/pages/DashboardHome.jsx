@@ -155,7 +155,7 @@ export default function DashboardHome() {
   return (
     <div className="dash-clean pf-dashboard">
       <section className="work-cover">
-        <div className="work-kicker">Personal workspace</div>
+        <div className="work-kicker">{user?.isPremium?(user.isAdmin?'Admin · Creator Pro':'Creator Pro'):'Personal workspace'}</div>
         <h1>{greeting()}{firstName !== 'there' && ', ' + firstName}</h1>
       <form className="dash-search-row" onSubmit={(e) => { e.preventDefault(); goSearch(); }}>
         <MagnifyingGlass size={18} aria-hidden="true" />
@@ -171,7 +171,7 @@ export default function DashboardHome() {
         </button>
       </form>
 
-        <Link to="/studio">Start a design <ArrowRight size={16}/></Link>
+        {user?.isPremium?<Link to="/dashboard/social-exports">Open social exports <ArrowRight size={16}/></Link>:<Link to="/studio">Start a design <ArrowRight size={16}/></Link>}
       </section>
       <SearchPins/>
       {/* Priority Tools & Workspaces (ordered by actual user usage + core workflow) */}

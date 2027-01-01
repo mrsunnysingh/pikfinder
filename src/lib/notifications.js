@@ -28,7 +28,7 @@ const ANNOUNCEMENTS = [
 export function buildNotifications(user, searchHistory = [], feed=[], tools=[], now=Date.now()) {
   const list = releases(feed,tools,user,now);
 
-  if (user) {
+  if (user && !user.isAdmin) {
     const sub = user.subscription;
     const end = sub?.currentPeriodEnd ? new Date(sub.currentPeriodEnd).getTime() : 0;
     if (user.isPremium && end>now) {

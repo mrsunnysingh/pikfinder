@@ -114,6 +114,27 @@ export const AppProvider = ({ children }) => {
   },[user?.uid]);
   const canAccessAdmin=!!user?.uid&&adminAccount===user.uid;
 
+  // Admin is an entitlement overlay, never a paid subscription or a change to billing.
+  const adminPro=!!user?.uid && (canAccessAdmin || (!!ADMIN_UID && user.uid===ADMIN_UID));
+  const endDate=user?.subscription?.currentPeriodEnd;
+  const [clock,updateClock]=useState(Date.now);
+  useEffect(()=>{
+    if(!endDate || adminPro)return;
+    const refresh=()=>updateClock(Date.now());
+    refresh();
+    const timer=setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh)};
+  },[endDate,adminPro]);
+  const hasPro=!!isLoggedIn && (adminPro || (!!user?.isPremium && (!endDate || Date.parse(endDate)>clock)));
+  const account=React.useMemo(()=>user?{...user,isPremium:hasPro,isAdmin:adminPro}:null,[user,hasPro,adminPro]);
+  useEffect(()=>{
+    const root=document.documentElement;
+    if(hasPro)root.dataset.pfPlan='pro';
+    else delete root.dataset.pfPlan;
+    return ()=>{delete root.dataset.pfPlan};
+  },[hasPro]);
+
   // Listen to Auth State
   useEffect(() => {
     // No Firebase config? Skip auth entirely so the rest of the app still
@@ -146,6 +167,7 @@ export const AppProvider = ({ children }) => {
           providers: currentUser.providerData?.map(p => p.providerId) || [],
         });
         const data = await ensureUserDoc(currentUser);
+        if(auth.currentUser?.uid!==currentUser.uid)return;
         // If Auth profile hasn't propagated yet, use the Firestore values.
         if (data) {
           // Premium is active only if the flag is set AND the paid period hasn't
@@ -375,7 +397,7 @@ export const AppProvider = ({ children }) => {
 
   return (
     <AppContext.Provider value={{
-      isLoggedIn, authReady, user, canAccessAdmin,
+      isLoggedIn, authReady, user:account, canAccessAdmin, hasPro,
       loginUser, signupUser, googleLogin, resetPassword, resendVerification, logoutUser,
       favorites, toggleFavorite, isFavorite,
       searchHistory, logSearch,

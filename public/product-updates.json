@@ -1,5 +1,11 @@
 [
   {
+    "id": "creator-appearance-2027",
+    "title": "A new look for Creator Pro",
+    "body": "The Pro workspace now follows your light or dark preference with a new palette and quick access to social exports.",
+    "link": "/dashboard"
+  },
+  {
     "id": "pro-crops-2027",
     "title": "Save a layout for each client",
     "body": "Save crop presets on this device and frame each social size separately in Creator Pro.",

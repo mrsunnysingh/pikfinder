@@ -6,6 +6,7 @@ import App from './App.jsx';
 import './index.css';
 import './styles/tokens.css';
 import './styles/design-system.css';
+import './styles/creatorPro.css';
 import { AppProvider } from './context/AppContext.jsx';
 import { ToastProvider } from './components/Toast.jsx';
 import './i18n.js';

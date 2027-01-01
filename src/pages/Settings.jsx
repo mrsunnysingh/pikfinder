@@ -1,3 +1,4 @@
+import {auth} from '../firebase';
 import '../styles/accountPanel.css';
 import React, { useContext, useState } from 'react';
 import { AppContext } from '../context/AppContext';
@@ -74,8 +75,18 @@ export default function Settings() {
   const toggleNewsletter = async (val) => { setNewsletter(val); await saveExtras({ newsletter: val }); toast(val ? 'Subscribed to newsletter' : 'Unsubscribed', 'info'); };
 
   const copyPluginKey = async () => {
-    try { await navigator.clipboard.writeText(user?.uid || ''); toast('Pro key copied'); }
-    catch { toast('Select the key and copy it manually', 'error'); }
+    try {
+      let key=user?.uid;
+      if(user?.isAdmin){
+        const token=await auth.currentUser.getIdToken();
+        const response=await fetch('/api/razorpay/admin-plugin-key',{method:'POST',headers:{Authorization:'Bearer '+token}});
+        const result=await response.json();
+        if(!response.ok||!result.key){toast('Could not verify the admin account. Sign in again.','error');return}
+        key=result.key;
+      }
+      await navigator.clipboard.writeText(key);toast('Pro key copied');
+    }
+    catch { toast('Could not copy the key. Check clipboard access and retry.', 'error'); }
   };
 
   const inviteLink = `https://www.pikfinder.com/?ref=${user?.uid || ''}`;
@@ -214,7 +225,7 @@ export default function Settings() {
               <p className="settings-hint">Paste this into the PikFinder Figma plugin → “Activate” to unlock unlimited inserts.</p>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 1, maxWidth: 360 }}>
-              <input className="settings-input" style={{ flex: 1, fontFamily: 'monospace', fontSize: 12 }} value={user?.uid || ''} readOnly onFocus={(e) => e.target.select()} />
+              <input className="settings-input" style={{ flex: 1, fontFamily: 'monospace', fontSize: 12 }} value={user?.isAdmin?'Private Pro key':user?.uid || ''} readOnly onFocus={(e) => e.target.select()} />
               <button className="btn-outline" onClick={copyPluginKey}><Copy /> Copy</button>
             </div>
           </div>

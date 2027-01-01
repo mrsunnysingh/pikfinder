@@ -22,7 +22,7 @@ import ThemeToggle from '../ThemeToggle';
 
 
 export default function Sidebar({ open = false, onClose = () => {} }) {
-  const { canAccessAdmin:isAdmin } = useContext(AppContext);
+  const { canAccessAdmin:isAdmin,hasPro } = useContext(AppContext);
   const linkClass = ({ isActive }) => (isActive ? 'nav-item active' : 'nav-item');
 
   return (
@@ -37,7 +37,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
       </div>
 
       <div className="sidebar-scrollable">
-        <div className="sidebar-section-label">Workspace</div>
+        <div className="sidebar-section-label">{hasPro?'Creator Pro':'Workspace'}</div>
         <nav className="sidebar-nav">
           {isAdmin && (
             <NavLink to="/admin" className={linkClass} onClick={onClose}>

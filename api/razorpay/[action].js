@@ -173,12 +173,34 @@ async function verifyPayment(req, res) {
 // Public licence check for external surfaces (e.g. the Figma plugin). The "key"
 // is the user's Firebase uid, which premium users copy from their PikFinder
 // Settings. We only ever return a boolean entitlement — never any personal data.
+async function adminPluginKey(req,res){
+  res.setHeader('Cache-Control','private, no-store');
+  const user=await requireUser(req);
+  if(!user?.uid || user.uid!==process.env.ADMIN_UID)return json(res,403,{ok:false});
+  const db=getAdminDb();
+  if(!db)return json(res,503,{ok:false});
+  const ref=db.collection('privatePluginAccess').doc(user.uid);
+  const key=await db.runTransaction(async tx=>{
+    const saved=(await tx.get(ref)).data()?.key;
+    if(saved)return saved;
+    const value='PFA-'+crypto.randomBytes(24).toString('hex').toUpperCase();
+    tx.set(ref,{key:value});
+    return value;
+  });
+  return json(res,200,{ok:true,key});
+}
+
 async function verifyLicense(req, res) {
   const key = String((req.body && (req.body.key || req.body.license)) || req.query.key || '').trim();
   if (!key || key.length > 128) return json(res, 200, { ok: true, pro: false });
   try {
     const db = getAdminDb();
     if (!db) return json(res, 200, { ok: true, pro: false });
+    if(/^PFA-[A-F0-9]{48}$/.test(key)){
+      const uid=process.env.ADMIN_UID;
+      const saved=uid && (await db.collection('privatePluginAccess').doc(uid).get()).data()?.key;
+      return json(res,200,{ok:true,pro:!!saved && saved===key});
+    }
     const snap = await db.collection('users').doc(key).get();
     if (!snap.exists) return json(res, 200, { ok: true, pro: false });
     const u = snap.data() || {};
@@ -344,6 +366,7 @@ export default async function handler(req, res) {
   try {
     if (action === 'create-order') return await createOrder(req, res);
     if (action === 'verify-payment') return await verifyPayment(req, res);
+    if (action === 'admin-plugin-key') return await adminPluginKey(req,res);
     if (action === 'verify-license') return await verifyLicense(req, res);
     if (action === 'create-subscription') return await createSubscription(req, res);
     if (action === 'verify-subscription') return await verifySubscription(req, res);

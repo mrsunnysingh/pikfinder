@@ -1,0 +1,70 @@
+/* Plan-specific palette. The existing theme switch still owns light/dark mode. */
+html[data-pf-plan="pro"] {
+  --canvas:#f7f4ef;--surface:#fffefa;--surface-sunken:#eee8e1;
+  --ink:#281d31;--ink-muted:#675d6a;--rule:#dfd6cf;--rule-strong:#c4b7b5;
+  --accent:#774487;--accent-strong:#603270;--accent-btn:#5d306d;--accent-hover:#492356;
+  --accent-tint:#79429312;--on-accent:#fff;--header-glass:rgba(255,253,248,.94);
+  --pro-metal:#976021;--pro-edge:#c79b60;--pro-halo:#ede1ed;
+  --shadow-card:0 6px 24px #44234e0d;
+}
+html[data-pf-plan="pro"][data-theme="dark"] {
+  --canvas:#100e19;--surface:#1b1827;--surface-sunken:#14121e;
+  --ink:#f9f4eb;--ink-muted:#c4bbcf;--rule:#393244;--rule-strong:#554963;
+  --accent:#e7bd88;--accent-strong:#f5cc99;--accent-btn:#edc592;--accent-hover:#ffdbad;
+  --accent-tint:#f2c8901a;--on-accent:#23152b;--header-glass:rgba(23,20,33,.95);
+  --pro-metal:#efc48b;--pro-edge:#98764c;--pro-halo:#302139;
+  --shadow-card:0 8px 26px #0003;
+}
+html[data-pf-plan="pro"] :is(.site-header,.dashboard-header) {
+  background:var(--header-glass);border-bottom:1px solid var(--rule);backdrop-filter:blur(18px);
+}
+html[data-pf-plan="pro"] :is(.site-header,.dashboard-header)::after {
+  content:"";position:absolute;inset:auto 0 0;height:2px;pointer-events:none;
+  background:linear-gradient(100deg,transparent 2%,#986cb1 24%,#e2af69 63%,transparent 99%);
+}
+html[data-pf-plan="pro"] :is(.dashboard-main,.dashboard-content,.dashboard-layout) {
+  background-color:var(--canvas);color:var(--ink);
+}
+html[data-pf-plan="pro"] .dashboard-sidebar {
+  background:linear-gradient(165deg,var(--pro-halo),var(--surface) 34%);border-right:1px solid var(--rule);
+}
+html[data-pf-plan="pro"] .dashboard-sidebar .nav-item.active {
+  background:var(--accent-tint);color:var(--accent-strong);box-shadow:inset 3px 0 var(--pro-edge);
+}
+html[data-pf-plan="pro"] .dashboard-sidebar .sidebar-section-label {color:var(--pro-metal)}
+html[data-pf-plan="pro"] :is(.site-avatar-mark,.avatar-circle) {
+  outline:2px solid var(--pro-edge);outline-offset:2px;
+}
+html[data-pf-plan="pro"] .pf-dashboard .work-cover {
+  isolation:isolate;position:relative;overflow:hidden;border:1px solid #ffffff26;
+  padding:clamp(24px,4vw,54px);border-radius:24px;color:#fff7ed;
+  background:radial-gradient(ellipse at 96% 140%,#b77a57 0%,transparent 43%),
+    radial-gradient(ellipse at 77% 0%,#634075,transparent 51%),linear-gradient(120deg,#181224,#392445);
+  box-shadow:0 15px 40px #2713321a;
+}
+html[data-pf-plan="pro"] .pf-dashboard .work-cover::before {
+  content:"";position:absolute;pointer-events:none;z-index:-1;inset:-60% -20% -70% 48%;
+  background:repeating-radial-gradient(ellipse at center,transparent 0 17px,#ffda9e40 18px,transparent 19px 26px);
+  transform:rotate(-35deg) scaleX(.75);opacity:.68;
+}
+html[data-pf-plan="pro"] .work-cover .work-kicker {
+  color:#f6ce95;letter-spacing:.16em;text-transform:uppercase;font-weight:700;font-size:12px;
+}
+html[data-pf-plan="pro"] .work-cover h1 {
+  font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em;color:#fffaf1;
+}
+html[data-pf-plan="pro"] .work-cover>a {color:#281a30;background:#f8d9a8;padding:11px 18px;border-radius:30px;display:inline-flex;align-items:center;gap:10px}
+html[data-pf-plan="pro"] :is(.dash-core-item,.social-exports,.pf-feed) {
+  background-color:var(--surface);border:1px solid var(--rule);box-shadow:var(--shadow-card);
+}
+html[data-pf-plan="pro"] .social-exports {border-radius:22px}
+html[data-pf-plan="pro"] .social-exports>small {color:var(--pro-metal);font-weight:700;letter-spacing:.16em}
+html[data-pf-plan="pro"] .social-exports :is(button[aria-pressed=true],.sx-download) {
+  background:var(--accent-btn);color:var(--on-accent);border-color:var(--accent-btn);
+}
+html[data-pf-plan="pro"] .social-exports .sx-upload {background:var(--accent-tint);border-color:var(--pro-edge)}
+html[data-pf-plan="pro"] .social-exports input {accent-color:var(--accent-strong)}
+html[data-pf-plan="pro"] .pf-feed>a[data-unread=true]{box-shadow:inset 3px 0 var(--pro-edge);background:var(--accent-tint)}
+@media(min-width:1050px){
+  html[data-pf-plan="pro"] .site-avatar-btn::before{content:"PRO";font-size:10px;letter-spacing:.09em;font-weight:750;color:var(--pro-metal);margin-right:5px}
+}

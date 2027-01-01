@@ -1,3 +1,4 @@
+import {paintMotion} from './motion';
 export const duration=c=>(c.end-c.start)/c.speed;
 export const uid=()=>crypto.randomUUID();
 export const formats={'9:16':[9,16],'16:9':[16,9],'1:1':[1,1],'4:5':[4,5]};
@@ -52,7 +53,9 @@ export function paint(canvas,c,elapsed,brand){
   const [bg,ink]=styles[c.style];
   ctx.save();ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   const el=c.media?.el;
-  if(el){
+  if(c.design){
+    paintMotion(ctx,w,h,{...c.design,text:c.text,size:c.size,y:c.y},t);
+  }else if(el){
     const iw=el.videoWidth||el.naturalWidth,ih=el.videoHeight||el.naturalHeight;
     const scale=(c.fit==='cover'?Math.max:Math.min)(w/iw,h/ih)*(c.zoom?1+.12*t:1);
     ctx.drawImage(el,(w-iw*scale)/2,(h-ih*scale)/2,iw*scale,ih*scale);
@@ -82,7 +85,7 @@ export function paint(canvas,c,elapsed,brand){
   const progress=Math.min(1,elapsed*3);
   ctx.save();
   if(c.motion==='rise'){ctx.globalAlpha=progress;ctx.translate(0,(1-progress)*u*.05)}
-  copy(c.motion==='type'?Array.from(c.text).slice(0,Math.ceil(Array.from(c.text).length*Math.min(1,t*2))).join(''):c.text,h*c.y/100,u*c.size/100,ink,!!el);
+  if(!c.design)copy(c.motion==='type'?Array.from(c.text).slice(0,Math.ceil(Array.from(c.text).length*Math.min(1,t*2))).join(''):c.text,h*c.y/100,u*c.size/100,ink,!!el);
   ctx.restore();
   const time=c.start+elapsed*c.speed;
   const active=c.captions?.find(s=>time>=s.start&&time<s.end);

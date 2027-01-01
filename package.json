@@ -4,10 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/videoPlayer.mjs public/video-vendor && vite",
     "mcp": "node scripts/mcp-server.mjs",
     "mcp:test": "node scripts/mcp-server.mjs --test",
-    "build": "vite build && node prerender.mjs",
+    "build": "vite build && node prerender.mjs && node scripts/videoPlayer.mjs",
     "lint": "eslint .",
     "lint:community": "eslint src/community",
     "test:security": "firebase emulators:exec --only firestore \"node tests/firestore-security.test.mjs\"",

@@ -1,0 +1,43 @@
+.pv.pv{--panel:#19181f;--line:#35343e;--mint:#c4b6ff;--muted:#b3afc3;background:#101015;font-family:Inter,system-ui,sans-serif}
+.pv header .logo-word{font-size:20px;color:white;letter-spacing:-.055em}
+.pv header .logo-word-accent{color:#baabff}
+.pv .mv-product{font-size:13px;font-weight:500;border-left:1px solid #55515d;padding-left:12px;margin-left:4px;letter-spacing:0;color:#cdc8dd}
+.pv.pv .pv-accent{background:#7653e8;color:white;border-color:#926fff;box-shadow:inset 0 1px #ffffff18}
+.pv.pv .pv-accent:hover{background:#8868f4}
+.pv .pv-screen{background:radial-gradient(#312e3b 1px,transparent 1px) center/19px 19px,#111016}
+.pv .pv-track button{border-radius:8px}
+.pv .pv-library{border-right:1px solid var(--line)}
+.pv .pv-inspector{border-left:1px solid var(--line)}
+.pv .mv-edit .pv-row label{flex:1;text-transform:capitalize;font-size:12px}
+.pv .mv-gallery{width:min(1420px,94%);margin:clamp(24px,4vh,54px) auto 56px}
+.pv .mv-title{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.pv .mv-title h1{font-size:clamp(28px,3.3vw,50px);color:white;letter-spacing:-.055em;line-height:1.12;margin:7px 0 0}
+.mv-title small,.mv-info>small{font:600 11px monospace;letter-spacing:.13em;text-transform:uppercase;color:#bca6ff}
+.pv .mv-gallery nav{margin:20px 0 24px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.pv .mv-gallery nav button{background:none;color:#c3bfce;border:none;border-radius:28px;padding:9px 17px;font-weight:600;font-size:13px}
+.pv .mv-gallery nav button[aria-pressed=true]{background:#f4f2ff;color:#251845}
+.mv-catalog{display:grid;grid-template-columns:minmax(350px,.86fr) minmax(0,1.4fr);gap:28px;align-items:start}
+.mv-reel{position:sticky;top:16px;display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center;padding:24px;border-radius:24px;background:radial-gradient(ellipse at left top,#38304d,transparent 80%),#1c1b23;border:1px solid #373442}
+.pv .mv-cover,.pv .mv-grid button{position:relative;display:block;padding:0;overflow:hidden;background:none;border:0;border-radius:15px;color:white;text-align:left}
+.mv-gallery canvas,.mv-modal canvas{display:block;width:100%;height:auto}
+.mv-cover span{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;padding:8px 16px;background:#14121dc9;color:white;border:1px solid #ffffff66;border-radius:30px}
+.pv .mv-info h2{font-size:clamp(21px,2vw,36px);line-height:1.04;letter-spacing:-.055em;margin:12px 0}
+.mv-swatches{display:flex;margin:20px 0}
+.mv-swatches i{height:26px;width:26px;border-radius:50%;border:2px solid #26232e;margin-right:-3px}
+.mv-info .pv-row{margin-top:20px;justify-content:space-between;max-width:145px}
+.mv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 14px}
+.pv .mv-grid button{border-radius:0;overflow:visible}
+.mv-grid canvas{border-radius:12px;transition:transform .2s}
+.mv-grid button:hover canvas{transform:translateY(-4px)}
+.mv-grid button[aria-pressed=true] canvas{outline:2px solid #b8a0ff;outline-offset:3px}
+.mv-grid span{display:block;padding:10px 1px 0;font-weight:600}
+.mv-grid small{position:absolute;top:7px;right:7px;padding:3px 6px;font-size:9px;font-weight:700;letter-spacing:.07em;background:#11101ad9;border-radius:6px}
+.pv .mv-modal{margin:auto;background:#1d1b26;color:white;border:1px solid #4f475f;border-radius:20px;width:min(93vw,410px);padding:18px}
+.mv-modal::backdrop{background:#090812c9;backdrop-filter:blur(8px)}
+.mv-modal .pv-row{justify-content:space-between}
+.mv-player{margin:12px auto 0;position:relative;width:min(100%,35vh);aspect-ratio:9/16;overflow:hidden;border-radius:10px}
+.mv-player>div,.mv-player hyperframes-player{position:absolute;inset:0;display:block;width:100%;height:100%}
+@media(max-width:1060px){.mv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.mv-reel{padding:16px;gap:12px}}
+@media(max-width:780px){.mv-catalog{display:block}.mv-reel{position:static;grid-template-columns:minmax(0, .9fr) minmax(0,1fr);margin-bottom:24px;gap:18px}.mv-cover{width:min(100%,185px);justify-self:center}.mv-grid{gap:15px 10px}.pv .mv-gallery nav{margin-block:14px}.mv-info .pv-row{margin-top:12px}.mv-swatches{margin:14px 0}.pv .mv-info button{padding:8px}.pv .mv-gallery{margin-top:20px}}
+@media(max-width:460px){.mv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pv .mv-reel{padding:12px}.pv .mv-gallery nav button{padding:8px 10px}.mv-info p{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.mv-grid button:hover canvas{transform:none}}

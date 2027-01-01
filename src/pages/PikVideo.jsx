@@ -1,3 +1,6 @@
+import Logo from '../components/Logo';
+import MotionGallery from '../video/MotionGallery';
+import {downloadProject} from '../video/hyperframes';
 import {useState,useRef,useEffect,useContext} from 'react';
 import {Link} from 'react-router-dom';
 import {Play,Pause,Scissors,ArrowLeft,ArrowRight,Trash,DownloadSimple,UploadSimple,Copy,FilmStrip} from '@phosphor-icons/react';
@@ -8,6 +11,7 @@ import {searchMedia} from '../lib/mediaApi';
 import {asset,fromAsset,title,formats,styles,uid,duration,paint,play,dimensions,seek,stopAll} from '../video/engine';
 import {draft,pack,unpack,speech} from '../video/project';
 import '../styles/pikVideo.css';
+import '../styles/motionGallery.css';
 
 const stamp=n=>Math.max(0,n).toFixed(1)+'s';
 const emptyBrand={name:'',color:'#ffffff',logo:null};
@@ -23,7 +27,7 @@ export default function PikVideo(){
   const {hasPro}=useContext(AppContext);
   const [clips,set]=useState([]),[index,pick]=useState(0),[position,at]=useState(0),[ratio,shape]=useState('9:16');
   const [brand,style]=useState(emptyBrand),[music,track]=useState(null),[volume,mix]=useState(.35);
-  const [panel,tab]=useState('Media'),[query,search]=useState(''),[results,found]=useState([]),[script,write]=useState(''),[language,lang]=useState('English');
+  const [panel,tab]=useState('Templates'),[query,search]=useState(''),[results,found]=useState([]),[script,write]=useState(''),[language,lang]=useState('English');
   const [busy,lock]=useState(''),[status,say]=useState(''),[ai,enabled]=useState(false),[quality,resolution]=useState(720),[small,compress]=useState(false);
   const [cursor,move]=useState(null),[undo,remember]=useState([]);
   const canvas=useRef(),engine=useRef({}),resources=useRef(new Set()),controller=useRef(),running=useRef(false);
@@ -31,7 +35,7 @@ export default function PikVideo(){
   const current=cursor?.i??index;
   const clock=clips.slice(0,current).reduce((v,c)=>v+duration(c),0)+(cursor?.t??position);
   const watching=busy==='Playing'||busy==='Exporting';
-  const proOnly=!hasPro&&(brand.name||brand.logo||clips.some(c=>themes.indexOf(c.style)>1||c.motion==='type'||c.captions?.length||c.cutout));
+  const proOnly=!hasPro&&(brand.name||brand.logo||clips.some(c=>c.design?.pro||themes.indexOf(c.style)>1||c.motion==='type'||c.captions?.length||c.cutout));
   function register(a){resources.current.add(a);return a}
   useEffect(()=>{
     fetch('/api/ai/creator',{cache:'no-store'}).then(r=>r.json()).then(d=>enabled(d.enabled===true)).catch(()=>{});
@@ -126,15 +130,29 @@ export default function PikVideo(){
       }
     });
   }
+  function useDesign(item){
+    if(item.pro&&!hasPro)return;
+    if(clips.length>37){say('Make room for three more clips first.');return}
+    if(!clips.length)shape('9:16');
+    add(item.scenes.map(design=>({...title(design.text,'Classic'),end:3,fade:false,design,name:item.name})));
+    tab('Media');
+  }
+  const motionClips=clips.filter(c=>c.design);
+  function exportMotion(){
+    task('Preparing HyperFrames project',()=>downloadProject(motionClips.map(c=>({
+      ...c.design,text:c.text,size:c.size,y:c.y,seconds:duration(c)
+    })),...dimensions(ratio,hasPro?1080:720)));
+  }
   function addScript(){
     const rows=script.split('\n').map(s=>s.trim()).filter(Boolean);
     if(rows.some(t=>t.length>110)){say('Use up to 110 characters per line.');return}
     add(rows.map((text,i)=>title(text,themes[i%(hasPro?themes.length:2)])));
   }
-  const back=()=>{const last=undo.at(-1);set(last.clips);select(last.index,last.position);remember(undo.slice(0,-1))};
+  const back=()=>{tab('Media');const last=undo.at(-1);set(last.clips);select(last.index,last.position);remember(undo.slice(0,-1))};
   const upgrade=<Link to="/pricing">Unlock with Creator Pro ↗</Link>;
   return <div className="pv">
-    <header><Link to="/" aria-label="Return to PikFinder"><FilmStrip size={28} weight="fill"/>PikVideo</Link>
+    <header><Link to="/" aria-label="Return to PikFinder"><Logo size={30} animated={false}/><span className="mv-product">Video</span></Link>
+      <button disabled={!!busy} aria-pressed={panel==='Templates'} onClick={()=>tab(panel==='Templates'?'Media':'Templates')}>{panel==='Templates'?'Editor':'Templates'}</button>
       <select aria-label="Canvas ratio" disabled={!!busy} value={ratio} onChange={e=>shape(e.target.value)}>{Object.keys(formats).map(r=><option key={r}>{r}</option>)}</select>
       <button onClick={back} disabled={!!busy||!undo.length}>Undo</button>
       <button disabled={!!busy||!clips.length} onClick={()=>task('Saving',async()=>{
@@ -144,7 +162,8 @@ export default function PikVideo(){
       <button className="pv-accent" disabled={!!busy||!clips.length} onClick={()=>tab('Export')}><DownloadSimple/>Export</button>
     </header>
     <div className="pv-status" role="status">{busy?busy+(busy==='Exporting'?' in real time. Keep this tab visible.':'…'):status||'Local project · Save before leaving'}</div>
-    <div className="pv-layout">
+    {panel==='Templates'&&<MotionGallery hasPro={hasPro} use={useDesign} onUpload={()=>tab('Media')}/>}
+    <div className="pv-layout" style={panel==='Templates'?{display:'none'}:undefined}>
       <fieldset className="pv-library" disabled={!!busy}>
         <nav>{['Media','Stock','Script','Brand','Export'].map(name=><button key={name} aria-pressed={panel===name} onClick={()=>tab(name)}>{name}</button>)}</nav>
         {panel==='Media'&&<>
@@ -194,6 +213,11 @@ export default function PikVideo(){
           <label>Colour<input type="color" value={brand.color} onChange={e=>style({...brand,color:e.target.value})}/></label>
           </>:upgrade}<button onClick={()=>style(emptyBrand)}>Clear branding</button></>}
         {panel==='Export'&&<>
+          {motionClips.length>0&&<>
+            <h2>HyperFrames project</h2>
+            <p>Download {motionClips.length} editable motion titles. Other clips, overlays, fades, branding and audio are only included in the video export.</p>
+            <button disabled={!!proOnly} onClick={exportMotion}>Download project ZIP</button>
+          </>}
           <h2>Export video</h2><p>Full timeline · {stamp(total)} · {ratio}</p>
           <select aria-label="Resolution" value={hasPro?quality:720} onChange={e=>resolution(+e.target.value)}>
             <option value="720">720p</option><option disabled={!hasPro} value="1080">1080p · Pro</option><option disabled={!hasPro} value="2160">2160p · Pro</option>
@@ -249,8 +273,14 @@ export default function PikVideo(){
           </details>
           <h2>Text overlay</h2>
           <textarea aria-label="Overlay" rows={2} maxLength={160} value={selected.text} onChange={e=>edit({text:e.target.value})}/>
+          {selected.design?<div className="mv-edit">
+            <label>Series<input maxLength={42} value={selected.design.label} onChange={e=>edit({design:{...selected.design,label:e.target.value}})}/></label>
+            <label>Footer / offer<input maxLength={45} value={selected.design.sub} onChange={e=>edit({design:{...selected.design,sub:e.target.value}})}/></label>
+            <div className="pv-row">{['paper','ink','accent'].map(k=><label key={k}>{k}<input type="color" value={selected.design[k]} onChange={e=>edit({design:{...selected.design,[k]:e.target.value}})}/></label>)}</div>
+            <button onClick={()=>change(clips.map(c=>c.design?{...c,design:{...c.design,...Object.fromEntries(['paper','ink','accent','label','sub'].map(k=>[k,selected.design[k]]))}}:c),index,position)}>Apply palette & labels to all titles</button>
+          </div>:<>
           <div className="pv-row">{themes.map((theme,i)=><button key={theme} aria-pressed={selected.style===theme} disabled={!hasPro&&i>=2} style={{background:styles[theme][0],color:styles[theme][1]}} onClick={()=>edit({style:theme})}>{theme}{i>=2?' · Pro':''}</button>)}</div>
-          <select aria-label="Text animation" value={selected.motion} onChange={e=>edit({motion:e.target.value})}><option value="none">Still</option><option value="rise">Rise</option><option value="type" disabled={!hasPro}>Typewriter · Pro</option></select>
+          <select aria-label="Text animation" value={selected.motion} onChange={e=>edit({motion:e.target.value})}><option value="none">Still</option><option value="rise">Rise</option><option value="type" disabled={!hasPro}>Typewriter · Pro</option></select></>}
           <Range label="Text size" min={2} max={14} value={selected.size} set={size=>edit({size})}/>
           <Range label="Position" min={8} max={92} value={selected.y} set={y=>edit({y})}/>
           {selected.kind==='photo'&&hasPro&&<button onClick={()=>task('Removing photo background',async()=>{
@@ -269,7 +299,7 @@ export default function PikVideo(){
         </>}
       </fieldset>
     </div>
-    <fieldset className="pv-timeline" disabled={!!busy}>
+    <fieldset className="pv-timeline" hidden={panel==='Templates'} disabled={!!busy}>
       <div className="pv-row"><strong>Timeline</strong>
         <button aria-label="Move earlier" disabled={!index} onClick={()=>swap(-1)}><ArrowLeft/></button>
         <button aria-label="Move later" disabled={index>=clips.length-1} onClick={()=>swap(1)}><ArrowRight/></button>
@@ -280,7 +310,7 @@ export default function PikVideo(){
       </div>
       <div className="pv-track">
         {!clips.length&&<p>Import media or start with a reel.</p>}
-        {clips.map((c,i)=><button key={c.id} style={{width:Math.min(380,Math.max(106,duration(c)*30)),background:styles[c.style][0],color:styles[c.style][1]}} aria-pressed={i===current} onClick={()=>select(i)}>
+        {clips.map((c,i)=><button key={c.id} style={{width:Math.min(380,Math.max(106,duration(c)*30)),background:c.design?.paper||styles[c.style][0],color:c.design?.ink||styles[c.style][1]}} aria-pressed={i===current} onClick={()=>select(i)}>
           <b>{i+1}. {c.kind==='title'?c.text:c.name}</b><small>{c.kind} · {stamp(duration(c))}</small>
           {i===current&&<i style={{left:100*(cursor?.t??position)/duration(c)+'%'}}/>}
         </button>)}

@@ -14,7 +14,7 @@ Existing plan pricing stays unchanged. The site uses the existing Pro and admin 
 2. In Vercel, open PikFinder > Settings > Environment Variables. Add PIKFINDER_AI_KEY as a sensitive production variable with an OpenAI API project key. Optional PIKFINDER_AI_MODEL overrides gpt-4.1-mini. Choose a vision and text model supporting the Responses API. Redeploy Vercel. The existing Cloudflare /api proxy forwards requests.
 3. Firebase Admin and ADMIN_UID must already be configured. GET /api/ai/creator reports feature availability from key presence, not account balance. POST checks the Firebase token and current Pro status or server admin identity before reserving quota. No payment is captured by this endpoint. Buying one guest document does not grant Pro.
 4. Firestore creatorAiUsage counts up to 10 requests per account and 200 total per UTC day via server transactions. Provider failures after reservation count. These are request caps, not a currency budget. Use a separate provider project and monitor spend. Remove the key and redeploy to disable the new features.
-5. Only pressing Generate sends a reduced JPEG with optional brief, or up to 4500 characters of OCR text. The app stores usage counts, not prompts. The provider request uses store=false. Avoid sensitive inputs and review generated copy before publishing. Update the production privacy notice before enabling.
+5. Only pressing Generate sends a reduced JPEG with optional brief, or up to 4500 characters of OCR text. The app stores usage counts, not prompts. The provider request uses store=false. Avoid sensitive inputs and review generated copy before publishing. The privacy page describes optional Creator AI processing.
 
 ## PikCircle
 

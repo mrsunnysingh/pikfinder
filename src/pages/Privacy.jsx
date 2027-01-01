@@ -18,7 +18,7 @@ export default function Privacy() {
       </header>
 
       <div className="legal-container">
-        <p className="legal-updated">Last updated 27 December 2026</p>
+        <p className="legal-updated">Last updated 1 January 2027</p>
 
         <h2>1. Information we collect</h2>
         <ul>
@@ -36,6 +36,10 @@ export default function Privacy() {
         <p>Image to Link stores a compressed image in Firestore with your account ID and link details until you delete it or it is removed. Anyone with the URL can access the image. Deletion cannot remove copies others have saved.</p>
         <h2>4. Service providers</h2>
         <p>Cloudflare and Vercel handle hosting and API requests. Media searches can pass search terms to providers such as Unsplash, Pexels, Pixabay and Openverse. Google provides Firebase, fonts and optional measurement. AI features may send prompts to Google Gemini. Zoho integrations access authorised records and Razorpay processes checkout. External services may receive technical information such as your IP address and browser type.</p>
+        <h3>Optional Creator AI</h3>
+        <p>When you choose Generate in Creator AI, PikFinder sends a reduced copy of the image and any brief you enter, or the extracted text in the editor, to OpenAI. The request asks OpenAI not to store the response. The provider may retain data under its own policies. Avoid sending sensitive information. We keep daily account usage counts to enforce limits. Local batch exports and colour downloads do not require this service.</p>
+        <h3>PikCircle badge reviews</h3>
+        <p>If you apply for a creator badge, we check email verification status, profile details, your portfolio link and approved posts. We record the request, review decision and any reviewer feedback. A paid plan is not required.</p>
         <h2>5. Cookies and advertising choices</h2>
         <p>Essential storage supports sign-in, preferences, saved work and your privacy choices. Optional Google measurement is off by default. You can reject optional services and still use free tools. We store your choice in this browser for up to 180 days when storage is available.</p>
         <ul>

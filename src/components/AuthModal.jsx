@@ -1,6 +1,6 @@
 import { useContext, useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { X, EnvelopeSimple, CheckCircle, ArrowLeft, User, LockKey, Eye, EyeSlash } from '@phosphor-icons/react';
+import { Pause, Play, X, EnvelopeSimple, CheckCircle, ArrowLeft, User, LockKey, Eye, EyeSlash } from '@phosphor-icons/react';
 import '../styles/authPanel.css';
 import Logo from './Logo';
 import { AppContext } from '../context/AppContext';
@@ -221,10 +221,7 @@ export default function AuthModal() {
       <div className="modal-content auth-modal-content pf-auth" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={isLogin ? 'Log in to PikFinder' : 'Create your PikFinder account'}>
         <button className="close-modal" onClick={() => toggleAuthModal()} aria-label="Close"><X /></button>
 
-        <aside className="pf-auth-art" aria-hidden="true">
-          <span>PIKFINDER / STUDIO</span>
-          <strong>{isLogin ? 'Back to your canvas.' : 'Make it yours.'}</strong>
-        </aside>
+        <AuthFilm isLogin={isLogin} />
         <div className="pf-auth-fields" key={authMode}>
         <div className="auth-header">
           <div className="logo">
@@ -332,5 +329,43 @@ export default function AuthModal() {
         </div>
       </div>
     </div>
+  );
+}
+
+function AuthFilm({isLogin}) {
+  const film=useRef(null);
+  const [playing,setPlaying]=useState(false);
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    const video=film.current;
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const small=window.matchMedia('(max-width:780px) and (max-height:640px)');
+    function sync(){
+      if(small.matches){video.pause();return}
+      if(!video.hasAttribute('src'))video.src='/media/pikfinder-dusk.mp4';
+      if(motion.matches || navigator.connection?.saveData)video.pause();
+      else video.play().catch(()=>{});
+    }
+    sync();
+    motion.addEventListener('change',sync);
+    small.addEventListener('change',sync);
+    return ()=>{
+      motion.removeEventListener('change',sync);
+      small.removeEventListener('change',sync);
+    };
+  },[]);
+  return (
+    <aside className="pf-auth-art" aria-label="PikFinder landscape">
+      <video ref={film} muted loop playsInline disablePictureInPicture aria-hidden="true" preload="metadata"
+        onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onError={()=>setFailed(true)} />
+      <div className="pf-film-bar">
+        <span>PIKFINDER</span>
+        {!failed && <button type="button" aria-label={playing?'Pause background video':'Play background video'}
+          onClick={()=>playing?film.current.pause():film.current.play().catch(()=>setFailed(true))}>
+          {playing?<Pause size={15} weight="fill"/>:<Play size={15} weight="fill"/>}
+        </button>}
+      </div>
+      <strong>{isLogin ? 'Back to your canvas.' : 'Make it yours.'}</strong>
+    </aside>
   );
 }

@@ -1,5 +1,11 @@
 [
   {
+    "id": "video-track-ruler",
+    "title": "Photo templates and a new timeline",
+    "body": "Choose from 12 reel layouts, replace sample shots and scrub across video and audio tracks.",
+    "link": "/video-editor"
+  },
+  {
     "id": "reel-shot-plans",
     "title": "Turn your photos into a timed reel",
     "body": "Pick a travel, wedding or business reel. Upload your shots or search for photos, videos and sound effects in PikVideo.",
@@ -15,12 +21,6 @@
     "id": "pikvideo-home-export-v2",
     "title": "Start a reel from the homepage",
     "body": "Pick a motion template or bring your own clips. Track export progress and preview your video before downloading.",
-    "link": "/video-editor"
-  },
-  {
-    "id": "motion-library-01",
-    "title": "12 motion templates in PikVideo",
-    "body": "Choose a three-scene reel, change its colours and text, then export a video or save its motion titles for HyperFrames. Four designs are free.",
     "link": "/video-editor"
   },
   {

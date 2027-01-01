@@ -1,7 +1,7 @@
 
-import {collections} from '../video/collections';
+import {plans,cover,looks} from '../video/reelCatalog';
 import Logo from '../components/Logo';
-import MotionGallery,{Poster} from '../video/MotionGallery';
+import MotionGallery from '../video/MotionGallery';
 import {downloadProject} from '../video/hyperframes';
 import {useState,useRef,useEffect,useContext} from 'react';
 import {Link} from 'react-router-dom';
@@ -52,8 +52,7 @@ export default function PikVideo(){
   const {hasPro}=useContext(AppContext);
   const [entry]=useState(()=>{
     const params=new URLSearchParams(window.location.search);
-    const item=collections.find(t=>!t.pro&&String(t.id)===params.get('template'));
-    return {rows:item?item.scenes.map(design=>({...title(design.text,'Classic'),end:3,fade:false,design,name:item.name})):[],edit:!!item||params.get('start')==='blank'};
+    return {rows:[],edit:params.get('start')==='blank',reel:params.get('reel')};
   });
   const [exporting,showExport]=useState(false);
   const [clips,set]=useState(entry.rows),[index,pick]=useState(0),[position,at]=useState(0),[ratio,shape]=useState('9:16');
@@ -69,7 +68,7 @@ export default function PikVideo(){
     return ()=>query.removeEventListener('change',update);
   },[]);
   const [detailsOpen,toggleDetails]=useState(true);
-  const [hover,highlight]=useState(null);
+  const [reel,openReel]=useState(entry.reel);
   const [drag,dragging]=useState(false);
   const activeTool=compact&&inspect&&clips[index]?'Edit':panel;
   const [redo,future]=useState([]),[zoom,scaleTrack]=useState(1);
@@ -81,12 +80,21 @@ export default function PikVideo(){
   const clock=clips.slice(0,current).reduce((v,c)=>v+duration(c),0)+(cursor?.t??position);
   const watching=busy==='Playing';
   const proOnly=!hasPro&&(brand.name||brand.logo||clips.some(c=>c.design?.pro||themes.indexOf(c.style)>1||c.motion==='type'||c.captions?.length||c.cutout));
+  const px=64*zoom,step=zoom<1?2:1;
+  function jump(seconds){
+    let t=seconds;
+    for(let i=0;i<clips.length;i++){
+      const len=duration(clips[i]);
+      if(t<len||i===clips.length-1){select(i,Math.max(0,Math.min(t,len-.001)));return}
+      t-=len;
+    }
+  }
   useEffect(()=>{
-    const row=strip.current,clip=row?.children[current];
-    if(!clip||!clips.length||panel==='Templates')return;
-    const box=clip.getBoundingClientRect(),view=row.getBoundingClientRect();
-    if(box.left<view.left||box.right>view.right)row.scrollLeft+=box.left-view.left-(row.clientWidth-box.width)/2;
-  },[current,panel,zoom,clips.length]);
+    const row=strip.current;
+    if(!row||panel==='Templates')return;
+    const x=clock*px;
+    if(x<row.scrollLeft||x>row.scrollLeft+row.clientWidth-4)row.scrollLeft=Math.max(0,x-row.clientWidth*.25);
+  },[clock,panel,px]);
   useEffect(()=>{if(settings.current)settings.current.scrollTop=0},[index,inspect,section]);
   useEffect(()=>{if(library.current)library.current.scrollTop=0},[panel]);
   function editClip(i){
@@ -196,21 +204,14 @@ export default function PikVideo(){
         if(!video&&!file.type.startsWith('image/'))throw Error('Choose photos or videos only.');
         const media=register(await asset(file,video?'video':'photo'));
         rows.push({...fromAsset(media),end:Math.min(plan.times[i],media.length),
-          volume:0,zoom:!video,pan:i%2?1:-1,fade:false,size:6,
+          look:looks[plan.id],volume:0,zoom:!video,pan:i%2?1:-1,fade:false,size:looks[plan.id]==='bold'?9:6,y:looks[plan.id]==='invitation'?50:74,
           text:i===0?plan.first:i===slots.length-1?plan.last:'',
           sourceLink:source?.originalUrl,credit:source?.creator||source?.source});
       }
       if(sound)track(register(await asset(sound,'audio')));
       if(!clips.length)shape(plan.ratio);
-      add(rows);tab('Media');say('Edit the opening and closing titles under Text. Clip audio starts muted.');
+      openReel(null);add(rows);tab('Media');say('Edit the opening and closing titles under Text. Clip audio starts muted.');
     });
-  }
-  function useDesign(item){
-    if(item.pro&&!hasPro)return;
-    if(clips.length>37){say('Make room for three more clips first.');return}
-    if(!clips.length)shape('9:16');highlight(null);
-    add(item.scenes.map(design=>({...title(design.text,'Classic'),end:3,fade:false,design,name:item.name})));
-    tab('Media');
   }
   const motionClips=clips.filter(c=>c.design);
   function exportMotion(){
@@ -261,7 +262,7 @@ export default function PikVideo(){
       <button aria-label="Export video" className="pv-accent" disabled={!!busy||!clips.length} onClick={()=>{if(panel==='Templates')tab('Media');showExport(true)}}><DownloadSimple/><span>Export</span></button>
     </header>
     <div className="pv-status" role="status">{busy?busy+'…':status}</div>
-    {panel==='Templates'&&<MotionGallery locked={!!busy} build={buildReel} hasPro={hasPro} use={useDesign} onUpload={()=>{inspecting(false);tab('Media')}}/>}
+    {panel==='Templates'&&<MotionGallery locked={!!busy} build={buildReel} initialId={reel} onUpload={()=>{inspecting(false);tab('Media')}}/>}
     <div className="pv-layout" style={panel==='Templates'?{display:'none'}:undefined}>
       <nav aria-label="Editor tools" className="vd-tools">
         {Object.entries(tools).map(([key,Icon])=><button key={key} disabled={!!busy||(key==='Edit'&&!selected)} data-tool={key}
@@ -335,9 +336,9 @@ export default function PikVideo(){
             </div>
             <div className="cut-picks">
               <div><strong>Quick starts</strong><button onClick={()=>tab('Templates')}>All templates <ArrowRight/></button></div>
-              <div>{collections.filter(item=>!item.pro).slice(0,3).map(item=>
-                <button key={item.id} onMouseEnter={()=>highlight(item.id)} onMouseLeave={()=>highlight(null)} onFocus={()=>highlight(item.id)} onBlur={()=>highlight(null)} onClick={()=>useDesign(item)}>
-                  <Poster item={item} active={hover===item.id}/>{item.name}
+              <div>{plans.slice(0,3).map(item=>
+                <button key={item.id} onClick={()=>{openReel(item.id);tab('Templates')}}>
+                  <img alt="" style={{width:'100%',height:'16cqh',objectFit:'cover',borderRadius:8}} src={cover(item)}/>{item.name}
                 </button>)}</div>
             </div>
           </div>}
@@ -420,15 +421,22 @@ export default function PikVideo(){
         <button className="vd-clear" disabled={!clips.length} onClick={()=>{if(window.confirm('Clear all clips from this edit?'))change([],0)}}>Clear clips</button>
         <div className="vd-zoom"><button aria-label="Zoom timeline out" disabled={zoom<=.5} onClick={()=>scaleTrack(zoom-.25)}><Minus/></button><span>{zoom*100}%</span><button aria-label="Zoom timeline in" disabled={zoom>=3} onClick={()=>scaleTrack(zoom+.25)}><Plus/></button></div>
       </div>
-      <div className="pv-track" ref={strip}>
-        {!clips.length&&<p>Import media or start with a reel.</p>}
-        {clips.map((c,i)=><button key={c.id} style={{width:Math.min(680,Math.max(126,duration(c)*36*zoom+56)),background:c.design?.paper||styles[c.style][0],color:c.design?.ink||styles[c.style][1]}} aria-pressed={i===current} onClick={()=>editClip(i)}>
-          <Thumbnail clip={c}/>
-          <b>{i+1}. {c.kind==='title'?c.text:c.name}</b><small>{c.kind} · {stamp(duration(c))}</small>
-          {i===current&&<i style={{left:100*(cursor?.t??position)/duration(c)+'%'}}/>}
-        </button>)}
+      <div className="cut-tracks">
+        <div className="cut-labels"><small>SEC</small><b>V1</b><button title="Open soundtrack controls" onClick={()=>{inspecting(false);tab('Media');requestAnimationFrame(()=>library.current?.querySelector('input[accept="audio/*"]')?.closest('label')?.scrollIntoView({block:'nearest'}))}}>A1</button></div>
+        <div className="cut-scroll" ref={strip}>
+         <div className="cut-sequence" style={{width:total*px}}>
+          <div className="cut-scale" style={{'--tick':px*step/4+'px'}}>
+           {Array.from({length:Math.min(2000,Math.ceil(total/step))},(_,i)=><span key={i} style={{left:i*step*px}}>{Math.floor(i*step/60)}:{String(i*step%60).padStart(2,'0')}</span>)}
+           <input type="range" aria-label="Scrub timeline" min={0} max={total||1} step=".01" value={clock} onChange={e=>jump(+e.target.value)}/>
+          </div>
+          <div className="cut-video">{clips.map((c,i)=><button key={c.id} title={(c.text||c.name)+' · '+stamp(duration(c))} aria-label={'Edit '+(i+1)+' '+c.name} style={{width:duration(c)*px}} aria-pressed={i===current} onClick={()=>editClip(i)}>
+            <Thumbnail clip={c}/><span>{c.kind==='title'?c.text:c.name}<small>{stamp(duration(c))}</small></span>
+          </button>)}</div>
+          <div className={'cut-sound'+(music?' has-track':'')}>{music?music.file.name+' · '+stamp(total):'No soundtrack'}</div>
+          <i className="cut-head" style={{left:clock*px}}/>
+         </div>
+        </div>
       </div>
-      {music&&<div className="pv-audio">♫ {music.file.name} · {stamp(total)}</div>}
     </fieldset>
   </div>
 }

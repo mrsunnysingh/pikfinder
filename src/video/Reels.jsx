@@ -1,17 +1,7 @@
+import {plans,cover,sample} from './reelCatalog';
 import {useState,useEffect,useRef} from 'react';
 import {searchMedia} from '../lib/mediaApi';
 import './reels.css';
-
-const plans=[
- ['Autumn postcard','16:9','Wind','autumn leaves|walking boots|friends city walk|street cafe|tram window|city sunset',[2,1,1.5,1,1.5,3],'October in Prague','Until next time'],
- ['Weekend in Manali','9:16','Waves','mountain highway|car window mountains|pine forest|hot tea|mountain hiking|snow peaks|bonfire',[1.6,.8,.8,.8,1.6,2.4,2],'48 hours in Manali','Save this getaway'],
- ['Save the date','9:16','Wind','marigold flowers|wedding rings|indian wedding couple|wedding palace|wedding lights',[2,1.5,3,2,3.5],'Aanya & Kabir','14 February · Jaipur'],
- ['Birthday rewind','9:16','Camera','birthday balloons|friends laughing|polaroid friends|birthday cake|birthday candles|group hug',[1.5,1,1,1,1.5,3],'Happy birthday, Riya','Here’s to 25'],
- ['Café launch','9:16','Rain','coffee shop entrance|espresso pouring|croissant|latte art|cafe interior',[2,1,1,1.5,3],'Now brewing','Sector 17 · Open daily'],
- ['Sneaker drop','9:16','Whoosh','white sneaker|shoe details|tying sneakers|street fashion shoes|sneaker collection',[1.5,.75,.75,1.5,2.5],'The daily pair','Shop the drop'],
- ['Apartment tour','16:9','Wind','modern building|living room|modern kitchen|master bedroom|apartment balcony',[2,2,1.5,1.5,3],'2 BHK · Mohali','Message for a tour'],
- ['Fitness progress','9:16','Impact','gym shoes|gym warmup|barbell|weight lifting|gym athlete',[1,.75,.75,1.5,2],'Day one','Day 30 · Keep going']
-].map(([name,ratio,sound,list,times,first,last])=>({name,ratio,sound,shots:list.split('|'),times,first,last}));
 
 // Local, non-musical Foley and ambient noise. Keep the generated WAV in the draft.
 const sounds=['Wind','Rain','Waves','Whoosh','Camera','Impact','Vinyl crackle','White noise'];
@@ -82,44 +72,81 @@ function Tile({file}){
  useEffect(()=>{const src=URL.createObjectURL(file);set(src);return ()=>URL.revokeObjectURL(src)},[file]);
  return file.type.startsWith('video')?<video muted playsInline preload="metadata" src={url}/>:<img src={url} alt=""/>;
 }
-export function Reels({build,locked}){
+export function Reels({build,locked,initialId}){
  const [plan,choose]=useState(null),[slots,fill]=useState([]),[index,select]=useState(0),[sound,mix]=useState(null),[working,wait]=useState(false),[error,warn]=useState(''),[keyword,search]=useState('');
- const covers=['1470770841072-f978cf4d019e','1464822759023-fed622ff2c3b','1519741497674-611481863552','1464349095431-e9a21285b5f3','1442512595331-e89e73853f31','1542291026-7eec264c27ff','1600210492486-724fe5c67fb0','1534438327276-14e5300c3a48'];
- function start(p){choose(p);select(0);fill(Array(p.shots.length).fill(null));mix(null);warn('')}
+ 
+ function start(p){
+   choose(p);select(0);mix(null);warn('');
+   fill(p.shots.map((shot,i)=>({demo:true,url:i===0?sample(p):null,shot})));
+ }
+ useEffect(()=>{const p=plans.find(x=>String(x.id)===String(initialId));if(p)start(p)},[initialId]);
+ useEffect(()=>{
+   if(!plan)return;
+   let cancelled=false;
+   const controller=new AbortController();
+   async function load(){
+    for(const [i,shot] of plan.shots.entries()){
+     if(cancelled)return;
+     try{
+      const data=await searchMedia(shot,{type:'photo',perPage:5,signal:controller.signal});
+      const source=data.results.find(r=>!r.attributionRequired&&r.thumbnail);
+      if(!source)continue;
+      if(!cancelled)fill(old=>old.map((s,j)=>j===i&&s?.demo?{...s,source,url:source.thumbnail}:s));
+     }catch{continue}
+    }
+   }
+   load();return ()=>{cancelled=true;controller.abort()};
+ },[plan]);
+ async function create(){
+   wait(true);warn('');
+   const next=slots.slice();
+   try{
+    for(const [i,s] of slots.entries()){
+     if(!s||s.file)continue;
+     try{
+      const source=s.source||{preview:s.url,title:s.shot,originalUrl:'https://unsplash.com',creator:'Unsplash'};
+      next[i]={file:await download(source,'photo'),source};
+     }catch{next[i]=null}
+    }
+    fill(next);
+    if(next.includes(null)){select(next.indexOf(null));warn('Replace unavailable shots or retry stock fill.');return}
+    build(plan,next,sound);
+   }finally{wait(false)}
+ }
  function upload(files){
    const next=slots.slice();
    files.slice(0,next.length-index).forEach((file,i)=>next[index+i]={file});
-   fill(next);select(Math.max(0,next.indexOf(null)));warn('');
+   fill(next);select(Math.max(0,next.findIndex(s=>!s||s.demo)));warn('');
  }
  async function fetchShots(one){
    wait(true);warn('');const next=slots.slice();
    try{
     if(one)next[index]={file:await one.get(),source:one.r};
     else for(let i=0;i<next.length;i++){
-     if(next[i])continue;
+     if(next[i]?.file||next[i]?.url)continue;
      try{
       const data=await searchMedia(plan.shots[i],{type:'photo',perPage:5});
       const source=data.results.find(r=>!r.attributionRequired);
       if(source)next[i]={file:await download(source,'photo'),source};
      }catch{continue}
     }
-    fill(next);select(Math.max(0,next.indexOf(null)));
-    if(!one&&next.includes(null))warn('Some photos were unavailable. Fill empty shots manually.');
+    fill(old=>next.map((s,j)=>s?.file?s:old[j]));select(Math.max(0,next.findIndex(s=>!s||s.demo)));
+    if(!one&&next.some(s=>!s?.file&&!s?.url))warn('Some photos were unavailable. Fill empty shots manually.');
    }catch(e){warn(e.message)}finally{wait(false)}
  }
  if(!plan)return <div className="rr-plans"><input type="search" placeholder="Find a reel by occasion or shot" value={keyword} onChange={e=>search(e.target.value)}/>
- <div>{plans.map((p,i)=>(p.name+' '+p.shots.join(' ')).toLowerCase().includes(keyword.trim().toLowerCase())&&<button key={p.name} disabled={locked} onClick={()=>start(p)} style={{backgroundImage:'linear-gradient(transparent,#08090def),url(https://images.unsplash.com/photo-'+covers[i]+'?w=480&fit=crop&q=75)'}}><b>{p.name}</b><small>{p.shots.length} shots · {p.times.reduce((a,b)=>a+b)}s · {p.ratio}</small></button>)}</div></div>;
+ <div>{plans.map((p,i)=>(p.name+' '+p.shots.join(' ')).toLowerCase().includes(keyword.trim().toLowerCase())&&<button key={p.name} disabled={locked} onClick={()=>start(p)} style={{backgroundImage:'linear-gradient(transparent,#08090def),url('+cover(p)+')'}}><b>{p.name}</b><small>{p.shots.length} shots · {p.times.reduce((a,b)=>a+b)}s · {p.ratio}</small></button>)}</div></div>;
  return <fieldset className="rr-build" disabled={locked||working}>
  <button onClick={()=>choose(null)}>← All reels</button>
- <h2>{plan.name} · {slots.filter(Boolean).length}/{slots.length}</h2>
- <p>Select a shot to replace it. Multiple uploads fill consecutive shots. Short videos shorten the cut.</p>
+ <h2>{plan.name} · {slots.filter(s=>s?.url||s?.file).length}/{slots.length}</h2>
+ <p>Sample photos load online. Select a shot to replace it. Multiple uploads fill consecutive shots. Short videos shorten the cut.</p>
  <div className="rr-slots">{plan.shots.map((s,i)=><div key={s}><button aria-pressed={i===index} onClick={()=>select(i)}>
- {slots[i]?<Tile file={slots[i].file}/>:<strong>+ {i+1}</strong>}{s}<small>{plan.times[i]}s</small></button>
+ {slots[i]?.url?<img src={slots[i].url} alt={s}/>:slots[i]?.file?<Tile file={slots[i].file}/>:<strong>+ {i+1}</strong>}{s}<small>{plan.times[i]}s</small></button>
  {slots[i]?.source&&<a href={slots[i].source.originalUrl} target="_blank" rel="noreferrer">{slots[i].source.creator||'Source'} ↗</a>}</div>)}</div>
  <div className="pv-row"><label className="pv-upload">Upload files<input type="file" multiple accept="image/*,video/*" onChange={e=>{upload(Array.from(e.target.files));e.target.value=''}}/></label>
  <button onClick={()=>fetchShots()}>{working?'Loading…':'Fill empty shots with stock photos'}</button></div>
  <p role="status">{error||'Check source licences and include any required credits before publishing.'}</p>
- <div className="pv-row"><button className="pv-accent" disabled={slots.includes(null)} onClick={()=>build(plan,slots,sound)}>Add reel to timeline</button>
+ <div className="pv-row"><button className="pv-accent" disabled={slots.some(s=>!s?.url&&!s?.file)} onClick={create}>Add reel to timeline</button>
  <button onClick={()=>mix(sound?null:effect(plan.sound))}>{sound?'Remove '+sound.name:'Add '+plan.sound+' effect'}</button></div>
  <Finder key={index} initial={plan.shots[index]} replace pick={(get,r)=>fetchShots({get,r})} audio={mix}/>
  </fieldset>

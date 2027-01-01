@@ -74,7 +74,7 @@ export function paint(canvas,c,elapsed,brand){
   }
   function copy(value,y,size,color,box){
     if(!value)return;
-    ctx.font='700 '+size+'px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=c.look==='invitation'?'italic '+size+'px Georgia, serif':'700 '+size+'px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     const rows=lines(ctx,value,w*.85),lh=size*1.23;
     const top=Math.max(lh*.65,Math.min(h-lh*(rows.length-.35),y-(rows.length-1)*lh/2));
     rows.forEach((line,i)=>{
@@ -86,7 +86,15 @@ export function paint(canvas,c,elapsed,brand){
   const progress=Math.min(1,elapsed*3);
   ctx.save();
   if(c.motion==='rise'){ctx.globalAlpha=progress;ctx.translate(0,(1-progress)*u*.05)}
-  if(!c.design)copy(c.motion==='type'?Array.from(c.text).slice(0,Math.ceil(Array.from(c.text).length*Math.min(1,t*2))).join(''):c.text,h*c.y/100,u*c.size/100,ink,!!el);
+  if(c.look&&c.text){
+    const cy=h*c.y/100;
+    const shade=ctx.createLinearGradient(0,cy-h*.36,0,cy+h*.36);
+    shade.addColorStop(0,'#0000');shade.addColorStop(.5,'#0009');shade.addColorStop(1,'#0000');
+    ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle=c.look==='bold'?'#caff44':'#fff';
+    ctx.fillRect(w*.5-u*.09,cy-u*c.size/100*1.45,u*.18,c.look==='bold'?u*.012:2);
+  }
+  if(!c.design)copy(c.motion==='type'?Array.from(c.text).slice(0,Math.ceil(Array.from(c.text).length*Math.min(1,t*2))).join(''):c.text,h*c.y/100,u*c.size/100,ink,!!el&&!c.look);
   ctx.restore();
   const time=c.start+elapsed*c.speed;
   const active=c.captions?.find(s=>time>=s.start&&time<s.end);

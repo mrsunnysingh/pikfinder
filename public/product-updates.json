@@ -1,5 +1,11 @@
 [
   {
+    "id": "pik-ai-in-development",
+    "title": "Pik.ai is in development",
+    "body": "We’re working on a new AI plugin for Figma. We’ll post here when it’s available to install.",
+    "link": "/plugins#pik-ai"
+  },
+  {
     "id": "india-document-kits-v1",
     "title": "Exam kits, resumes and Excel batches",
     "body": "Preview your exam photo bundle, job-specific resume or certificate and ID batch before buying an export.",

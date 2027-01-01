@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Lightning,
   DownloadSimple,
@@ -21,9 +21,17 @@ import { useToast } from '../components/Toast';
 
 export default function PluginsDirectory() {
   const toast = useToast();
+  const location = useLocation();
   const [copiedId, setCopiedId] = useState(null);
   const [zohoStatus, setZohoStatus] = useState({ checking: true, connected: false });
   const [activeFilter, setActiveFilter] = useState('all');
+
+  useEffect(() => {
+    if (location.hash !== '#pik-ai') return;
+    setActiveFilter('all');
+    const frame = requestAnimationFrame(() => document.getElementById('pik-ai')?.scrollIntoView({block:'center'}));
+    return () => cancelAnimationFrame(frame);
+  }, [location.hash, location.key]);
 
   useEffect(() => {
     let isMounted = true;
@@ -172,6 +180,31 @@ function openPikFinderSidebar() {
               </button>
             </div>
           </div>
+        )}
+
+        {['all', 'design', 'ai'].includes(activeFilter) && (
+          <article className="plugin-card" id="pik-ai" style={{scrollMarginTop:'calc(var(--header-h, 76px) + 24px)'}}>
+            <div className="plugin-card-header">
+              <div className="plugin-icon-box" style={{background:'#302253',color:'#e3d5ff'}}>
+                <Sparkle size={28} weight="fill" aria-hidden="true" />
+              </div>
+              <div className="plugin-meta-info">
+                <div className="plugin-title-row" style={{flexWrap:'wrap',gap:8}}>
+                  <h3>Pik.ai</h3>
+                  <span className="status-badge" style={{display:'inline-flex',alignItems:'center',gap:5,background:'#fff0c9',color:'#754407'}}>
+                    <Clock size={14} weight="bold" aria-hidden="true" /> In development
+                  </span>
+                </div>
+                <span className="plugin-category">AI tools for Figma</span>
+              </div>
+            </div>
+            <p className="plugin-desc">
+              We’re building Pik.ai for designers who work in Figma. It’s not available to install yet.
+            </p>
+            <div style={{marginTop:'auto',paddingTop:18,borderTop:'1px solid var(--rule, #8883)',fontSize:14}}>
+              You’ll find release updates in PikFinder notifications.
+            </div>
+          </article>
         )}
 
         {/* 2. CHROME EXTENSION */}

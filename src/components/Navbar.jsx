@@ -47,7 +47,7 @@ const SOLUTIONS_MENU = {
   ],
   ecosystem: [
     { label: 'Developers API', desc: 'REST endpoints and API key management', to: '/developers' },
-    { label: 'Plugins & Figma', desc: 'Figma plugin, Google Workspace, and connectors', to: '/plugins' },
+    { label: 'Plugins & Figma', desc: 'Figma plugin and Pik.ai (in development)', to: '/plugins' },
     { label: 'MCP Hub', desc: 'Connect AI assistants to PikFinder search', to: '/mcp' },
     { label: 'Blog', desc: 'Guides, tutorials, and product updates', to: '/blog' },
     { label: 'Community', desc: 'Explore shared creator work', to: '/community' },

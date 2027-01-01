@@ -1,3 +1,4 @@
+import * as bio from './src/lib/bioSeo.js';
 import { buildCards } from './scripts/shareCards.mjs';
 import { shareTags } from './shareTags.js';
 import { brands } from './src/productBrands.js';
@@ -397,6 +398,13 @@ for (const tool of TOOLS) {
   count++;
 }
 
+{
+  const {title,description,path,faq,schema}=bio;
+  const ld='<script type="application/ld+json" id="seo-jsonld">'+JSON.stringify(schema)+'</script>';
+  const body='<section class="tool-page"><h1>Marriage Biodata Maker</h1><p>'+description+'</p><h2>Frequently asked questions</h2>'+faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('')+'</section>';
+  writePage(path,renderPage({title,description,path,ld,body}));
+  count++;
+}
 // ---- Tools hub ----
 {
   const path='/pricing';
@@ -935,6 +943,7 @@ for (const post of blogPosts) {
     { loc: '/help', priority: '0.7', changefreq: 'monthly' },
     { loc: '/blog', priority: '0.8', changefreq: 'weekly' },
     { loc: '/collections', priority: '0.8', changefreq: 'weekly' },
+    { loc: bio.path, priority:'0.9', changefreq:'monthly' },
     { loc: '/pricing', priority:'0.8', changefreq:'monthly' },
     { loc: '/community/explore', priority:'0.7', changefreq:'daily' },
     { loc: '/about', priority: '0.7', changefreq: 'monthly' },

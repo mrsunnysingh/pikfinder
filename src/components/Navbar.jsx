@@ -27,6 +27,7 @@ const TOOLS_MENU = {
     { label: 'All Free Tools', desc: 'Browse complete image and PDF index', to: '/tools' },
   ],
   make: [
+    { label: 'Marriage Biodata Maker', desc: 'Hindi, Punjabi and English PDF designs', to: '/marriage-biodata-maker' },
     { label: 'Pik PDF Editor', desc: 'Edit, sign and export PDFs', to: '/pdf-editor' },
     { label: 'Pik Studio', desc: 'Canvas design editor, PNG/SVG/PDF export', to: '/studio' },
     { label: 'Templates', desc: 'Quotes, invoices, cards, certificates', to: '/templates' },
@@ -448,6 +449,7 @@ export default function Navbar() {
             <NavLink to="/search" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
               Discover
             </NavLink>
+            <NavLink to="/marriage-biodata-maker" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Marriage Biodata Maker</NavLink>
             <NavLink to="/tools" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
               Free Tools
             </NavLink>

@@ -45,6 +45,7 @@ export default function FreeTools() {
           <div><small>PIKFINDER / TOOLBOX</small>
             <h1>Free image tools</h1>
             <p>Resize a photo, remove a background or prepare a whole folder for the web.</p>
+            <Link to="/marriage-biodata-maker">Create a marriage biodata PDF <ArrowRight/></Link>
           </div>
           <Link to="/tools/smart-batch-processor">Process multiple images <ArrowRight/></Link>
         </div>

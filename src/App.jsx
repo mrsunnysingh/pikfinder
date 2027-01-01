@@ -6,6 +6,7 @@ import { AppContext } from './context/AppContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 const AuthModal = lazy(() => import('./components/AuthModal'));
+const MarriageBiodata = lazy(() => import('./pages/MarriageBiodata'));
 const AccessPlans = lazy(() => import('./pages/AccessPlans'));
 import ScrollToTop from './components/ScrollToTop';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -127,6 +128,7 @@ function App() {
           <Route path="/dmca" element={<Dmca />} />
           <Route path="/status" element={<Status />} />
           <Route path="/billing" element={<Navigate to="/pricing" replace />} />
+          <Route path="/marriage-biodata-maker" element={<MarriageBiodata />} />
           <Route path="/pricing" element={<AccessPlans />} />
           <Route path="/waitlist" element={<Navigate to="/pricing" replace />} />
           <Route path="/analytics" element={<Analytics />} />

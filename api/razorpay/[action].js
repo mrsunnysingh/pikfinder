@@ -1,3 +1,4 @@
+import {biodata} from '../_lib/biodata.js';
 import { priceFor } from '../_lib/creatorPricing.js';
 // api/razorpay/[action].js
 // Single serverless function for Razorpay Standard Checkout, routed by the
@@ -364,6 +365,7 @@ export default async function handler(req, res) {
 
   const action = String(req.query.action || '');
   try {
+    if (action === 'bio-order' || action === 'bio-export') return await biodata(req,res,action,keys());
     if (action === 'create-order') return await createOrder(req, res);
     if (action === 'verify-payment') return await verifyPayment(req, res);
     if (action === 'admin-plugin-key') return await adminPluginKey(req,res);

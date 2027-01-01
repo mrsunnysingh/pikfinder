@@ -4,7 +4,7 @@
 // never touches the browser; the publishable keyId comes back from create-order.
 
 let scriptPromise;
-function loadCheckout() {
+export function loadCheckout() {
   if (typeof window !== 'undefined' && window.Razorpay) return Promise.resolve();
   if (scriptPromise) return scriptPromise;
   scriptPromise = new Promise((resolve, reject) => {

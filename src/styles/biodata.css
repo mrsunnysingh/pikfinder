@@ -1,0 +1,31 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Sans+Gurmukhi:wght@400;700&display=swap');
+.bio-maker{max-width:1160px;margin:auto;padding:32px 15px 72px;color:var(--ink);font-family:inherit}
+.bio-maker :is(button,input,summary){font:inherit}
+.bio-maker header small{letter-spacing:.14em;color:var(--ink-muted);font-weight:700}
+.bio-maker h1{font-size:clamp(32px,5vw,58px);line-height:1.1;letter-spacing:-.045em;margin:12px 0}
+.bio-maker p{color:var(--ink-muted);line-height:1.6}
+.bio-work,.bio-fields,.bio-designs{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.bio-work{margin:24px 0;align-items:start}
+.bio-work:lang(hi){font-family:'Noto Sans Devanagari',sans-serif}
+.bio-work:lang(pa){font-family:'Noto Sans Gurmukhi',sans-serif}
+.bio-form,.bio-preview,.bio-faq{background:var(--surface);border:1px solid var(--rule);border-radius:22px;padding:clamp(14px,2vw,26px);min-width:0;margin:0}
+.bio-maker h2{font-size:19px;margin:20px 0 12px}
+.bio-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px}
+.bio-maker button,.bio-maker input{min-width:0;border:1px solid var(--rule);border-radius:12px;background:var(--surface);color:var(--ink);padding:10px;cursor:pointer}
+.bio-maker button{min-height:44px;font-size:14px;font-weight:600}
+.bio-row button{flex:1}
+.bio-maker button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px;background:var(--accent-tint)}
+.bio-maker button:disabled{opacity:.6;cursor:wait}
+.bio-maker label{display:grid;gap:6px;font-size:14px;min-width:0;max-width:100%}
+.bio-maker input{width:100%;box-sizing:border-box;cursor:text;font-size:16px}
+.bio-form section{border-top:1px solid var(--rule);margin:20px 0}
+.bio-designs{grid-template-columns:repeat(2,1fr);margin-bottom:22px;gap:10px}
+.bio-designs button span{display:block;border-bottom:1px solid;margin-bottom:5px;padding-bottom:4px}
+.bio-preview{scroll-margin-top:100px;text-align:center}
+.bio-preview canvas{display:block;width:100%;height:auto;max-width:40vh;margin:0 auto 16px;box-shadow:0 8px 24px #3817271a}
+.bio-maker .bio-download{background:#792844;color:white;width:100%;font-size:17px;padding:14px}
+.bio-preview p,.bio-preview [role=status]{font-size:14px;margin:10px 0 0;overflow-wrap:anywhere}
+.bio-faq summary{cursor:pointer;font-weight:600;padding:16px 0}
+.bio-faq details{border-top:1px solid var(--rule)}
+@media(min-width:500px){.bio-designs{grid-template-columns:repeat(4,1fr)}.bio-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:880px){.bio-work{grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);gap:24px}.bio-preview{position:sticky;top:calc(var(--header-h,70px) + 12px)}.bio-form>a{display:none}}

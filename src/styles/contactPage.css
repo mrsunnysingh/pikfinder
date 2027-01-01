@@ -1,0 +1,61 @@
+.pf-contact{
+  --pc-purple:var(--accent-btn,#5e40d5);
+  --pc-border:var(--rule,#8884);
+  --pc-muted:var(--ink-muted,#737179);
+  width:min(1120px,92%);margin:clamp(36px,6vw,96px) auto;
+  display:grid;grid-template-columns:minmax(0, .82fr) minmax(0,1.18fr);
+  gap:clamp(32px,6vw,90px);align-items:center;color:var(--ink,inherit);
+}
+.pf-contact *{box-sizing:border-box}
+.pc-intro .pc-kicker{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:650;letter-spacing:.04em}
+.pc-kicker:before{content:'';width:26px;height:3px;border-radius:2px;background:var(--pc-purple)}
+.pf-contact .pc-intro h1{margin:18px 0 12px;font-size:clamp(42px,5.3vw,76px);line-height:1.06;letter-spacing:-.065em;font-weight:720;color:inherit}
+.pc-intro h1 span{color:var(--pc-purple)}
+.pc-intro>p{max-width:38ch;margin:0;font-size:17px;line-height:1.65;color:var(--pc-muted)}
+.pc-post{display:block;width:min(93%,348px);margin:30px 0 28px -16px}
+.pc-direct{border-top:1px solid var(--pc-border);padding-top:18px}
+.pc-direct a,.pc-direct div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pc-direct a{width:fit-content;color:inherit;font-weight:550;text-decoration:none;font-size:15px}
+.pc-direct a:hover,.pc-status a{color:var(--pc-purple);text-decoration:underline}
+.pc-direct div:not(:empty){margin-top:15px}
+.pc-direct div a{height:38px;width:38px;justify-content:center;border-radius:50%;border:1px solid var(--pc-border)}
+.pc-direct div a:hover{background:var(--accent-tint,#8062ee19)}
+.pf-contact form{min-width:0;border:1px solid var(--pc-border);border-radius:26px;padding:clamp(20px,3vw,40px);background:var(--surface,Canvas);box-shadow:0 16px 48px #26134b0a,0 2px 6px #26134b05}
+.pf-contact fieldset{min-inline-size:0;margin:0;padding:0;border:none}
+.pf-contact legend{padding:0;font-weight:650;font-size:23px;letter-spacing:-.035em}
+.pc-topics{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 26px}
+.pf-contact button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font:inherit;transition:background-color .16s,border-color .16s}
+.pc-topics button{background:transparent;color:inherit;font-weight:500;font-size:14px;padding:9px 13px;border:1px solid var(--pc-border);border-radius:30px;min-height:40px}
+.pc-topics button:hover,.pc-topics button[aria-pressed=true]{background:var(--accent-tint,#8062ee15);border-color:var(--pc-purple)}
+.pc-topics button[aria-pressed=true] svg{color:var(--pc-purple)}
+.pc-pair{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;margin-bottom:21px}
+.pf-contact label{display:block;min-width:0;font-size:14px;font-weight:600;color:inherit}
+.pf-contact label span{float:right;font-size:12px;font-weight:400;color:var(--pc-muted);font-variant-numeric:tabular-nums}
+.pf-contact :is(input,textarea){display:block;min-width:0;width:100%;font:inherit;font-size:16px;font-weight:400;line-height:1.5;margin-top:8px;padding:12px 14px;color:inherit;border-radius:12px;border:1px solid var(--pc-border);background:var(--surface-sunken,transparent)}
+.pf-contact textarea{resize:vertical;min-height:128px}
+.pf-contact :is(input,textarea)::placeholder{color:var(--pc-muted)}
+.pf-contact :is(input,textarea,button,a):focus-visible{outline:2px solid var(--pc-purple);outline-offset:3px}
+.pf-contact [aria-invalid=true]{border-color:#d44c5b}
+.pf-contact small{display:block;margin-top:6px;font-size:13px;color:var(--danger,#cf4656)}
+#pc-note p,.pc-status:not(:empty){margin:12px 0 0;font-size:14px;line-height:1.6}
+.pf-contact .pc-send{width:100%;min-height:50px;margin-top:22px;gap:12px;background:var(--pc-purple);color:var(--on-accent,white);border:none;border-radius:13px;font-weight:600}
+.pf-contact .pc-send:hover{filter:brightness(1.07)}
+.pf-contact fieldset:disabled{opacity:.7}
+@media(max-width:850px){
+  .pf-contact{max-width:610px;grid-template-columns:minmax(0,1fr);gap:24px}
+  .pc-intro{position:relative}
+  .pc-intro>p{font-size:15px;max-width:70%}
+  .pc-post{position:absolute;right:0;top:0;width:27%;margin:0}
+  .pc-direct{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;margin-top:16px;padding-top:14px}
+  .pc-direct div:not(:empty){margin:0}
+}
+@media(max-width:540px){
+  .pc-pair{grid-template-columns:minmax(0,1fr)}
+  .pc-post{width:23%;top:4px}
+  .pc-intro>p{max-width:none}
+  .pf-contact .pc-intro h1{font-size:clamp(34px,9vw,44px)}
+  .pc-topics{gap:6px}
+  .pc-topics button{font-size:13px;padding:8px 10px}
+  .pf-contact form{border-radius:18px;padding:18px 14px}
+  .pc-direct div a{height:34px;width:34px}
+}

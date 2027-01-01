@@ -74,7 +74,7 @@ function createApiMiddleware() {
 
     try {
       let body = null;
-      if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+      if (!relPath.startsWith('razorpay/') && ['POST', 'PUT', 'PATCH'].includes(req.method)) {
         body = await readRequestBody(req);
       }
 

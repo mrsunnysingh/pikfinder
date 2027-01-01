@@ -74,7 +74,7 @@ export default function IndiaKits({kind}){
   const kit=kits[kind],Tool={exam:Exam,resume:Resume,batch:Batch}[kind];
   const [data,set]=useState(initial[kind]),[busy,lock]=useState(false),[pending,save]=useState(null),[status,say]=useState('');
   useSeo({title:kit.name+' | PikFinder',description:kit.desc,canonical:SITE_URL+kit.path});
-  async function pay(){
+  async function pay(hosted=false){
     if(busy)return;
     lock(true);say('Preparing...');
     let ticket=pending;
@@ -84,15 +84,16 @@ export default function IndiaKits({kind}){
         const d=kind==='resume'?Object.fromEntries(['name','contact','role','summary',...roles[data.role]].map(k=>[k,data[k]||''])):data;
         validateKit(kind,d);
         const image=JSON.stringify(d);
-        ticket=await startCheckout(kind,image,new TextEncoder().encode(image),kit.price*100,kit.name);
+        ticket=await startCheckout(kind,image,new TextEncoder().encode(image),kit.price*100,kit.name,true,hosted);
         save(ticket);
+        if(ticket.hosted){say('Your link is ready for one hour. Open Razorpay, pay once, then return here to verify.');return}
       }
       say('Checking payment and creating your download...');
       const blob=await redeem(ticket);
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=kind+(kind==='exam'?'.zip':'.pdf');
       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
       save(null);say('Download requested. Check your downloads.');
-    }catch(e){say(ticket?'Payment '+ticket.payment+'. Retry in this tab without paying again. '+e.message:e.message)}
+    }catch(e){say(ticket?'Reference '+(ticket.payment||ticket.order)+'. Retry in this tab without paying again. '+e.message:e.message)}
     finally{lock(false)}
   }
   return <main className="ik">
@@ -101,7 +102,10 @@ export default function IndiaKits({kind}){
       <fieldset disabled={busy||!!pending}><Tool data={data} set={set} busy={lock}/></fieldset>
       <aside><small>ONE-TIME EXPORT</small><h2>₹{kit.price} / {kind==='exam'?'bundle':kind==='batch'?'batch':'PDF'}</h2>
         <p>No login or subscription. After payment your prepared data is sent for temporary server processing. Only use details you have permission to share.</p>
-        <button disabled={busy} onClick={pay}>{pending?'Retry download':'Pay ₹'+kit.price+' with Razorpay'}</button>
+        {pending?.hosted&&<a href={pending.url} target="_blank" rel="noopener noreferrer" style={{display:'block',fontWeight:700,paddingBlock:14}}>Open Razorpay in new tab ↗</a>}
+        <button type="button" disabled={busy} onClick={()=>pay()}>{busy?'Please wait...':pending?'Verify payment & download':'Pay ₹'+kit.price+' with Razorpay'}</button>
+        {!pending&&<button type="button" style={{marginTop:10,background:'transparent',color:'inherit'}} disabled={busy} onClick={()=>pay(true)}>Popup not opening? Create payment link</button>}
+        {pending?.hosted&&!busy&&<button type="button" style={{marginTop:10,background:'transparent',color:'inherit'}} onClick={()=>{if(window.confirm('Only leave if you have not paid. This tab is needed to download after payment.')){save(null);say('')}}}>Return to editing</button>}
         <p role="status">{status}</p><p>Keep this tab open through download. <Link to="/contact">Support</Link></p>
       </aside>
     </div>

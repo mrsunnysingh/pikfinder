@@ -11,8 +11,19 @@ export function loadCheckout() {
     const s = document.createElement('script');
     s.src = 'https://checkout.razorpay.com/v1/checkout.js';
     s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => { scriptPromise = null; reject(new Error('Could not load Razorpay. Check your connection.')); };
+    const failed = () => {
+      clearTimeout(timer);
+      s.remove();
+      scriptPromise = null;
+      reject(new Error('Razorpay popup could not load. Check your connection or use hosted checkout if available.'));
+    };
+    const timer = setTimeout(failed, 12000);
+    s.onload = () => {
+      clearTimeout(timer);
+      if(typeof window.Razorpay !== 'function')return failed();
+      resolve();
+    };
+    s.onerror = failed;
     document.body.appendChild(s);
   });
   return scriptPromise;

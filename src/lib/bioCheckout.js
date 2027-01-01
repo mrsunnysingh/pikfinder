@@ -3,11 +3,21 @@ import {draw} from './bioRender';
 import {designs} from './bioDesign';
 
 async function post(action,data,kit=false){
-  const res=await fetch('/api/razorpay/'+(kit?'kit-':'bio-')+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
-  if(!res.ok)throw Error((await res.json().catch(()=>null))?.error||'Unable to complete export');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  let res;
+  try{
+    res=await fetch('/api/razorpay/'+(kit?'kit-':'bio-')+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store',signal:controller.signal});
+  }catch{
+    throw Error(action==='order'?'Could not reach checkout. Check your connection.':'Could not verify payment. Retry without paying again.');
+  }finally{clearTimeout(timer)}
+  if(!res.ok){
+    const error=(await res.json().catch(()=>null))?.error;
+    throw Error(error && error!=='server_error'?error:'Razorpay '+action+' unavailable (HTTP '+res.status+'). '+(action==='order'?'Try the other checkout option.':'Retry without paying again.'));
+  }
   return res;
 }
-export async function prepare(draft){
+export async function prepare(draft,hosted=false){
   const canvas=document.createElement('canvas');
   draw(canvas,draft,false);
   const image=canvas.toDataURL('image/jpeg',.94).split(',')[1];
@@ -20,14 +30,19 @@ export async function prepare(draft){
     page.drawImage(await doc.embedJpg(bytes),{x:0,y:0,...page.getSize()});
     return new Blob([await doc.save()],{type:'application/pdf'});
   }
-  return startCheckout(draft.design,image,bytes,4900,'Marriage biodata / '+designs[draft.design][0],false);
+  return startCheckout(draft.design,image,bytes,4900,'Marriage biodata / '+designs[draft.design][0],false,hosted);
 }
-export async function startCheckout(design,image,bytes,amount,description,kit=true){
+export async function startCheckout(design,image,bytes,amount,description,kit=true,hosted=false){
   const hash=await crypto.subtle.digest('SHA-256',bytes);
   const digest=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
 
-  await loadCheckout();
-  const ticket=await (await post('order',{design,digest},kit)).json();
+  const [response]=await Promise.all([post('order',{design,digest,hosted},kit),hosted?null:loadCheckout()]);
+  const ticket=await response.json();
+  if(hosted){
+    const url=new URL(ticket.url);
+    if(url.protocol!=='https:'||!/(^|\.)(razorpay\.com|rzp\.io|rzp\.co|rzp\.in)$/.test(url.hostname))throw Error('Unexpected checkout URL. Use the popup.');
+    return {...ticket,design,digest,image,kit,hosted:true};
+  }
   return new Promise((resolve,reject)=>{
     const checkout=new window.Razorpay({
       key:ticket.key,order_id:ticket.order,amount,currency:'INR',name:'PikFinder',

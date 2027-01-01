@@ -1,5 +1,11 @@
 [
   {
+    "id": "pikvideo-responsive-workspace",
+    "title": "Edit PikVideo clips on your phone",
+    "body": "Tap a timeline thumbnail to trim a clip, change text or add an overlay. Zoom the timeline and undo or redo clip edits.",
+    "link": "/video-editor?start=blank"
+  },
+  {
     "id": "pikvideo-home-export-v2",
     "title": "Start a reel from the homepage",
     "body": "Pick a motion template or bring your own clips. Track export progress and preview your video before downloading.",

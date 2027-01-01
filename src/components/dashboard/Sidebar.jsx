@@ -47,6 +47,9 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           <NavLink to="/dashboard" className={linkClass} end onClick={onClose}>
             <House size={18} aria-hidden="true" /> <span>Overview</span>
           </NavLink>
+          <NavLink to="/dashboard/carousel" className={linkClass} onClick={onClose}>
+            <Images size={18} aria-hidden="true" /> <span>Carousel designer · Pro</span>
+          </NavLink>
           <NavLink to="/dashboard/social-exports" className={linkClass} onClick={onClose}>
             <Images size={18} aria-hidden="true" /> <span>Social exports · Pro</span>
           </NavLink>

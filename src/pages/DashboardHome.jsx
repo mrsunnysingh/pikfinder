@@ -1,3 +1,4 @@
+import '../styles/carouselDesigner.css';
 import SearchPins from '../components/SearchPins';
 import {ClientProjects} from '../components/QuickExport';
 import '../styles/creative.css';
@@ -173,6 +174,10 @@ export default function DashboardHome() {
 
         {user?.isPremium?<Link to="/dashboard/social-exports">Open social exports <ArrowRight size={16}/></Link>:<Link to="/studio">Start a design <ArrowRight size={16}/></Link>}
       </section>
+      {user?.isPremium&&<div className="cd-launch">
+        <Link to="/dashboard/carousel"><b>Carousel designer</b><span>Turn text into slides, a PDF or a vertical video.</span></Link>
+        <Link to="/dashboard/social-exports"><b>Social exports</b><span>Crop one design for multiple feeds or split a panorama.</span></Link>
+      </div>}
       <SearchPins/>
       {/* Priority Tools & Workspaces (ordered by actual user usage + core workflow) */}
       <section className="dash-section" aria-labelledby="dash-core-heading">

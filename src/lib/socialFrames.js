@@ -28,11 +28,11 @@ export function drawFrame(canvas,image,frame,preview=false){
   ctx.drawImage(image,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
 }
 
-export async function makeOutput(image,frames,pdf){
+export async function makeOutput(image,frames,pdf,render=drawFrame){
   const canvas=document.createElement('canvas');
   const output=pdf ? await (await import('pdf-lib')).PDFDocument.create() : new (await import('jszip')).default();
   for(const [i,frame] of frames.entries()){
-    drawFrame(canvas,image,frame);
+    render(canvas,image,frame);
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob)throw new Error('PNG export failed');
     const bytes=await blob.arrayBuffer();

@@ -131,7 +131,7 @@ export default function SocialExports(){
   const end=user?.subscription?.currentPeriodEnd;
   const active=isLoggedIn && user?.isPremium && (user.isAdmin||!end||Date.parse(end)>now);
   return <section className="social-exports">
-    <small>CREATOR PRO</small><h1>Social exports</h1>
+    <small>CREATOR PRO</small><h1>Social exports</h1><Link to="/dashboard/carousel">Create a carousel from text →</Link>
     {!authReady?<p>Checking your plan...</p>:active?<Editor key={user.uid} uid={user.uid}/>:<>
       <p>Split a panorama into up to 10 slides or turn one image into five social formats. Fine-tune each crop, save reusable client layouts and download numbered PNGs or a multipage PDF.</p>
       <Link to="/pricing">View Creator Pro plans</Link></>}

@@ -36,6 +36,7 @@ const Waitlist = lazy(() => import('./pages/Waitlist'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const Products = lazy(() => import('./pages/Products'));
 const Favorites = lazy(() => import('./pages/Favorites'));
+const CarouselDesigner = lazy(() => import('./pages/CarouselDesigner'));
 const SocialExports = lazy(() => import('./pages/SocialExports'));
 const DashboardHome = lazy(() => import('./pages/DashboardHome'));
 const DashboardSearch = lazy(() => import('./pages/DashboardSearch'));
@@ -99,6 +100,7 @@ function App() {
         {/* Authenticated Dashboard Routes */}
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<DashboardHome />} />
+          <Route path="carousel" element={<CarouselDesigner />} />
           <Route path="social-exports" element={<SocialExports />} />
           <Route path="search" element={<DashboardSearch />} />
         </Route>

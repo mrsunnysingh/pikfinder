@@ -1,3 +1,4 @@
+import {CreatorExtras} from '../../components/CreatorExtras';
 import React, { useState } from 'react';
 import { Dropzone, ResultBar, formatBytes, saveBlob, loadImageFromFile } from '../ToolShell';
 import { scaleImageHQ, canvasToBlob, compressToTarget, baseName } from './canvas-utils';
@@ -11,6 +12,7 @@ export default function ResizeEngine({ presets = null, targetKB = null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
+  React.useEffect(()=>()=>{if(result?.url)URL.revokeObjectURL(result.url)},[result]);
   const onFiles = async ([f]) => {
     setError(null);
     setResult(null);
@@ -25,6 +27,7 @@ export default function ResizeEngine({ presets = null, targetKB = null }) {
   };
 
   const setWidth = (w) => {
+    setResult(null);
     if (lockRatio && img) {
       const ratio = img.naturalHeight / img.naturalWidth;
       setDims({ w, h: Math.round(w * ratio) });
@@ -33,6 +36,7 @@ export default function ResizeEngine({ presets = null, targetKB = null }) {
     }
   };
   const setHeight = (h) => {
+    setResult(null);
     if (lockRatio && img) {
       const ratio = img.naturalWidth / img.naturalHeight;
       setDims({ w: Math.round(h * ratio), h });
@@ -42,22 +46,29 @@ export default function ResizeEngine({ presets = null, targetKB = null }) {
   };
 
   const apply = async (w = dims.w, h = dims.h) => {
-    if (!img || !w || !h) return;
+    if(!img)return;
+    if(![w,h].every(n=>Number.isInteger(n)&&n>0&&n<=10000)||w*h>32000000){
+      setError('Choose whole numbers up to 10,000 px and a maximum of 32 megapixels.');return;
+    }
+    setResult(null);
     setBusy(true);
     setError(null);
     try {
       const canvas = scaleImageHQ(img, w, h);
-      let blob;
+      let blob,actualWidth=canvas.width,actualHeight=canvas.height;
       let outExt = 'png';
       if (targetKB) {
         const out = await compressToTarget(canvas, targetKB, 'image/jpeg');
         blob = out.blob;
+        actualWidth=out.width;actualHeight=out.height;
+        if(actualWidth!==canvas.width||actualHeight!==canvas.height||blob.size>targetKB*1024)
+          throw Error('Cannot meet this KB target without changing dimensions. Choose a larger limit or a smaller image.');
         outExt = 'jpg';
       } else {
         blob = await canvasToBlob(canvas, 'image/png');
       }
-      if (result?.url) URL.revokeObjectURL(result.url);
-      setResult({ blob, url: URL.createObjectURL(blob), w: canvas.width, h: canvas.height, ext: outExt });
+
+      setResult({ blob, url: URL.createObjectURL(blob), w: actualWidth, h: actualHeight, ext: outExt });
     } catch (e) {
       setError(e.message || 'Resize failed.');
     } finally {
@@ -116,6 +127,7 @@ export default function ResizeEngine({ presets = null, targetKB = null }) {
                 <img src={result.url} alt="Resized result" />
                 <p>{result.w} x {result.h} px - {formatBytes(result.blob.size)}</p>
               </div>
+              <CreatorExtras key={result.url} url={result.url}/>
               <ResultBar
                 originalSize={file.size}
                 resultSize={result.blob.size}

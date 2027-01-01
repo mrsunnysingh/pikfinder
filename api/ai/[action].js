@@ -1,3 +1,4 @@
+import creator from '../_lib/ai/creator.js';
 // api/ai/[action].js — Consolidated AI router (/api/ai-bg, /api/ai-search, /api/gemini)
 import { applyCors, json } from '../_lib/http.js';
 import bgHandler from '../_lib/ai/bg.js';
@@ -9,6 +10,7 @@ export default async function handler(req, res) {
   const action = String(req.query?.action || pathname.split('/').pop() || '').toLowerCase();
 
   switch (action) {
+    case 'creator': return creator(req,res);
     case 'bg':
     case 'ai-bg':
       return bgHandler(req, res);

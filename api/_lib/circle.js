@@ -21,6 +21,23 @@ function view(d){
     coverUrl:p.coverUrl||'',bio:p.bio||'',portfolioUrl:p.portfolioUrl||'',skills:p.skills||[],
     customHandle:!!p.customHandle,revision:p.revision,official:d.id===process.env.ADMIN_UID,verified:d.id===process.env.ADMIN_UID||p.verified===true,createdAt:p.createdAt};
 }
+async function badgeChecklist(db,auth,d,tx){
+  if(!d.exists)throw Error('changed');
+  const p=d.data();
+  const query=db.collection('community_posts').where('authorId','==',d.id).where('status','==','approved').limit(3);
+  const [posts,account]=await Promise.all([tx?tx.get(query):query.get(),auth.getUser(d.id)]);
+  const checks=[
+    ['Verified email and active account',account.emailVerified&&!account.disabled],
+    ['Public name and profile photo',!!(p.displayName&&p.displayName!=='User'&&p.avatarUrl&&p.avatarUrl!=='/favicon.svg')],
+    ['Custom username',!!p.customHandle],
+    ['Bio of at least 40 characters',(p.bio||'').trim().length>=40],
+    ['At least one listed skill',!!p.skills?.length],
+    ['HTTPS portfolio link',!!safeUrl(p.portfolioUrl)],
+    ['Three approved posts ('+posts.size+'/3)',posts.size>=3]
+  ];
+  if(tx&&checks.some(([,ok])=>!ok))throw Error('incomplete');
+  return checks;
+}
 export async function circle(req,res){
   res.setHeader('Cache-Control','private, no-store');
   const fail=(status,error)=>json(res,status,{error});
@@ -70,13 +87,19 @@ export async function circle(req,res){
       }
       return ok({more:rows.size>20,people:entries.map(d=>({...view(d),pending:!!d.get('pending'),own:uid===d.id}))});
     }
+    if(b.op==='criteria'){
+      if(!validUid(b.uid)||(!admin&&uid!==b.uid))return fail(403,'Profile owner or admin only.');
+      const d=await people.doc(b.uid).get();
+      return ok({checks:await badgeChecklist(db,auth,d),pending:!!d.get('pending'),feedback:d.get('reviewNote')||''});
+    }
     if(b.op==='request'){
       if(admin)return fail(403,'Admins cannot review themselves.');
       const ref=people.doc(uid);
       await db.runTransaction(async tx=>{
         const d=await tx.get(ref);
         if(!d.exists||d.get('verified'))throw Error('changed');
-        if(!d.get('pending'))tx.update(ref,{pending:true,requestedAt:Date.now(),revision:d.get('revision')+1});
+        await badgeChecklist(db,auth,d,tx);
+        if(!d.get('pending'))tx.update(ref,{pending:true,reviewNote:'',requestedAt:Date.now(),revision:d.get('revision')+1});
       });
       return ok({pending:true});
     }
@@ -87,7 +110,11 @@ export async function circle(req,res){
       await db.runTransaction(async tx=>{
         const d=await tx.get(target);
         if(!d.exists||d.get('username')!==b.username||d.get('revision')!==b.revision)throw Error('changed');
-        tx.update(target,{revision:b.revision+1,verified:b.value,pending:false,reviewedBy:uid,reviewedAt:Date.now()});
+        if(b.value){
+          if(!d.get('pending')||b.reviewed!==true)throw Error('review');
+          await badgeChecklist(db,auth,d,tx);
+        }
+        tx.update(target,{revision:b.revision+1,reviewNote:b.value?'':clean(b.note,240),verified:b.value,pending:false,reviewedBy:uid,reviewedAt:Date.now()});
       });
       return ok({profile:view(await target.get())});
     }
@@ -144,7 +171,7 @@ export async function circle(req,res){
     });
     return ok({profile:result,admin,pending:b.op==='join'&&!!(await ref.get()).get('pending')});
   }catch(e){
-    const errors={locked:'Custom handles are permanent.',taken:'That handle is already reserved.',changed:'Profile changed. Refresh before reviewing.',handle:'Use 3 to 24 letters, digits or underscores, starting with a letter. Choose a non-reserved handle.',display:'Enter a public name without @.',url:'Only valid HTTPS links are allowed.'};
+    const errors={incomplete:'Complete every badge requirement before requesting or approving verification.',review:'A pending application and an identity and portfolio review are required.',locked:'Custom handles are permanent.',taken:'That handle is already reserved.',changed:'Profile changed. Refresh before reviewing.',handle:'Use 3 to 24 letters, digits or underscores, starting with a letter. Choose a non-reserved handle.',display:'Enter a public name without @.',url:'Only valid HTTPS links are allowed.'};
     return Object.hasOwn(errors,e.message)?fail(409,errors[e.message]):fail(503,'Creator directory temporarily unavailable.');
   }
 }

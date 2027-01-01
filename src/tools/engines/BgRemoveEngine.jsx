@@ -1,3 +1,4 @@
+import {CreatorExtras} from '../../components/CreatorExtras';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Dropzone, ResultBar, saveBlob, loadImageFromFile } from '../ToolShell';
 import { drawToCanvas, canvasToBlob, baseName } from './canvas-utils';
@@ -249,7 +250,8 @@ export default function BgRemoveEngine() {
               <figcaption>Background removed</figcaption>
             </figure>
           </div>
-          <ResultBar
+          <CreatorExtras key={result.url} url={result.url}/>
+              <ResultBar
             originalSize={file.size}
             resultSize={result.blob.size}
             onDownload={() => saveBlob(result.blob, `${baseName(file.name)}-no-bg.png`)}

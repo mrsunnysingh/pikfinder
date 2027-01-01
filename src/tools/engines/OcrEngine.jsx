@@ -1,3 +1,4 @@
+import {CreatorExtras} from '../../components/CreatorExtras';
 import React, { useState } from 'react';
 import { Copy, Check, DownloadSimple } from '@phosphor-icons/react';
 import { Dropzone, saveBlob } from '../ToolShell';
@@ -11,6 +12,7 @@ const LANGUAGES = [
   { id: 'ita', label: 'Italian' },
   { id: 'nld', label: 'Dutch' },
   { id: 'hin', label: 'Hindi' },
+  { id: 'pan', label: 'Punjabi (Gurmukhi)' },
   { id: 'ara', label: 'Arabic' },
   { id: 'chi_sim', label: 'Chinese (Simplified)' },
   { id: 'jpn', label: 'Japanese' },
@@ -20,6 +22,7 @@ const LANGUAGES = [
 export default function OcrEngine() {
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
+  React.useEffect(()=>()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)},[previewUrl]);
   const [lang, setLang] = useState('eng');
   const [text, setText] = useState(null);
   const [progress, setProgress] = useState(null);
@@ -96,15 +99,12 @@ export default function OcrEngine() {
               <figcaption>{file.name}</figcaption>
             </figure>
             <div className="tool-ocr-output">
-              {text ? (
-                <textarea readOnly value={text} rows={12} aria-label="Extracted text" />
-              ) : (
-                <p className="tool-note">No text detected. Try a clearer image or check the language setting.</p>
-              )}
+              <textarea placeholder="No text detected. Try another image or type here." onChange={e=>{setText(e.target.value);setCopied(false)}} value={text} rows={12} aria-label="Extracted text" />
             </div>
           </div>
 
-          {text && (
+          {text?.trim()&&<CreatorExtras ocr={text}/>}
+          {text !== null && (
             <div className="tool-controls">
               <button className="btn-primary" onClick={copyText}>
                 {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy text'}

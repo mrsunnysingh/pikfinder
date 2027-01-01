@@ -56,11 +56,24 @@ export default function CreatorProfile() {
   const navigate=useNavigate();
   const [problem,setProblem]=useState('');
   const [reviewing,setReviewing]=useState(false);
+  const [criteria,setCriteria]=useState(null);
+  const [revision,recheck]=useState(0);
+  useEffect(()=>{
+    let current=true;
+    setCriteria(null);
+    if(profile?.uid&&!profile.verified&&(isOwner||admin)&&!profile.official){
+      directory('',{op:'criteria',uid:profile.uid})
+        .then(data=>{if(current)setCriteria(data)})
+        .catch(e=>{if(current)setCriteria({error:e.message})});
+    }
+    return ()=>{current=false};
+  },[profile?.uid,profile?.revision,profile?.verified,profile?.official,isOwner,admin,pending,revision]);
+  const ready=criteria?.checks?.every(([,ok])=>ok);
   async function review(){
-    if(!window.confirm((profile.verified?'Revoke verification for @':'Confirm you reviewed the identity and work of @')+profile.username+'?'))return;
+    if(!window.confirm((profile.verified?'Revoke verification for @':'Confirm you checked identity, original work, portfolio ownership and community conduct for @')+profile.username+'?'))return;
     setReviewing(true);
     try{
-      const data=await directory('',{op:'verify',uid:profile.uid,username:profile.username,revision:profile.revision,value:!profile.verified});
+      const data=await directory('',{op:'verify',reviewed:true,uid:profile.uid,username:profile.username,revision:profile.revision,value:!profile.verified});
       setProfile(data.profile);refresh();
     }catch(e){toast(e.message,'error')}finally{setReviewing(false)}
   }
@@ -263,15 +276,22 @@ export default function CreatorProfile() {
           <div className="pikcircle-profile-handle">@{profile.username}</div>
           <div className="pc-actions">
             <button onClick={async()=>{try{await navigator.clipboard.writeText('https://pikcircle.pikfinder.com/community/profile/'+profile.username);toast('Profile link copied','success')}catch{toast('Copy @'+profile.username,'error')}}}>Copy profile link</button>
-            {isOwner&&me&&!admin&&!profile.verified&&<button disabled={pending||reviewing} onClick={async()=>{
+            {isOwner&&me&&!admin&&!profile.verified&&<button disabled={pending||reviewing||!ready||criteria?.pending} onClick={async()=>{
               setReviewing(true);
-              try{await directory('',{op:'request'});refresh();toast('Request sent to the admin','success')}
+              try{await directory('',{op:'request'});refresh();recheck(n=>n+1);toast('Request sent to the admin','success')}
               catch(e){toast(e.message,'error')}finally{setReviewing(false)}
-            }}>{pending?'Verification pending':'Request verification'}</button>}
-            {admin&&!isOwner&&<button disabled={reviewing} onClick={review}>{profile.verified?'Revoke verification':'Verify creator'}</button>}
+            }}>{pending||criteria?.pending?'Verification pending':'Request verification'}</button>}
+            {admin&&!isOwner&&<button disabled={reviewing||(!profile.verified&&(!ready||!criteria?.pending))} onClick={review}>{profile.verified?'Revoke verification':'Verify creator'}</button>}
           </div>
           {problem&&<p role="alert">{problem}</p>}
 
+          {(isOwner||admin)&&!profile.official&&!profile.verified&&<details style={{marginBlock:16,padding:16,border:'1px solid var(--rule)',borderRadius:16,textAlign:'left'}}>
+            <summary style={{cursor:'pointer',fontWeight:600}}>Verification checklist {criteria?.checks&&' · '+criteria.checks.filter(c=>c[1]).length+'/'+criteria.checks.length}</summary>
+            <p>Free for all creators. An admin checks identity, portfolio ownership, original work and community conduct before awarding a badge.</p>
+            {criteria?.feedback&&<p>Reviewer feedback: {criteria.feedback}</p>}
+            {criteria?.error||(!criteria?'Checking requirements...':criteria.checks.map(([label,ok])=><div key={label} style={{paddingBlock:4}}>{ok?'✓ Complete':'○ Needed'} · {label}</div>))}
+            <button type="button" className="lt-btn lt-btn-secondary" onClick={()=>recheck(n=>n+1)}>Refresh checklist</button>
+          </details>}
           {/* Bio */}
           {profile.bio && <p className="pikcircle-profile-bio">{profile.bio}</p>}
 

@@ -1,3 +1,4 @@
+import {CreatorExtras} from '../../components/CreatorExtras';
 import React, { useState } from 'react';
 import { Dropzone, ResultBar, formatBytes, saveBlob, loadImageFromFile } from '../ToolShell';
 import { drawToCanvas, canvasToBlob, baseName } from './canvas-utils';
@@ -165,6 +166,7 @@ export default function ConvertEngine({ from = 'any', to = 'any' }) {
                 <img src={result.url} alt="Converted result" />
                 <p>{result.ext.toUpperCase()} - {formatBytes(result.blob.size)}</p>
               </div>
+              <CreatorExtras key={result.url} url={result.url}/>
               <ResultBar
                 originalSize={file.size}
                 resultSize={result.blob.size}

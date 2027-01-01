@@ -1,5 +1,23 @@
 [
   {
+    "id": "studio-version-packs-1",
+    "title": "One Studio design, up to 20 versions",
+    "body": "Open AI Studio to change a text layer in bulk, preview the longest line and export a ZIP with Creator Pro.",
+    "link": "/studio"
+  },
+  {
+    "id": "circle-verification-criteria-1",
+    "title": "See what you need for a PikCircle badge",
+    "body": "Open your creator profile to check eligibility and request a free manual review.",
+    "link": "/community"
+  },
+  {
+    "id": "pro-tool-upgrades-1",
+    "title": "New exports and editable OCR",
+    "body": "Edit recognized Punjabi text for free. Pro adds watermark packs for four sizes and CSS and JSON palette downloads.",
+    "link": "/tools"
+  },
+  {
     "id": "pik-ai-in-development",
     "title": "Pik.ai is in development",
     "body": "We’re working on a new AI plugin for Figma. We’ll post here when it’s available to install.",

@@ -1,3 +1,4 @@
+import {CreatorExtras} from '../../components/CreatorExtras';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   UploadSimple,
@@ -508,6 +509,7 @@ export default function CompressEngine({ targetKB = null }) {
           {error && <div className="tool-error">{error}</div>}
 
           {/* Side-by-Side Visual Comparison - STABLE: NEVER UNMOUNTS */}
+          {result?.url && <CreatorExtras key={result.url} url={result.url}/>}
           {result && (
             <div className="compress-preview-container">
               <div className="compress-preview-header">

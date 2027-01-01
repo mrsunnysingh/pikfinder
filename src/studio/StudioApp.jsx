@@ -1,3 +1,4 @@
+import {CreatorExtras} from '../components/CreatorExtras';
 import { finiteValue, gradientColor, backgroundAngle } from './gradientValues.js';
 
 import { analyzePhoto, placeImage } from './photoAssist';
@@ -1267,8 +1268,10 @@ export default function StudioApp() {
     }
     }
 
-    // Layers
-    layers.forEach(l => {
+    // Render export substitutions without modifying the editor or its history.
+    layers.forEach(original => {
+      const l=opts.variant && original.type==='text' && opts.variant.id===original.id
+        ? {...original,text:opts.variant.text} : original;
       if (l.hidden) return;
       if (l.id === editingId && l.type === 'text') return; // hidden while inline-editing
       ctx.save();
@@ -2853,6 +2856,7 @@ export default function StudioApp() {
                     <DownloadSimple size={16} /> Export {exportCfg.format === 'image/svg+xml' ? 'SVG' : exportCfg.format.split('/')[1].replace('jpeg', 'jpg').toUpperCase()}
                   </button>
                   <div style={{borderTop:'1px solid var(--border)',paddingTop:12,marginTop:12}}>
+                    <button type="button" className="btn-outline" onClick={()=>{setExportOpen(false);setMPane('canvas');setAssistSmall(false);setAiOpen(true)}}>Pro · Batch versions & social sizes</button>
                     <strong>Responsive web pack</strong>
                     <p style={{fontSize:12,lineHeight:1.5,margin:'6px 0 10px'}}>WebP at {webWidths.join(', ') || 'no supported'} px wide, plus HTML. Uses the canvas background.</p>
                     <button type="button" className="btn-outline" disabled={packBusy||!webWidths.length} onClick={exportWebSet}>
@@ -3239,6 +3243,23 @@ export default function StudioApp() {
                 {!layers.length && <button className="assist-layer" onClick={()=>{setAiStatus('');loadImage('/demos/amber.jpg')}}><img src="/demos/amber.jpg" alt=""/>Try with a sample product</button>}
                 {layers.filter(l=>l.type==='image'&&l.el&&!l.hidden).map((l,i)=><button className="assist-layer" key={l.id} onClick={()=>{setSelectedId(l.id);setAiStatus('')}}><ImageIcon/>{l.name||'Photo '+(i+1)}</button>)}
               </>}
+              <CreatorExtras layers={layers}
+                render={(edge,variant)=>{
+                  if(editingId)throw Error('Finish editing text first.');
+                  const scale=Math.min(edge/Math.max(dims.w,dims.h),variant?1:2);
+                  const output=document.createElement('canvas');
+                  output.width=Math.max(1,Math.round(dims.w*scale));
+                  output.height=Math.max(1,Math.round(dims.h*scale));
+                  paintScene(output.getContext('2d'),{scale,variant,transparent:bg.type==='transparent'});
+                  return output;
+                }}
+                insert={draft=>{
+                  const text=draft.trim().slice(0,600).replace(/(.{1,34})(?:\s+|$)/g,'$1\n').trim();
+                  if(!text)return;
+                  const size=Math.max(10,Math.min(64,Math.round(dims.w/26),Math.floor(dims.h/(text.split('\n').length*2))));
+                  const layer={id:uid(),type:'text',text,x:dims.w/2,y:dims.h*.18,size,weight:600,align:'center',spacing:0,color:inkForBg(),font:'Inter'};
+                  setLayersWithHistory([...layers,layer]);setSelectedId(layer.id);setRightTab('design');setAiOpen(false);
+                }}/>
               {canGenerate && <form onSubmit={e=>{e.preventDefault();generateAiBackground()}}>
                 <label htmlFor="assist-prompt">Generate background</label>
                 <div><input id="assist-prompt" placeholder="Describe a background" maxLength={800} value={aiPrompt} disabled={generating} onChange={e=>setAiPrompt(e.target.value)}/>

@@ -1,3 +1,4 @@
+import {PaletteKit} from '../../components/CreatorExtras';
 import React, { useState, useRef } from 'react';
 import { Dropzone, saveBlob, loadImageFromFile } from '../ToolShell';
 import { drawToCanvas, canvasToBlob } from './canvas-utils';
@@ -31,7 +32,8 @@ function PaletteMode() {
   const onFiles = async ([f]) => {
     const { img, url } = await loadImageFromFile(f);
     setPreviewUrl(url);
-    const canvas = drawToCanvas(img, Math.min(400, img.naturalWidth), Math.min(400, img.naturalHeight) * (img.naturalHeight / img.naturalWidth) || 400);
+    const scale=Math.min(1,400/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=drawToCanvas(img,img.naturalWidth*scale,img.naturalHeight*scale);
     setColors(extractPalette(canvas));
   };
 
@@ -45,6 +47,7 @@ function PaletteMode() {
       {previewUrl && (
         <>
           <div className="tool-preview"><img src={previewUrl} alt="Palette source" /></div>
+          <PaletteKit colors={colors}/>
           <div className="tool-swatch-row">
             {colors?.map((hex) => (
               <button key={hex} className="tool-swatch" style={{ background: hex }} onClick={() => copy(hex)} aria-label={`Copy ${hex}`}>

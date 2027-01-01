@@ -4,7 +4,7 @@ export function releases(feed,tools,user,now){
   const items=[];
   for(const item of feed){
     if(!item?.id || seen.has(item.id) || typeof item.title!=='string' || typeof item.body!=='string' ||
-      !/^\/[a-z0-9/-]+$/i.test(item.link) || (item.freeOnly && user?.isPremium) ||
+      !/^\/[a-z0-9][a-z0-9/-]*(?:#[a-z0-9-]+)?$/i.test(item.link) || (item.freeOnly && user?.isPremium) ||
       (item.starts && !(now>=Date.parse(item.starts))) || (item.ends && !(now<Date.parse(item.ends))))continue;
     seen.add(item.id);
     items.push({...item,icon:'sparkle'});

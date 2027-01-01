@@ -36,6 +36,7 @@ export default function Footer() {
             <Link to="/community">PikCircle Community</Link>
             <Link to="/collections">Collections</Link>
             <Link to="/studio">Creator Studio</Link>
+            <Link to="/video-editor">PikVideo</Link>
             <Link to="/business-automation">Document Generator</Link>
             <Link to="/pdf-editor">PDF Editor</Link>
             <Link to="/tools">Free Tools</Link>

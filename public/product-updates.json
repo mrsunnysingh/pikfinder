@@ -1,5 +1,11 @@
 [
   {
+    "id": "pikvideo-editor-1",
+    "title": "Meet PikVideo",
+    "body": "Trim and combine clips, animate photos and add audio. Export up to 720p for free or add brand overlays and higher resolutions with Pro.",
+    "link": "/video-editor"
+  },
+  {
     "id": "studio-version-packs-1",
     "title": "One Studio design, up to 20 versions",
     "body": "Open AI Studio to change a text layer in bulk, preview the longest line and export a ZIP with Creator Pro.",

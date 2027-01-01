@@ -4,7 +4,7 @@ import Logo from '../Logo';
 import { AppContext } from '../../context/AppContext';
 import {
   House,
-  Images,
+  Images, FilmStrip,
   MagnifyingGlass,
   Wrench,
   PaintBrush,
@@ -59,6 +59,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           <NavLink to="/tools" className={linkClass} onClick={onClose}>
             <Wrench size={18} aria-hidden="true" /> <span>Free Tools</span>
           </NavLink>
+          <NavLink to="/video-editor" className={linkClass} onClick={onClose}><FilmStrip size={18} aria-hidden="true"/><span>PikVideo</span></NavLink>
           <NavLink to="/studio" className={linkClass} onClick={onClose}>
             <PaintBrush size={18} aria-hidden="true" /> <span>Studio</span>
           </NavLink>

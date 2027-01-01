@@ -1,0 +1,291 @@
+import {useState,useRef,useEffect,useContext} from 'react';
+import {Link} from 'react-router-dom';
+import {Play,Pause,Scissors,ArrowLeft,ArrowRight,Trash,DownloadSimple,UploadSimple,Copy,FilmStrip} from '@phosphor-icons/react';
+import {AppContext} from '../context/AppContext';
+import {auth} from '../firebase';
+import {useSeo} from '../hooks/useSeo';
+import {searchMedia} from '../lib/mediaApi';
+import {asset,fromAsset,title,formats,styles,uid,duration,paint,play,dimensions,seek,stopAll} from '../video/engine';
+import {draft,pack,unpack,speech} from '../video/project';
+import '../styles/pikVideo.css';
+
+const stamp=n=>Math.max(0,n).toFixed(1)+'s';
+const emptyBrand={name:'',color:'#ffffff',logo:null};
+const themes=Object.keys(styles);
+function Range({label,value,min,max,step=1,set}){
+  return <label>{label} <output>{Number(value.toFixed(2))}</output><input type="range" value={value} min={min} max={max} step={step} onChange={e=>set(+e.target.value)}/></label>
+}
+function Upload({accept,onFiles,label,multiple=false}){
+  return <label className="pv-upload"><UploadSimple size={18}/>{label}<input type="file" accept={accept} multiple={multiple} onChange={e=>{const files=Array.from(e.target.files);e.target.value='';if(files.length)onFiles(files)}}/></label>
+}
+export default function PikVideo(){
+  useSeo({title:'PikVideo | Online video editor for reels and slideshows',description:'Trim and combine clips, animate photos, add music and export videos in your browser with PikFinder.',canonical:'https://www.pikfinder.com/video-editor'});
+  const {hasPro}=useContext(AppContext);
+  const [clips,set]=useState([]),[index,pick]=useState(0),[position,at]=useState(0),[ratio,shape]=useState('9:16');
+  const [brand,style]=useState(emptyBrand),[music,track]=useState(null),[volume,mix]=useState(.35);
+  const [panel,tab]=useState('Media'),[query,search]=useState(''),[results,found]=useState([]),[script,write]=useState(''),[language,lang]=useState('English');
+  const [busy,lock]=useState(''),[status,say]=useState(''),[ai,enabled]=useState(false),[quality,resolution]=useState(720),[small,compress]=useState(false);
+  const [cursor,move]=useState(null),[undo,remember]=useState([]);
+  const canvas=useRef(),engine=useRef({}),resources=useRef(new Set()),controller=useRef(),running=useRef(false);
+  const selected=clips[index],total=clips.reduce((v,c)=>v+duration(c),0);
+  const current=cursor?.i??index;
+  const clock=clips.slice(0,current).reduce((v,c)=>v+duration(c),0)+(cursor?.t??position);
+  const watching=busy==='Playing'||busy==='Exporting';
+  const proOnly=!hasPro&&(brand.name||brand.logo||clips.some(c=>themes.indexOf(c.style)>1||c.motion==='type'||c.captions?.length||c.cutout));
+  function register(a){resources.current.add(a);return a}
+  useEffect(()=>{
+    fetch('/api/ai/creator',{cache:'no-store'}).then(r=>r.json()).then(d=>enabled(d.enabled===true)).catch(()=>{});
+    const hide=()=>{if(document.hidden){controller.current?.abort();stopAll(resources.current)}};
+    document.addEventListener('visibilitychange',hide);
+    return ()=>{document.removeEventListener('visibilitychange',hide);controller.current?.abort();stopAll(resources.current);for(const a of resources.current)URL.revokeObjectURL(a.url);engine.current.audio?.close()};
+  },[]);
+  useEffect(()=>{
+    if(watching||!selected)return;
+    let active=true;
+    const c=canvas.current;[c.width,c.height]=dimensions(ratio,540);
+    async function preview(){
+      if(selected.kind==='video')await seek(selected.media.el,selected.start+position*selected.speed);
+      if(active&&!running.current)paint(c,selected,position||Math.min(.4,duration(selected)/2),brand);
+    }
+    preview().catch(()=>{if(active)say('Unable to preview this file.')});
+    return ()=>{active=false};
+  },[selected,position,ratio,brand,watching,busy]);
+  function select(i,t=0){pick(i);at(t)}
+  function change(next,i=index,t=0){
+    if(next.length>40)throw Error('Use up to 40 clips per project.');
+    remember(prev=>[...prev.slice(-14),{clips,index,position}]);set(next);select(i,t);
+  }
+  function edit(patch){
+    const next={...selected,...patch};
+    change(clips.map((c,i)=>i===index?next:c),index,Math.min(position,duration(next)-.001));
+  }
+  function add(rows){
+    if(!rows.length||clips.length+rows.length>40){say('Add between 1 and '+(40-clips.length)+' clips.');return}
+    change([...clips,...rows],clips.length);say('');
+  }
+  async function task(label,fn){
+    if(running.current)return;
+    running.current=true;lock(label);say('');
+    try{await fn()}catch(e){say(e.message||'Could not finish this action.')}
+    finally{running.current=false;lock('');move(null)}
+  }
+  async function importFiles(files){
+    if(files.length+clips.length>40)throw Error('Maximum 40 clips.');
+    const rows=[];
+    for(const file of files){
+      if(!/^(video|image)\//.test(file.type))throw Error('Choose image or video files.');
+      rows.push(fromAsset(register(await asset(file,file.type.startsWith('video')?'video':'photo'))));
+    }
+    add(rows);
+  }
+  function swap(delta){
+    const rows=[...clips];rows.splice(index,1);rows.splice(index+delta,0,selected);change(rows,index+delta,position);
+  }
+  function split(){
+    const point=selected.start+position*selected.speed;
+    change([...clips.slice(0,index),{...selected,end:point},{...selected,start:point,id:uid()},...clips.slice(index+1)],index+1);
+  }
+  function start(exporting){
+    if(!selected)return;
+    if(exporting&&proOnly){say('This draft uses Pro settings. Remove them or upgrade to export.');return}
+    if(exporting&&total>600){say('Trim this project to 10 minutes or less.');return}
+    task(exporting?'Exporting':'Playing',async()=>{
+      const abort=new AbortController();controller.current=abort;
+      const output=exporting?{res:hasPro?quality:720,small}:null;
+      const c=canvas.current;[c.width,c.height]=dimensions(ratio,output?.res||540);
+      const file=await play({clips,canvas:c,brand,music,volume,index:exporting?0:index,start:exporting?0:position,
+        engine:engine.current,signal:abort.signal,output,progress:(i,t)=>move({i,t})});
+      if(file){
+        const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='PikVideo.'+(file.type.includes('mp4')?'mp4':'webm');
+        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+        say('Export complete. Check your downloads.');
+      }else select(0);
+    });
+  }
+  function stop(){
+    controller.current?.abort();stopAll(resources.current);
+    if(cursor&&busy==='Playing')select(cursor.i,Math.max(0,cursor.t));
+  }
+  async function aiRequest(body){
+    const token=await auth.currentUser?.getIdToken();
+    if(!token)throw Error('Sign in with Creator Pro.');
+    const r=await fetch('/api/ai/creator',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await r.json();if(!r.ok)throw Error(data.error||'AI unavailable.');return data;
+  }
+  function analyze(trim){
+    task(trim?'Finding pauses':'Transcribing',async()=>{
+      const ctx=engine.current.audio??=new AudioContext();
+      const result=await speech(selected,ctx,trim);
+      if(trim){
+        if(!result.length)throw Error('No speech above the volume threshold.');
+        if(result.length+clips.length-1>40)throw Error('Too many cuts. Select a shorter range.');
+        if(window.confirm('Keep '+result.length+' audible sections and remove quiet gaps?'))change([...clips.slice(0,index),...result,...clips.slice(index+1)]);
+      }else{
+        const {segments}=await aiRequest({task:'subtitles',audio:result});
+        edit({captions:segments.map(s=>({...s,start:selected.start+s.start,end:selected.start+s.end}))});
+      }
+    });
+  }
+  function addScript(){
+    const rows=script.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(rows.some(t=>t.length>110)){say('Use up to 110 characters per line.');return}
+    add(rows.map((text,i)=>title(text,themes[i%(hasPro?themes.length:2)])));
+  }
+  const back=()=>{const last=undo.at(-1);set(last.clips);select(last.index,last.position);remember(undo.slice(0,-1))};
+  const upgrade=<Link to="/pricing">Unlock with Creator Pro ↗</Link>;
+  return <div className="pv">
+    <header><Link to="/" aria-label="Return to PikFinder"><FilmStrip size={28} weight="fill"/>PikVideo</Link>
+      <select aria-label="Canvas ratio" disabled={!!busy} value={ratio} onChange={e=>shape(e.target.value)}>{Object.keys(formats).map(r=><option key={r}>{r}</option>)}</select>
+      <button onClick={back} disabled={!!busy||!undo.length}>Undo</button>
+      <button disabled={!!busy||!clips.length} onClick={()=>task('Saving',async()=>{
+        if(await draft()&&!window.confirm('Replace the saved project on this device?'))return;
+        await draft(pack(clips,music,brand,ratio,volume));say('Project saved in this browser.');
+      })}>Save</button>
+      <button className="pv-accent" disabled={!!busy||!clips.length} onClick={()=>tab('Export')}><DownloadSimple/>Export</button>
+    </header>
+    <div className="pv-status" role="status">{busy?busy+(busy==='Exporting'?' in real time. Keep this tab visible.':'…'):status||'Local project · Save before leaving'}</div>
+    <div className="pv-layout">
+      <fieldset className="pv-library" disabled={!!busy}>
+        <nav>{['Media','Stock','Script','Brand','Export'].map(name=><button key={name} aria-pressed={panel===name} onClick={()=>tab(name)}>{name}</button>)}</nav>
+        {panel==='Media'&&<>
+          <h2>Your media</h2>
+          <Upload label="Add clips or photos" multiple accept="video/*,image/*" onFiles={files=>task('Importing',()=>importFiles(files))}/>
+          <button onClick={()=>add([title('Your story starts here',hasPro?'Indigo':'Sunset')])}>+ Animated title</button>
+          <h2>Soundtrack</h2>
+          <Upload label={music?'Replace audio':'Add your audio'} accept="audio/*" onFiles={([file])=>task('Loading audio',async()=>track(register(await asset(file,'audio'))))}/>
+          {music&&<><p>{music.file.name} · loops across clips</p><Range label="Music" value={volume} min={0} max={1} step={.05} set={mix}/><button onClick={()=>track(null)}>Remove audio</button></>}
+          <h2>Local draft</h2><p>One project including media, stored on this device. Avoid shared browsers.</p>
+          <div className="pv-row"><button onClick={()=>task('Opening',async()=>{
+            if(clips.length&&!window.confirm('Replace the current edit with your saved draft?'))return;
+            const project=await unpack(await draft(),register);set(project.clips);shape(project.ratio);mix(project.volume);style(project.brand);track(project.music);remember([]);select(0);
+          })}>Open saved</button>
+          <button onClick={()=>task('Deleting',async()=>{if(window.confirm('Delete the saved draft from this browser?')){await draft(null);say('Saved draft deleted.')}})}>Delete saved</button></div>
+        </>}
+        {panel==='Stock'&&<>
+          <h2>Stock video</h2>
+          <form onSubmit={e=>{e.preventDefault();task('Searching',async()=>{const data=await searchMedia(query.trim(),{type:'video',perPage:10});found(data.results||[]);if(!data.results?.length)say('No results. Try a different keyword.')})}}>
+            <input required value={query} onChange={e=>search(e.target.value)} placeholder="Mountains, office, beach" aria-label="Stock video search"/><button>Search videos</button>
+          </form>
+          <p>Review each source licence and attribution requirements.</p>
+          {results.map((r,i)=><div className="pv-stock" key={i}>
+            <button onClick={()=>task('Adding stock video',async()=>{
+              const url=[r.downloadUrl,r.preview].find(v=>typeof v==='string'&&v.startsWith('https://'));
+              if(!url)throw Error('Download from the source and import locally.');
+              const response=await fetch(url);if(!response.ok)throw Error('Import blocked. Download from the source first.');
+              const blob=await response.blob();
+              await importFiles([new File([blob],r.title||'Stock video',{type:blob.type.startsWith('video/')?blob.type:'video/mp4'})]);
+            })}><img src={r.thumbnail} alt=""/>+ Add clip</button>
+            <a href={r.originalUrl} target="_blank" rel="noreferrer">{r.creator||r.source} ↗</a></div>)}
+        </>}
+        {panel==='Script'&&<>
+          <h2>Text to video</h2><p>One line per animated scene. Add your own photos and soundtrack from Media.</p>
+          <textarea rows={6} aria-label="Script" value={script} maxLength={2400} onChange={e=>write(e.target.value)} placeholder="Type your first scene here"/>
+          <button disabled={!script.trim()} onClick={addScript}>Add scenes</button>
+          <h2>AI script · Pro</h2>
+          {!hasPro?upgrade:!ai?<p>AI is not enabled yet.</p>:<>
+            <select value={language} aria-label="Script language" onChange={e=>lang(e.target.value)}>{['English','Hindi','Punjabi'].map(l=><option key={l}>{l}</option>)}</select>
+            <p>Send your brief to OpenAI to replace it with short scene ideas.</p>
+            <button disabled={!script.trim()} onClick={()=>task('Writing script',async()=>write((await aiRequest({task:'scenes',input:script,language})).text))}>Generate script</button>
+          </>}
+        </>}
+        {panel==='Brand'&&<><h2>Brand overlay · Pro</h2>{hasPro?<>
+          <Upload label="Choose logo" accept="image/*" onFiles={([file])=>task('Adding logo',async()=>style({...brand,logo:register(await asset(file,'photo'))}))}/>
+          <label>Brand name<input value={brand.name} maxLength={48} onChange={e=>style({...brand,name:e.target.value})}/></label>
+          <label>Colour<input type="color" value={brand.color} onChange={e=>style({...brand,color:e.target.value})}/></label>
+          </>:upgrade}<button onClick={()=>style(emptyBrand)}>Clear branding</button></>}
+        {panel==='Export'&&<>
+          <h2>Export video</h2><p>Full timeline · {stamp(total)} · {ratio}</p>
+          <select aria-label="Resolution" value={hasPro?quality:720} onChange={e=>resolution(+e.target.value)}>
+            <option value="720">720p</option><option disabled={!hasPro} value="1080">1080p · Pro</option><option disabled={!hasPro} value="2160">2160p · Pro</option>
+          </select>
+          <label><input type="checkbox" checked={small} onChange={e=>compress(e.target.checked)}/> Smaller file (lower bitrate)</label>
+          <p>MP4 or WebM depending on your browser. Up to 10 minutes. High resolutions require a capable device. Export runs in real time with monitoring muted.</p>
+          <button className="pv-accent" onClick={()=>start(true)} disabled={!selected}>Export & download</button>
+          {!hasPro&&upgrade}
+        </>}
+      </fieldset>
+      <section className="pv-stage">
+        <div className="pv-screen">
+          <canvas ref={canvas} hidden={!selected} aria-label="Video preview"/>
+          {!selected&&<div className="pv-start">
+            <div className="pv-art"><FilmStrip weight="duotone" size={54}/></div>
+            <h1>Make your first cut.</h1>
+            <p>Combine videos, photos and text in one timeline.</p>
+            <button className="pv-accent" disabled={!!busy} onClick={()=>{add([title('The weekend edit','Sunset'),title('A little further','Classic'),title('Until next time','Sunset')]);tab('Media')}}>Start with a reel</button>
+          </div>}
+        </div>
+        <div className="pv-player">
+          <button aria-label={watching?'Stop':'Play from selection'} disabled={!selected||!!busy&&!watching} onClick={()=>watching?stop():start(false)}>{watching?<Pause weight="fill"/>:<Play weight="fill"/>}</button>
+          <input aria-label="Seek timeline" disabled={!selected||!!busy} type="range" min="0" max={total||1} step=".01" value={clock} onChange={e=>{
+            let time=+e.target.value;
+            for(let i=0;i<clips.length;i++){const len=duration(clips[i]);if(time<len||i===clips.length-1){select(i,Math.min(time,len-.001));break}time-=len}
+          }}/>
+          <span>{stamp(clock)} / {stamp(total)}</span>
+        </div>
+      </section>
+      <fieldset className="pv-inspector" disabled={!!busy}>
+        <h2>{selected?'Clip '+(index+1):'Clip settings'}</h2>
+        {!selected?<p>Select a clip to adjust timing, sound and text.</p>:<>
+          <p>{selected.name}</p>
+          {selected.kind==='video'?<>
+            <Range label="In (s)" value={selected.start} min={0} max={selected.end-.1} step={.01} set={start=>edit({start})}/>
+            <Range label="Out (s)" value={selected.end} min={selected.start+.1} max={selected.limit} step={.01} set={end=>edit({end})}/>
+            <Range label="Speed ×" value={selected.speed} min={.25} max={3} step={.25} set={speed=>edit({speed})}/>
+            <Range label="Original sound" value={selected.volume} min={0} max={1} step={.05} set={volume=>edit({volume})}/>
+          </>:<Range label="Duration (s)" min={.1} max={30} step={.1} value={duration(selected)} set={end=>edit({start:0,end})}/>}
+          {selected.media&&<>
+            <select aria-label="Frame placement" value={selected.fit} onChange={e=>edit({fit:e.target.value})}><option value="cover">Fill canvas</option><option value="contain">Fit entire frame</option></select>
+            <label><input type="checkbox" checked={!!selected.zoom} onChange={e=>edit({zoom:e.target.checked})}/> Slow zoom</label>
+          </>}
+          <label><input type="checkbox" checked={selected.fade} onChange={e=>edit({fade:e.target.checked})}/> Fade in and out</label>
+          <details><summary style={{cursor:'pointer'}}>Image overlay</summary>
+            <Upload label="Choose an image" accept="image/*" onFiles={([file])=>task('Adding overlay',async()=>edit({overlay:register(await asset(file,'photo'))}))}/>
+            {selected.overlay&&<>
+              <Range label="Width %" value={selected.overlayWidth??30} min={5} max={100} set={overlayWidth=>edit({overlayWidth})}/>
+              <Range label="Left to right" value={selected.overlayX??50} min={0} max={100} set={overlayX=>edit({overlayX})}/>
+              <Range label="Top to bottom" value={selected.overlayY??50} min={0} max={100} set={overlayY=>edit({overlayY})}/>
+              <button onClick={()=>edit({overlay:null})}>Remove image</button>
+            </>}
+          </details>
+          <h2>Text overlay</h2>
+          <textarea aria-label="Overlay" rows={2} maxLength={160} value={selected.text} onChange={e=>edit({text:e.target.value})}/>
+          <div className="pv-row">{themes.map((theme,i)=><button key={theme} aria-pressed={selected.style===theme} disabled={!hasPro&&i>=2} style={{background:styles[theme][0],color:styles[theme][1]}} onClick={()=>edit({style:theme})}>{theme}{i>=2?' · Pro':''}</button>)}</div>
+          <select aria-label="Text animation" value={selected.motion} onChange={e=>edit({motion:e.target.value})}><option value="none">Still</option><option value="rise">Rise</option><option value="type" disabled={!hasPro}>Typewriter · Pro</option></select>
+          <Range label="Text size" min={2} max={14} value={selected.size} set={size=>edit({size})}/>
+          <Range label="Position" min={8} max={92} value={selected.y} set={y=>edit({y})}/>
+          {selected.kind==='photo'&&hasPro&&<button onClick={()=>task('Removing photo background',async()=>{
+            const {removeBackground}=await import('../studio/segment');
+            const blob=await (await fetch(await removeBackground(selected.media.el))).blob();
+            edit({media:register(await asset(blob,'photo')),cutout:true});
+          })}>Remove photo background</button>}
+          {selected.kind==='video'&&<>
+            <h2>Speech · Pro</h2>
+            {hasPro?<><p>Up to 60s per selection. Audio decoding depends on browser support.</p>
+            <button onClick={()=>analyze(true)}>Cut quiet gaps locally</button>
+            {ai?<><p>Generate captions sends selected audio to OpenAI. Use only audio you can share.</p><button onClick={()=>analyze(false)}>Generate captions</button></>:<p>AI captions are not enabled yet.</p>}</>:upgrade}
+            {selected.captions?.map((s,i)=><label key={i}>{stamp(s.start)} to {stamp(s.end)}<input value={s.text} onChange={e=>edit({captions:selected.captions.map((seg,j)=>j===i?{...seg,text:e.target.value}:seg)})}/></label>)}
+            {selected.captions&&<button onClick={()=>edit({captions:null})}>Remove captions</button>}
+          </>}
+        </>}
+      </fieldset>
+    </div>
+    <fieldset className="pv-timeline" disabled={!!busy}>
+      <div className="pv-row"><strong>Timeline</strong>
+        <button aria-label="Move earlier" disabled={!index} onClick={()=>swap(-1)}><ArrowLeft/></button>
+        <button aria-label="Move later" disabled={index>=clips.length-1} onClick={()=>swap(1)}><ArrowRight/></button>
+        <button disabled={!selected||clips.length>=40||position<.1||duration(selected)-position<.1} onClick={split}><Scissors/>Split</button>
+        <button aria-label="Duplicate" disabled={!selected||clips.length>=40} onClick={()=>change([...clips.slice(0,index+1),{...selected,id:uid()},...clips.slice(index+1)],index+1)}><Copy/></button>
+        <button aria-label="Delete" disabled={!selected} onClick={()=>change(clips.filter((_,i)=>i!==index),Math.max(0,index-1))}><Trash/></button>
+        <button disabled={!clips.length} onClick={()=>{if(window.confirm('Clear all clips from this edit?'))change([],0)}}>Clear clips</button>
+      </div>
+      <div className="pv-track">
+        {!clips.length&&<p>Import media or start with a reel.</p>}
+        {clips.map((c,i)=><button key={c.id} style={{width:Math.min(380,Math.max(106,duration(c)*30)),background:styles[c.style][0],color:styles[c.style][1]}} aria-pressed={i===current} onClick={()=>select(i)}>
+          <b>{i+1}. {c.kind==='title'?c.text:c.name}</b><small>{c.kind} · {stamp(duration(c))}</small>
+          {i===current&&<i style={{left:100*(cursor?.t??position)/duration(c)+'%'}}/>}
+        </button>)}
+      </div>
+      {music&&<div className="pv-audio">♫ {music.file.name} · {stamp(total)}</div>}
+    </fieldset>
+  </div>
+}

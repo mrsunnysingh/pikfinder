@@ -32,6 +32,7 @@ const TOOLS_MENU = {
     { label: 'Certificates & ID Cards', desc: 'Print up to 100 from Excel', to: '/bulk-certificates-id-cards' },
     { label: 'Marriage Biodata Maker', desc: 'Hindi, Punjabi and English PDF designs', to: '/marriage-biodata-maker' },
     { label: 'Pik PDF Editor', desc: 'Edit, sign and export PDFs', to: '/pdf-editor' },
+    { label: 'PikVideo', desc: 'Edit video, cut clips and create reels', to: '/video-editor' },
     { label: 'Pik Studio', desc: 'Canvas design editor, PNG/SVG/PDF export', to: '/studio' },
     { label: 'Templates', desc: 'Quotes, invoices, cards, certificates', to: '/templates' },
     { label: 'Documents', desc: 'Batch documents from records or CSV', to: '/business-automation' },
@@ -456,6 +457,7 @@ export default function Navbar() {
             <NavLink to="/tools" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
               Free Tools
             </NavLink>
+            <NavLink to="/video-editor" className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>PikVideo</NavLink>
             <NavLink to={productLink("/studio")} className="site-mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>
               Pik Studio
             </NavLink>

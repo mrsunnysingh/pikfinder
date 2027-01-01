@@ -53,6 +53,7 @@ const TemplateCategory = lazy(() => import('./pages/templates/TemplateCategory')
 const GeneratorPage = lazy(() => import('./pages/generators/GeneratorPage'));
 const Help = lazy(() => import('./pages/Help'));
 const About = lazy(() => import('./pages/About'));
+const PikVideo = lazy(() => import('./pages/PikVideo'));
 const Studio = lazy(() => import('./pages/Studio'));
 const GradientToolPage = lazy(() => import('./pages/GradientToolPage'));
 const Blog = lazy(() => import('./pages/Blog'));
@@ -97,6 +98,7 @@ function App() {
       <ErrorBoundary>
       <Suspense fallback={<div className="route-suspense" aria-busy="true" />}>
       <Routes>
+        <Route path="/video-editor" element={<PikVideo />} />
         <Route path="/studio" element={<Studio />} />
         
         {/* Authenticated Dashboard Routes */}

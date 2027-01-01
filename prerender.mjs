@@ -413,6 +413,14 @@ for(const {path,name,desc,price} of Object.values(kits)){
   writePage(path,renderPage({title,description:desc,path,body,ld}));
   count++;
 }
+{
+  const path='/video-editor';
+  const title='PikVideo | Online video editor for reels and slideshows';
+  const description='Trim and combine clips, animate photos, add music and export videos in your browser with PikFinder.';
+  const body='<section class="tool-page"><h1>PikVideo online video editor</h1><p>'+description+'</p><p>Start with a clip, a photo or a script. Save a project locally and export up to 720p for free.</p></section>';
+  writePage(path,renderPage({path,title,description,body}));
+  count++;
+}
 // ---- Tools hub ----
 {
   const path='/pricing';
@@ -597,7 +605,7 @@ const RICH_PAGES = [
         <h2>4. Service providers</h2>
         <p>Cloudflare and Vercel handle hosting and API requests. Media searches can pass search terms to providers such as Unsplash, Pexels, Pixabay and Openverse. Google provides Firebase, fonts and optional measurement. AI features may send prompts to Google Gemini. Zoho integrations access authorised records and Razorpay processes checkout. External services may receive technical information such as your IP address and browser type.</p>
         <h3>Optional Creator AI</h3>
-        <p>When you choose Generate in Creator AI, PikFinder sends a reduced copy of the image and any brief you enter, or the extracted text in the editor, to OpenAI. The request asks OpenAI not to store the response. The provider may retain data under its own policies. Avoid sending sensitive information. We keep daily account usage counts to enforce limits. Local batch exports and colour downloads do not require this service.</p>
+        <p>In PikVideo, generating a script sends your brief to OpenAI. Generating captions sends audio from the selected clip to OpenAI. Local edits and draft saves stay in your browser. When you choose Generate in Creator AI, PikFinder sends a reduced copy of the image and any brief you enter, or the extracted text in the editor, to OpenAI. The request asks OpenAI not to store the response. The provider may retain data under its own policies. Avoid sending sensitive information. We keep daily account usage counts to enforce limits. Local batch exports and colour downloads do not require this service.</p>
         <h3>PikCircle badge reviews</h3>
         <p>If you apply for a creator badge, we check email verification status, profile details, your portfolio link and approved posts. We record the request, review decision and any reviewer feedback. A paid plan is not required.</p>
         <h2>5. Cookies and advertising choices</h2>
@@ -956,6 +964,7 @@ for (const post of blogPosts) {
     { loc: '/blog', priority: '0.8', changefreq: 'weekly' },
     { loc: '/collections', priority: '0.8', changefreq: 'weekly' },
     ...Object.values(kits).map(k=>({loc:k.path,priority:'0.8',changefreq:'monthly'})),
+    { loc:'/video-editor', priority:'0.9', changefreq:'monthly' },
     { loc: bio.path, priority:'0.9', changefreq:'monthly' },
     { loc: '/pricing', priority:'0.8', changefreq:'monthly' },
     { loc: '/community/explore', priority:'0.7', changefreq:'daily' },

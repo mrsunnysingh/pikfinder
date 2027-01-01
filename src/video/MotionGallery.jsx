@@ -1,3 +1,4 @@
+import {Reels} from './Reels';
 import {useState,useRef,useEffect} from 'react';
 import {ArrowLeft,ArrowRight,Play,X} from '@phosphor-icons/react';
 import {Link} from 'react-router-dom';
@@ -50,14 +51,14 @@ function Preview({item,close,use,allowed}){
     {allowed?<button className="pv-accent" onClick={()=>{use(item);close()}}>Use template <ArrowRight/></button>:<Link to="/pricing">Unlock Creator Pro ↗</Link>}
   </dialog>
 }
-export default function MotionGallery({hasPro,use,onUpload}){
+export default function MotionGallery({hasPro,use,onUpload,build,locked}){
   const [filter,change]=useState('All'),[current,set]=useState(0),[modal,open]=useState(null);
   const items=collections.filter(i=>filter==='All'||i.category===filter);
   const item=items[current]||items[0],allowed=hasPro||!item.pro;
   return <section className="mv-gallery">
     <div className="mv-title"><div><small>PIKFINDER / MOTION</small><h1>Start with a template</h1></div>
       <button onClick={onUpload}>Import my clips</button></div>
-    <nav aria-label="Template categories">{['All','Business','Lifestyle','Fashion','Travel','Portfolio'].map(v=><button key={v} aria-pressed={filter===v} onClick={()=>{change(v);set(0)}}>{v}</button>)}</nav>
+    <Reels build={build} locked={locked}/><h2>Animated title designs</h2><nav aria-label="Template categories">{['All','Business','Lifestyle','Fashion','Travel','Portfolio'].map(v=><button key={v} aria-pressed={filter===v} onClick={()=>{change(v);set(0)}}>{v}</button>)}</nav>
     <div className="mv-catalog">
       <div className="mv-reel">
         <button className="mv-cover" aria-label={'Preview '+item.name} onClick={()=>open(item)}><Poster item={item} active/><span><Play weight="fill"/> Preview</span></button>

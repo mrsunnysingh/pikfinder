@@ -1,5 +1,11 @@
 [
   {
+    "id": "reel-shot-plans",
+    "title": "Turn your photos into a timed reel",
+    "body": "Pick a travel, wedding or business reel. Upload your shots or search for photos, videos and sound effects in PikVideo.",
+    "link": "/video-editor"
+  },
+  {
     "id": "pikvideo-responsive-workspace",
     "title": "Edit PikVideo clips on your phone",
     "body": "Tap a timeline thumbnail to trim a clip, change text or add an overlay. Zoom the timeline and undo or redo clip edits.",

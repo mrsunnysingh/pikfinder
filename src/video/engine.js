@@ -58,7 +58,8 @@ export function paint(canvas,c,elapsed,brand){
   }else if(el){
     const iw=el.videoWidth||el.naturalWidth,ih=el.videoHeight||el.naturalHeight;
     const scale=(c.fit==='cover'?Math.max:Math.min)(w/iw,h/ih)*(c.zoom?1+.12*t:1);
-    ctx.drawImage(el,(w-iw*scale)/2,(h-ih*scale)/2,iw*scale,ih*scale);
+    const anchor=c.pan&&c.zoom ? .5+c.pan*(t-.5)*.55:.5;
+    ctx.drawImage(el,(w-iw*scale)*anchor,(h-ih*scale)/2,iw*scale,ih*scale);
   }else{
     ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle=ink;ctx.lineWidth=u*.021;
     for(let j=0;j<14;j++){

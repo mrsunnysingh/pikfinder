@@ -9,7 +9,7 @@ import {Play,Pause,Scissors,ArrowLeft,ArrowRight,Trash,DownloadSimple,UploadSimp
 import {AppContext} from '../context/AppContext';
 import {auth} from '../firebase';
 import {useSeo} from '../hooks/useSeo';
-import {searchMedia} from '../lib/mediaApi';
+import {Finder} from '../video/Reels';
 import {asset,fromAsset,title,formats,styles,uid,duration,paint,play,dimensions,seek,stopAll} from '../video/engine';
 import {draft,pack,unpack,speech} from '../video/project';
 import '../styles/pikVideo.css';
@@ -58,7 +58,7 @@ export default function PikVideo(){
   const [exporting,showExport]=useState(false);
   const [clips,set]=useState(entry.rows),[index,pick]=useState(0),[position,at]=useState(0),[ratio,shape]=useState('9:16');
   const [brand,style]=useState(emptyBrand),[music,track]=useState(null),[volume,mix]=useState(.35);
-  const [panel,tab]=useState(entry.edit?'Media':'Templates'),[query,search]=useState(''),[results,found]=useState([]),[script,write]=useState(''),[language,lang]=useState('English');
+  const [panel,tab]=useState(entry.edit?'Media':'Templates'),[script,write]=useState(''),[language,lang]=useState('English');
   const [busy,lock]=useState(''),[status,say]=useState(''),[ai,enabled]=useState(false);
   const [inspect,inspecting]=useState(!!entry.rows.length),[section,showSection]=useState(entry.rows.length?'Text':'Clip');
   const [compact,setCompact]=useState(()=>window.matchMedia('(max-width:900px)').matches);
@@ -187,6 +187,24 @@ export default function PikVideo(){
       }
     });
   }
+  function buildReel(plan,slots,sound){
+    task('Preparing reel',async()=>{
+      if(clips.length+slots.length>40)throw Error('This reel needs '+slots.length+' free clip slots.');
+      const rows=[];
+      for(const [i,{file,source}] of slots.entries()){
+        const video=file.type.startsWith('video/');
+        if(!video&&!file.type.startsWith('image/'))throw Error('Choose photos or videos only.');
+        const media=register(await asset(file,video?'video':'photo'));
+        rows.push({...fromAsset(media),end:Math.min(plan.times[i],media.length),
+          volume:0,zoom:!video,pan:i%2?1:-1,fade:false,size:6,
+          text:i===0?plan.first:i===slots.length-1?plan.last:'',
+          sourceLink:source?.originalUrl,credit:source?.creator||source?.source});
+      }
+      if(sound)track(register(await asset(sound,'audio')));
+      if(!clips.length)shape(plan.ratio);
+      add(rows);tab('Media');say('Edit the opening and closing titles under Text. Clip audio starts muted.');
+    });
+  }
   function useDesign(item){
     if(item.pro&&!hasPro)return;
     if(clips.length>37){say('Make room for three more clips first.');return}
@@ -243,13 +261,13 @@ export default function PikVideo(){
       <button aria-label="Export video" className="pv-accent" disabled={!!busy||!clips.length} onClick={()=>{if(panel==='Templates')tab('Media');showExport(true)}}><DownloadSimple/><span>Export</span></button>
     </header>
     <div className="pv-status" role="status">{busy?busy+'…':status}</div>
-    {panel==='Templates'&&<MotionGallery hasPro={hasPro} use={useDesign} onUpload={()=>{inspecting(false);tab('Media')}}/>}
+    {panel==='Templates'&&<MotionGallery locked={!!busy} build={buildReel} hasPro={hasPro} use={useDesign} onUpload={()=>{inspecting(false);tab('Media')}}/>}
     <div className="pv-layout" style={panel==='Templates'?{display:'none'}:undefined}>
       <nav aria-label="Editor tools" className="vd-tools">
         {Object.entries(tools).map(([key,Icon])=><button key={key} disabled={!!busy||(key==='Edit'&&!selected)} data-tool={key}
           aria-pressed={activeTool===key}
           onClick={()=>{if(key==='Edit'){inspecting(true)}else{inspecting(false);tab(key)}}}>
-          <Icon weight={activeTool===key?'fill':'regular'}/>{key==='Script'?'Text':key==='Export'?'Files':key}</button>)}
+          <Icon weight={activeTool===key?'fill':'regular'}/>{key==='Stock'?'Search':key==='Script'?'Text':key==='Export'?'Files':key}</button>)}
       </nav>
       <fieldset ref={library} className="pv-library" disabled={!!busy}>
         {panel==='Media'&&<>
@@ -268,20 +286,12 @@ export default function PikVideo(){
           <button onClick={()=>task('Deleting',async()=>{if(window.confirm('Delete the saved draft from this browser?')){await draft(null);say('Saved draft deleted.')}})}>Delete saved</button></div>
         </>}
         {panel==='Stock'&&<>
-          <h2>Stock video</h2>
-          <form onSubmit={e=>{e.preventDefault();task('Searching',async()=>{const data=await searchMedia(query.trim(),{type:'video',perPage:10});found(data.results||[]);if(!data.results?.length)say('No results. Try a different keyword.')})}}>
-            <input required value={query} onChange={e=>search(e.target.value)} placeholder="Mountains, office, beach" aria-label="Stock video search"/><button>Search videos</button>
-          </form>
-          <p>Review each source licence and attribution requirements.</p>
-          {results.map((r,i)=><div className="pv-stock" key={i}>
-            <button onClick={()=>task('Adding stock video',async()=>{
-              const url=[r.downloadUrl,r.preview].find(v=>typeof v==='string'&&v.startsWith('https://'));
-              if(!url)throw Error('Download from the source and import locally.');
-              const response=await fetch(url);if(!response.ok)throw Error('Import blocked. Download from the source first.');
-              const blob=await response.blob();
-              await importFiles([new File([blob],r.title||'Stock video',{type:blob.type.startsWith('video/')?blob.type:'video/mp4'})]);
-            })}><img src={r.thumbnail} alt=""/>+ Add clip</button>
-            <a href={r.originalUrl} target="_blank" rel="noreferrer">{r.creator||r.source} ↗</a></div>)}
+          <h2>Find media</h2>
+          <Finder pick={(get,r)=>task('Adding media',async()=>{
+            const file=await get();
+            const row=fromAsset(register(await asset(file,file.type.startsWith('video/')?'video':'photo')));
+            add([{...row,sourceLink:r.originalUrl,credit:r.creator||r.source}]);
+          })} audio={file=>task('Adding sound',async()=>{track(register(await asset(file,'audio')));say(file.name+' added to soundtrack')})}/>
         </>}
         {panel==='Script'&&<>
           <h2>Text to video</h2><p>One line per animated scene. Add your own photos and soundtrack from Media.</p>
@@ -346,6 +356,7 @@ export default function PikVideo(){
         <h2>{selected?'Clip '+(index+1):'Clip settings'}</h2>
         {!selected?<p>Select a clip to adjust timing, sound and text.</p>:<>
           <div className="vd-name" title={selected.name}>{selected.name}</div>
+          {selected.sourceLink&&<a href={selected.sourceLink} target="_blank" rel="noreferrer">{selected.credit||'Source'} ↗</a>}
           <div className="vd-segments">{['Clip','Text','Overlay'].map(k=><button key={k} aria-pressed={section===k} onClick={()=>showSection(k)}>{k}</button>)}</div>
           {section==='Clip'&&<>
           {selected.kind==='video'?<>

@@ -74,9 +74,17 @@ export function paint(canvas,c,elapsed,brand){
   }
   function copy(value,y,size,color,box){
     if(!value)return;
-    ctx.font=c.look==='invitation'?'italic '+size+'px Georgia, serif':'700 '+size+'px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=['invitation','heirloom'].includes(c.look)?'italic '+size+'px Georgia, serif':'700 '+size+'px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     const rows=lines(ctx,value,w*.85),lh=size*1.23;
     const top=Math.max(lh*.65,Math.min(h-lh*(rows.length-.35),y-(rows.length-1)*lh/2));
+    if(!box && c.look==='tiffin'){
+      const y0=top-lh*.65;
+      ctx.fillStyle='#ffe9b6';
+      ctx.fillRect(w*.045,y0,w*.91,lh*(rows.length+.3));
+      ctx.fillStyle='#c2481c';
+      ctx.fillRect(w*.045,y0,u*.015,lh*(rows.length+.3));
+      color='#482113';
+    }
     rows.forEach((line,i)=>{
       const cy=top+lh*i,bw=Math.min(ctx.measureText(line).width,w*.85)+size*.6;
       if(box){ctx.fillStyle='#090811c9';ctx.fillRect((w-bw)/2,cy-lh*.51,bw,lh*1.02)}
@@ -91,8 +99,19 @@ export function paint(canvas,c,elapsed,brand){
     const shade=ctx.createLinearGradient(0,cy-h*.36,0,cy+h*.36);
     shade.addColorStop(0,'#0000');shade.addColorStop(.5,'#0009');shade.addColorStop(1,'#0000');
     ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+    if(c.look==='heirloom'){
+      ctx.strokeStyle='#ffdda0';ctx.lineWidth=u*.003;
+      for(const inset of [.042,.052]){
+        const edge=inset*u;
+        ctx.strokeRect(edge,edge,w-edge*2,h-edge*2);
+      }
+      ctx.fillStyle='#ffdda0';
+      ctx.save();ctx.translate(w/2,cy-u*c.size/100*1.45);
+      ctx.rotate(Math.PI/4);ctx.fillRect(-u*.012,-u*.012,u*.024,u*.024);ctx.restore();
+    }else if(c.look!=='tiffin'){
     ctx.fillStyle=c.look==='bold'?'#caff44':'#fff';
     ctx.fillRect(w*.5-u*.09,cy-u*c.size/100*1.45,u*.18,c.look==='bold'?u*.012:2);
+    }
   }
   if(!c.design)copy(c.motion==='type'?Array.from(c.text).slice(0,Math.ceil(Array.from(c.text).length*Math.min(1,t*2))).join(''):c.text,h*c.y/100,u*c.size/100,ink,!!el&&!c.look);
   ctx.restore();
